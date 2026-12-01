@@ -241,6 +241,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   <div class="chip" id="jumpChip" hidden>선물상자 점프맵 0/18</div>
   <div class="chip" id="nowPlaying" hidden>♪ 산타 썰매 테마</div>
   <button class="chip btn" id="islandChip" hidden>썰매로 돌아가기</button>
+  <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥 지금 <b id="onlineNum">1</b>명 함께</div>
   <div class="chip" id="starChip"><span>🍬 별사탕</span><b id="starNum">0</b></div>
   <div class="chip" id="energyChip" hidden><span>⚡ 에너지</span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/10</span></div>
   <div class="chip" id="toppingChip" hidden>🍕 토핑 <b id="toppingNum">0</b>/5</div>
@@ -2475,7 +2476,9 @@ if (isTouch) {
 $('#act').addEventListener('click', doAction);
 $('#exitRide').addEventListener('click', () => endRide(true));
 $('#islandChip').addEventListener('click', () => { if (ride.state === 'stopped' && P.mode === 'walk') reboard(); });
+let enteredRes; const entered = new Promise(r => { enteredRes = r; });
 function enter(rideNow) {
+  setTimeout(() => enteredRes(), 1500);
   $('#intro').hidden = true; P.mode = 'walk'; canvas.focus();
   initSfx(); soundOn = !!AC; musicOn = true; $('#sound').checked = true; unlockMusic(); if (master) master.gain.value = .5 * volume; volUi();
   if (isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
@@ -3209,11 +3212,32 @@ $('#chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($(
 $('#chatInput').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeChat(); } });
 if (isTouch) document.body.classList.add('touch');
 
-// 같은 산타월드를 연 사람들 (claude.ai에서 공유했을 때만 켜져요)
+// 같은 산타월드를 연 사람들: claude.ai에서는 room 기능, 그 밖(santa-world.vercel.app 등)에서는 가입 없는 P2P(WebRTC, Nostr 신호)로 연결
+function makeP2PRoom(T) {
+  const qs = new URLSearchParams(location.search), cfg = { appId: 'santa-world-xmas-2026' };
+  const relay = qs.get('relay'); if (relay && /^wss?:\/\//.test(relay)) cfg.relayConfig = { urls: [relay] };
+  const r = T.joinRoom(cfg, 'plaza-' + (qs.get('room') || '1').replace(/[^\w-]/g, '').slice(0, 20), { onJoinError: d => console.warn('함께하기 연결 실패', d && d.error), handshakeTimeoutMs: 20000 });
+  const aP = r.makeAction('p'), aC = r.makeAction('c'), sendP = (d, t) => aP.send(d, t ? { target: t } : undefined), sendC = d => aC.send(d);
+  let me = null; const chatCbs = [], peerCbs = [], known = new Map();
+  const fire = ch => peerCbs.forEach(f => { try { f(ch); } catch (e) { console.warn(e); } });
+  r.onPeerJoin = id => { known.set(id, null); if (me) sendP(me, id).catch(() => {}); onlineCount(); };
+  r.onPeerLeave = id => { known.delete(id); fire({ peers: [], left: [{ peer: id }] }); onlineCount(); };
+  aP.onMessage = (d, { peerId: id }) => { if (!d || typeof d !== 'object') return; known.set(id, d); fire({ peers: [{ peer: id, isMe: false, kind: 'viewer', presence: d }], left: [] }); };
+  aC.onMessage = (d, { peerId: id }) => { if (!d || typeof d !== 'object') return; chatCbs.forEach(f => { try { f({ peer: id, data: d, sameTab: false }); } catch (e) { console.warn(e); } }); };
+  addEventListener('pagehide', () => { try { r.leave(); } catch (e) {} });
+  return {
+    p2p: true, count: () => known.size + 1,
+    presence: pr => { me = pr; return known.size ? sendP(pr) : Promise.resolve(); },
+    emit: (topic, d) => known.size ? sendC(d) : Promise.resolve(),
+    on: (topic, cb) => { chatCbs.push(cb); },
+    onPeers: cb => { peerCbs.push(cb); },
+  };
+}
+function onlineCount() { const n = room && room.count ? room.count() : 0, c = $('#onlineChip'); if (!c) return; c.hidden = !n; $('#onlineNum').textContent = n; }
 let room = null; const peers = new Map(); let lastPres = 0, lastPresKey = '';
 function peerAvatar(pr) {
   let e = peers.get(pr.peer); const ps = pr.presence || {};
-  if (!e) { const a = makeAvatar(COATS[(+ps.cs || 0) % COATS.length]); scene.add(a); const tag = makeLabel(String(ps.nm || '친구').slice(0, 10), '', 3.2); tag.position.set(0, 2.5, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
+  if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeLabel(String(ps.nm || '친구').slice(0, 10), '', 3.2); tag.position.set(0, 2.5, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
   e.a.visible = ps.md === 'walk'; return e;
@@ -3225,7 +3249,8 @@ function pushPresence(force) {
 }
 (async () => {
   try { room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { room = null; }
-  if (!room) return;
+  if (!room && window.RTCPeerConnection && !/[?&]solo\b/.test(location.search)) { await entered; try { room = makeP2PRoom(await import('./lib/trystero-nostr.js')); } catch (e) { console.warn('함께하기 연결 실패', e); room = null; } }
+  if (!room) return; onlineCount();
   room.on('chat', m => { if (m.sameTab) return; const d = m.data || {}; if (snowNet(d)) return; if (d.heart) { hangHeart(String(d.heart).slice(0, 36), String(d.name || '친구').slice(0, 10), HTREE.clone().add(new THREE.Vector3(0, 18, 0))); return; } const text = String(d.text || '').replace(/\s+/g, ' ').slice(0, 40), nm = String(d.name || '친구').slice(0, 10); if (!text) return; const e = peers.get(m.peer); showBubble(e && e.a.visible ? e.a : null, text, nm); addLog(nm, text); }, () => {});
   room.onPeers(ch => { ch.peers.forEach(pr => { if (!pr.isMe && pr.kind === 'viewer') peerAvatar(pr); }); ch.left.forEach(pr => { const e = peers.get(pr.peer); if (e) { scene.remove(e.a); disposeAvatar(e.a); peers.delete(pr.peer); } }); }, () => {});
   pushPresence(true);

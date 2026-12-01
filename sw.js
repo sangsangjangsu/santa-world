@@ -1,5 +1,5 @@
 // 산타월드 오프라인 캐시: 첫 실행 때 앱·모델·음악을 받아 두고 이후 캐시 우선으로 엽니다.
-const CACHE = 'santaworld-v1.2c';
+const CACHE = 'santaworld-v1.3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'models/santa.glb', 'models/sleigh_lead.glb', 'models/sleigh_car.glb', 'models/elf.glb', 'models/village.glb', 'models/heart.glb', 'models/fishes.glb', 'models/town.glb', 'models/shop2.glb', 'models/deer.glb', 'models/cat.glb', 'models/props.glb', 'audio/mermaid_song.mp3', 'audio/cloud_bgm2.mp3', 'textures/sky_pano.jpg', 'audio/santa_merry_christmas.mp3'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

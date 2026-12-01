@@ -4602,7 +4602,8 @@ document.body.appendChild(mzCard);
 #mazeCard{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:22px 20px;border-radius:24px;text-align:center;background:linear-gradient(180deg,rgba(236,246,255,.97),rgba(200,226,250,.97));border:3px solid #fff;box-shadow:0 0 40px rgba(170,220,255,.8);color:#1d3a5c;font-family:var(--display)}
 #mazeCard h2{margin:0 0 8px;font-size:24px;color:#2a5a8c}#mazeCard .big{font-size:26px;margin:6px 0;color:#c4303a}#mazeCard p{margin:4px 0 14px;font-size:16px}
 #mazeCard .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#mazeCard .btn{font-size:17px;padding:11px 18px}
-@media (max-width:700px){#mazeHud{bottom:calc(env(safe-area-inset-bottom,0px) + 236px)}}
+#mazeHud *{white-space:nowrap}
+@media (max-width:700px){#mazeHud{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 240px);gap:8px;padding:5px 5px 5px 12px}#mazeHud .mzT{font-size:14px}#mazeHud b{font-size:16px;min-width:38px}#mazeHud .btn{font-size:15px;padding:8px 12px}}
 .selfieOn #mazeHud{display:none!important}`; document.head.appendChild(st); }
 const mzFmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function mazeEnter(back) {

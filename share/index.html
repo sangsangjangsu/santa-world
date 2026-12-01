@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>산타월드 공유하기</title>
+<meta property="og:title" content="산타월드 · 눈 내리는 크리스마스 메타버스">
+<meta property="og:image" content="https://santa-world.vercel.app/og-image.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+:root{--bg:#0c0a12;--panel:#123d26;--gold:#f2c46b;--ink:#fff4e2;--muted:#d6bf9c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Gowun Dodum',sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font-family:Jua;color:var(--gold);font-size:34px;margin:0 0 6px}h2{font-family:Jua;font-size:22px;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 24px}
+section{background:var(--panel);border:2px solid #d9a441;border-radius:18px;padding:18px;margin:0 0 20px}
+.prev{background:#fff;color:#222;border-radius:12px;padding:16px;margin:0 0 12px;text-align:center}
+img{max-width:100%;height:auto}
+textarea{width:100%;height:110px;border-radius:10px;border:1px solid #d9a441;background:#08140d;color:#e9ffe9;font:13px/1.5 ui-monospace,monospace;padding:10px;resize:vertical}
+button.copy{margin-top:8px;font-family:Jua;font-size:17px;border:0;border-radius:999px;padding:8px 20px;background:var(--gold);color:#3b1d06;cursor:pointer}
+.dl a{color:var(--gold)}
+</style></head><body><main>
+<h1>🎅 산타월드 공유하기</h1>
+<p class="lead">아래 그림이나 버튼을 누르면 산타월드(santa-world.vercel.app)로 바로 들어가요. 블로그·카페·홈페이지에 넣고 싶으면 상자 속 코드를 <b>복사</b>해서 붙여 넣으세요.</p>
+
+<section><h2>① 작은 바로가기 버튼</h2>
+<div class="prev" id="p1"></div><textarea id="c1" readonly></textarea><button class="copy" data-t="c1">코드 복사하기</button></section>
+
+<section><h2>② 미리보기 그림 + 버튼 (작은 카드)</h2>
+<div class="prev" id="p2"></div><textarea id="c2" readonly></textarea><button class="copy" data-t="c2">코드 복사하기</button></section>
+
+<section><h2>③ 그림 없이 글자로 된 버튼</h2>
+<div class="prev" id="p3"></div><textarea id="c3" readonly></textarea><button class="copy" data-t="c3">코드 복사하기</button></section>
+
+<section class="dl"><h2>그림 파일 받기</h2>
+<p>카카오톡·인스타그램 등에 그림만 올릴 때 쓰세요. 그림을 꾹 누르거나 오른쪽 클릭 → 저장.</p>
+<p><a href="santa-world-thumbnail-1200x630.png" download>큰 미리보기 (1200×630)</a> · <a href="santa-world-thumbnail-small-600x315.png" download>작은 미리보기 (600×315)</a> · <a href="santa-world-button.png" download>버튼 (큰 것)</a> · <a href="santa-world-button-small.png" download>버튼 (작은 것)</a></p>
+</section>
+</main>
+<script>
+const U='https://santa-world.vercel.app/',S=U+'share/';
+const code={
+c1:`<a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-button.png" alt="산타월드 입장하기" width="272" height="67" style="border:0"></a>`,
+c2:`<div style="max-width:300px;text-align:center;font-family:sans-serif">
+  <a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-thumbnail-small-600x315.png" alt="산타월드 미리보기" width="300" height="158" style="border:0;border-radius:10px;display:block"></a>
+  <a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-button-small.png" alt="산타월드 입장하기" width="220" height="54" style="border:0;margin-top:8px"></a>
+</div>`,
+c3:`<a href="${U}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 22px;border-radius:999px;background:#14502e;border:2px solid #f2c46b;color:#fff4e2;font-weight:bold;text-decoration:none;font-family:sans-serif">🎅 산타월드 입장하기 ▶</a>`};
+for(const k in code){document.getElementById(k).value=code[k];document.getElementById('p'+k.slice(1)).innerHTML=code[k];}
+document.querySelectorAll('button.copy').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.t);try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}b.textContent='복사됐어요! ✓';setTimeout(()=>b.textContent='코드 복사하기',1500)});
+</script></body></html>

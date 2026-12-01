@@ -114,7 +114,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #throwG .bar{position:relative;width:min(300px,76vw);height:18px;border-radius:9px;background:#3a2414;border:2px solid #d9a441;overflow:hidden}
 #throwG .zone{position:absolute;top:0;bottom:0;background:#5fcf6a}#throwG .needle{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2px;background:#fff;box-shadow:0 0 8px #fff}
 @media (max-width:700px){#throwG{bottom:calc(env(safe-area-inset-bottom,0px) + 290px)}}
-#energyChip .en{width:86px}
+#energyChip .en{width:86px}#energyChip .mini{display:inline-block;height:8px;border-radius:99px;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,226,150,.35);overflow:hidden}#energyChip .mini i{display:block;height:100%;width:100%;border-radius:99px;transition:width .3s}
 #energyChip .en i{background:linear-gradient(90deg,#ff8a3a,#ffe08a)}
 #energyChip b{font-variant-numeric:tabular-nums;min-width:2.2em;text-align:right}
 #energyChip.low .en i{background:linear-gradient(90deg,#c8323a,#ff8a6a)}
@@ -228,6 +228,31 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 }
 @media (max-width:560px){ #help{display:none} .chip{font-size:13px;padding:7px 11px} .btn{font-size:13px;padding:8px 10px} #tr{max-width:52vw} }
 @media (prefers-reduced-motion:reduce){ #fade,#toast,#vignette{transition:none} }
+/* ---- 휴대폰 세로 화면: 화면을 덜 가리는 작은 아이콘 HUD ---- */
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+  #tl{top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100vw - 68px)}
+  #zoneChip,#queueChip,#jumpChip,#nowPlaying{display:none!important}
+  #tl .chip{font-size:13px;padding:5px 10px;gap:5px;box-shadow:inset 0 0 0 2px rgba(255,226,150,.14),0 2px 6px rgba(0,0,0,.3)}
+  #tl .lbl{display:none}
+  #energyChip{order:-2}#starChip{order:-1}
+  #energyChip .en{width:64px}#energyChip b{min-width:1.6em}#snowHitTxt{font-size:12px}
+  #starChip b{font-size:14px;min-width:0}
+  #tr{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);flex-direction:column;flex-wrap:nowrap;align-items:flex-end;gap:6px;max-width:none}
+  #tr .btn[data-ic],#chatBtn[data-ic]{width:42px;height:42px;padding:0;border-radius:50%;font-size:0;display:grid;place-items:center;line-height:1}
+  #tr .btn[data-ic]::before,#chatBtn[data-ic]::before{content:attr(data-ic);font-size:20px;line-height:1}
+  #fsBtn[data-ic]::before{font-size:22px;font-weight:700;color:#ffe7b0}
+  #vol{padding:0;border-radius:21px;gap:4px;background:var(--panel)}
+  #vol #volRange,#vol #volNum{display:none}
+  #vol.open{padding:0 10px 0 0}#vol.open #volRange{display:block;width:96px}#vol.open #volNum{display:block}
+  #volMute{width:38px;height:38px;font-size:18px;background:transparent}
+  #vol{order:9}
+  #menu{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 58px);width:min(250px,calc(100vw - 74px));padding:10px 12px;gap:8px}
+  #menu .toggle{font-size:13px}
+  #treeDlg{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 58px);width:min(320px,calc(100vw - 66px))}
+  #bubble{top:calc(env(safe-area-inset-top,0px) + 50px);max-width:calc(100vw - 84px);font-size:14px;padding:8px 14px;border-radius:18px;left:calc(50% - 25px)}
+  #bubble b{margin-right:5px}
+  .space{width:66px;min-height:54px;padding:5px 3px 4px}.space .ic{font-size:20px}.space .nm{font-size:10.5px}
+}
 </style>
 
 <canvas id="c" tabindex="0" aria-label="산타월드 3D 공간"></canvas>
@@ -236,34 +261,28 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <div id="fade"></div>
 
 <div class="hud" id="tl">
-  <div class="chip"><span class="dot"></span><span id="zoneName">HUB 광장</span></div>
+  <div class="chip" id="zoneChip"><span class="dot"></span><span id="zoneName">HUB 광장</span></div>
   <div class="chip" id="queueChip">다음 썰매 출발 1:00 · 탑승 0/15</div>
   <div class="chip" id="jumpChip" hidden>선물상자 점프맵 0/18</div>
   <div class="chip" id="nowPlaying" hidden>♪ 산타 썰매 테마</div>
   <button class="chip btn" id="islandChip" hidden>썰매로 돌아가기</button>
-  <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥 지금 <b id="onlineNum">1</b>명 함께</div>
-  <div class="chip" id="starChip"><span>🍬 별사탕</span><b id="starNum">0</b></div>
-  <div class="chip" id="energyChip" hidden><span>⚡ 에너지</span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/10</span></div>
+  <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥<span class="lbl"> 지금</span> <b id="onlineNum">1</b><span class="lbl">명 함께</span></div>
+  <div class="chip" id="starChip" title="별사탕"><span>🍬<span class="lbl"> 별사탕</span></span><b id="starNum">0</b></div>
+  <div class="chip" id="energyChip" hidden title="에너지"><span>⚡<span class="lbl"> 에너지</span></span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/10</span></div>
   <div class="chip" id="toppingChip" hidden>🍕 토핑 <b id="toppingNum">0</b>/5</div>
   <div class="chip" id="rollChip" hidden><span id="rollTxt">눈덩이 굴리기</span><span class="mini"><i id="rollBar"></i></span></div>
 </div>
 <div class="hud" id="tr">
-  <button class="btn primary" id="rideBtn">라이드 바로 타기</button>
-  <button class="btn" id="myTreeBtn">🎄 내 트리</button>
-  <button class="btn red" id="fsBtn" hidden>전체 화면</button>
-  <button class="btn" id="menuBtn" aria-expanded="false">⚙ 설정</button>
+  <button class="btn primary" id="rideBtn" data-ic="🎢" aria-label="라이드 바로 타기">라이드 바로 타기</button>
+  <button class="btn" id="myTreeBtn" data-ic="🎄" aria-label="내 트리">🎄 내 트리</button>
+  <button class="btn red" id="fsBtn" data-ic="⤢" aria-label="전체 화면" hidden>전체 화면</button>
+  <button class="btn" id="menuBtn" data-ic="⚙️" aria-label="설정" aria-expanded="false">⚙ 설정</button>
   <div id="vol" role="group" aria-label="음악·소리 크기"><button id="volMute" aria-label="소리 끄기">🔊</button><input type="range" id="volRange" min="0" max="100" step="1" value="70" aria-label="음악·소리 크기"><b id="volNum">70</b></div>
 </div>
 <div id="menu" hidden>
-  <h3>눈 내리는 양</h3>
-  <div class="seg" id="snowSeg">
-    <button data-snow="0.4" aria-pressed="false">적게</button>
-    <button data-snow="1" aria-pressed="true">보통</button>
-    <button data-snow="1.8" aria-pressed="false">펑펑</button>
-  </div>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
-  <label class="toggle">소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
+  <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
 </div>
 
 <div id="bubble" hidden><b id="bubbleWho">산타</b><span id="bubbleText"></span></div>
@@ -308,7 +327,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="chatBar">
   <div id="chatLog" aria-live="polite"></div>
-  <button class="btn" id="chatBtn">💬 말하기</button>
+  <button class="btn" id="chatBtn" data-ic="💬" aria-label="말하기">💬 말하기</button>
   <form id="chatForm" hidden autocomplete="off">
     <input id="chatName" maxlength="10" placeholder="이름" aria-label="내 이름">
     <input id="chatInput" maxlength="40" placeholder="메리 크리스마스!" aria-label="말할 내용">
@@ -2432,6 +2451,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 function doJump() {
   if (P.mode !== 'walk') return;
+  if (typeof mzJumpGrab === 'function') mzJumpGrab();
   if (P.onGround) { P.vy = 11; P.onGround = false; P.jumps = 1; sfx('jump'); }
   else if (P.jumps < 2) { P.vy = 9.5; P.jumps = 2; sfx('jump'); }
 }
@@ -3314,7 +3334,11 @@ function setSound(on) { const cb = $('#sound'); if (cb.checked !== on) { cb.chec
 function setVolume(v) { volume = Math.max(0, Math.min(1, v)); try { localStorage.setItem('santaworld.volume', String(volume)); } catch (e) {} if (master) master.gain.value = .5 * volume; if (!santaVoice.paused) santaVoice.volume = Math.min(1, volume * 1.3); setSound(volume > 0); }
 $('#volRange').addEventListener('input', e => setVolume(e.target.value / 100));
 $('#volRange').addEventListener('keydown', e => e.stopPropagation());
-$('#volMute').addEventListener('click', () => { if ($('#sound').checked && volume > 0) setSound(false); else { if (volume === 0) volume = .5; setVolume(volume); } canvas.focus(); });
+const volNarrow = matchMedia('(max-width:700px) and (orientation:portrait), (max-width:520px)'); let volT = 0;
+function volOpen() { $('#vol').classList.add('open'); clearTimeout(volT); volT = setTimeout(() => $('#vol').classList.remove('open'), 4000); }
+$('#volRange').addEventListener('input', () => { if (volNarrow.matches) volOpen(); });
+$('#volMute').addEventListener('click', e => { if (volNarrow.matches && !$('#vol').classList.contains('open')) { e.stopImmediatePropagation(); volOpen(); } }, true);
+$('#volMute').addEventListener('click', () => { if (volNarrow.matches) volOpen(); if ($('#sound').checked && volume > 0) setSound(false); else { if (volume === 0) volume = .5; setVolume(volume); } canvas.focus(); });
 volUi();
 function audioTick(dt) {
   musicTick(dt); railTick(dt);
@@ -4567,7 +4591,8 @@ const mzStatic = new THREE.Group(); scene.add(mzStatic);
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const fx = mzFlake(3.2); fx.position.set(C.x + sx * (W / 2 + 4), cy + 5.2, C.z + sz * (W / 2 + 4)); mzStatic.add(fx);
     const st = add(mzStatic, pillowGeo(1.3, 4.6, 1.3, .5, .5, sx + sz * 3), mm, fx.position.x, cy + 2.2, fx.position.z); });
   const lb = makeLabel('❄ 눈꽃 미로 ❄', '출구를 찾아 탈출하면 별사탕 3개!', 13); lb.position.set(C.x, cy + 10, C.z + W / 2 + 4); mzStatic.add(lb);
-  const lb2 = makeLabel('🍬 출구 🍬', '탈출 성공!', 8); lb2.position.set(C.x, cy + 7.5, C.z - W / 2 - 4); mzStatic.add(lb2);
+  MZ.lbIn = makeLabel('⬇ 입구 ⬇', '여기로 들어가요', 7); MZ.lbIn.position.set(C.x, cy + 6.4, C.z + W / 2 + 2); mzStatic.add(MZ.lbIn);
+  MZ.lbOut = makeLabel('🍬 출구 🍬', '여기로 나가면 탈출!', 8); MZ.lbOut.position.set(C.x, cy + 7.5, C.z - W / 2 - 4); mzStatic.add(MZ.lbOut);
 }
 // 미로 만들기 (매번 새 길)
 function mzGen() {
@@ -4610,9 +4635,52 @@ function mzGen() {
   const inX = O.x + (MZ.inI + .5) * cs, outX = O.x + (MZ.outI + .5) * cs; MZ.outX = outX;
   [[inX, O.z + N * cs, 0xcdeeff, 1.15], [outX, O.z, 0xffd870, 1.5]].forEach(([x, z, col, fs]) => { const ar = new THREE.Mesh(MZ.archGeo, MZ.mat); ar.position.set(x, cy + MZ.H - .3, z); g.add(ar); fuzz(ar, 0xf2f7ff, 2, .02);
     const f = mzFlake(fs); f.material = f.material.clone(); f.material.color.setHex(col); f.position.set(x, cy + MZ.H + 1.85, z); f.userData.spin = 1; g.add(f); MZ.flakes.push(f); });
-  MZ.prize = []; [-1, 0, 1].forEach((d, k) => { const s = makeStarCandy(STAR_COLS[(k * 2 + 1) % STAR_COLS.length], .42); s.position.set(outX + d * 1.1, cy + 1.6 + (d ? 0 : .5), O.z - 3.2); g.add(s); MZ.prize.push(s); });
-  MZ.spawn = new THREE.Vector3(inX, cy, O.z + N * cs + 5);
+  MZ.prize = []; MZ.grab = null; [-1, 0, 1].forEach((d, k) => { const s = makeStarCandy(STAR_COLS[(k * 2 + 1) % STAR_COLS.length], .42); s.position.set(outX + d * 1.1, cy + 1.6 + (d ? 0 : .5), O.z - 3.2); s.userData.home = s.position.clone(); g.add(s); MZ.prize.push(s); });
+  MZ.inX = inX; MZ.spawn = new THREE.Vector3(inX, cy, O.z + N * cs + 5);
+  // 바닥 표시: 입구(파랑)·출구(금빛) 글씨 + 빛나는 길
+  [[inX, O.z + N * cs + 2.6, '입구', '#4fa8e8', 1], [outX, O.z - 2.6, '출구', '#f2b632', -1]].forEach(([x, z, txt, col, sd]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: mzFloorTex(txt, col), transparent: true, depthWrite: false, fog: false }));
+    m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(x, cy + .06, z); m.renderOrder = 2; g.add(m);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(cs * .8, cs * 1.1), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    gl.rotation.x = -Math.PI / 2; gl.position.set(x, cy + .05, z - sd * (cs * .55 + 1.4)); g.add(gl); });
+  if (MZ.lbIn) { MZ.lbIn.position.x = inX; MZ.lbOut.position.x = outX; }
+  mzMapDraw(true);
 }
+const mzFloorTexC = {};
+function mzFloorTex(txt, col) { if (mzFloorTexC[txt]) return mzFloorTexC[txt];
+  return mzFloorTexC[txt] = canvasTex(256, 256, g => { g.fillStyle = 'rgba(255,255,255,.0)'; g.clearRect(0, 0, 256, 256);
+    g.beginPath(); g.arc(128, 128, 120, 0, 7); g.fillStyle = col; g.globalAlpha = .9; g.fill(); g.globalAlpha = 1; g.lineWidth = 10; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(128, 18); g.lineTo(168, 66); g.lineTo(88, 66); g.closePath(); g.fill();
+    g.font = 'bold 82px "Jua","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.25)'; g.strokeText(txt, 128, 150); g.fillText(txt, 128, 150); }); }
+// 하단 미니맵: 입구·출구·내 위치
+const mzMap = document.createElement('div'); mzMap.id = 'mazeMap'; mzMap.hidden = true;
+mzMap.innerHTML = '<canvas width="240" height="292" aria-label="눈꽃 미로 지도"></canvas>';
+document.body.appendChild(mzMap);
+const mzMapCv = mzMap.querySelector('canvas'), mzMapG = mzMapCv.getContext('2d'); let mzMapBg = null;
+function mzMapDraw(rebuild) {
+  const W = 240, pad = 18, top = 30, S = (W - pad * 2) / (MZ.N * MZ.cs), g = mzMapG;
+  const mx = x => pad + (x - MZ.o.x) * S, mz = z => top + (z - MZ.o.z) * S;
+  if (rebuild || !mzMapBg) { mzMapBg = document.createElement('canvas'); mzMapBg.width = 240; mzMapBg.height = 292; const b = mzMapBg.getContext('2d');
+    b.fillStyle = 'rgba(16,40,72,.82)'; b.fillRect(0, 0, 240, 292);
+    b.strokeStyle = '#eaf6ff'; b.lineCap = 'round'; b.lineWidth = Math.max(3, MZ.T * S * .8);
+    for (const w of MZ.walls) { b.beginPath(); if (w.rot) { b.moveTo(mx(w.x), mz(w.z - w.hz + MZ.T / 2)); b.lineTo(mx(w.x), mz(w.z + w.hz - MZ.T / 2)); } else { b.moveTo(mx(w.x - w.hx + MZ.T / 2), mz(w.z)); b.lineTo(mx(w.x + w.hx - MZ.T / 2), mz(w.z)); } b.stroke(); }
+    const tag = (x, y, txt, col) => { b.font = 'bold 21px "Jua",sans-serif'; const tw = b.measureText(txt).width + 16; const cx = Math.max(tw / 2 + 2, Math.min(238 - tw / 2, x)); x = cx; b.fillStyle = col; b.beginPath(); rr(b, x - tw / 2, y - 13, tw, 26, 13); b.fill(); b.fillStyle = '#fff'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(txt, x, y + 1); };
+    tag(mx(MZ.outX), 14, '출구 🍬', '#e0a020'); tag(mx(MZ.inX), 277, '입구 ⬆', '#3d8fd0'); }
+  g.clearRect(0, 0, 240, 292); g.drawImage(mzMapBg, 0, 0);
+  if (!player) return; const px = mx(P.pos.x), pz = mz(P.pos.z), a = P.facing;
+  g.save(); g.translate(px, pz); g.rotate(-a + Math.PI); g.fillStyle = '#ff4d5a'; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+// 탈출 → 별사탕이 튀어나와 머리 위에 둥둥 → 점프하면 바로 3개!
+function mzPrizePop() { MZ.grab = { t: 0, got: false }; MZ.prize.forEach((s, k) => { s.userData.from = s.position.clone(); s.userData.k = k; s.visible = true; });
+  toast('🍬 별사탕이 튀어나왔어요! 점프해서 잡아요!'); sfx('gift'); $('#jumpBtn').classList.add('grabMe'); }
+function mzJumpGrab() { const G = MZ.grab; if (!MZ.on || !G || G.got || G.t < .35) return; G.got = true; G.gt = 0; $('#jumpBtn').classList.remove('grabMe');
+  starAdd(3, '눈꽃 미로 탈출!'); setTimeout(() => { if (MZ.on) mzCard.hidden = false; }, 1100); }
+function mzPrizeTick(t, dt) { const G = MZ.grab; if (!G) return; G.t += dt;
+  MZ.prize.forEach((s, k) => { if (!s.visible) return; const ang = t * 2.2 + k * 2.09;
+    const hover = tmpA.set(P.pos.x + Math.cos(ang) * .9, P.pos.y + 3.1 + Math.sin(t * 3 + k) * .15, P.pos.z + Math.sin(ang) * .9);
+    if (!G.got) { const u = Math.min(1, G.t / .7), e = 1 - Math.pow(1 - u, 3); s.position.lerpVectors(s.userData.from, hover, e); s.position.y += Math.sin(u * Math.PI) * 2.2; s.scale.setScalar(1 + .25 * Math.sin(t * 6 + k)); }
+    else { G.gt += dt / 3; const v = tmpB.set(P.pos.x, P.pos.y + 1.4, P.pos.z); s.position.lerp(v, Math.min(1, dt * 9)); s.scale.multiplyScalar(Math.max(0, 1 - dt * 5)); if (s.scale.x < .08) { s.visible = false; heartBurst ? heartBurst(s.position.clone()) : 0; } } }); }
 // 화면 표시
 const mzHud = document.createElement('div'); mzHud.id = 'mazeHud'; mzHud.hidden = true;
 mzHud.innerHTML = '<span class="mzT">❄ 눈꽃 미로</span><b id="mzTime">0:00</b><button class="btn red" id="mzQuit">🏳 그만하기</button>';
@@ -4628,34 +4696,41 @@ document.body.appendChild(mzCard);
 #mazeCard h2{margin:0 0 8px;font-size:24px;color:#2a5a8c}#mazeCard .big{font-size:26px;margin:6px 0;color:#c4303a}#mazeCard p{margin:4px 0 14px;font-size:16px}
 #mazeCard .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#mazeCard .btn{font-size:17px;padding:11px 18px}
 #mazeHud *{white-space:nowrap}
-@media (max-width:700px){#mazeHud{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 240px);gap:8px;padding:5px 5px 5px 12px}#mazeHud .mzT{font-size:14px}#mazeHud b{font-size:16px;min-width:38px}#mazeHud .btn{font-size:15px;padding:8px 12px}}
-.selfieOn #mazeHud{display:none!important}`; document.head.appendChild(st); }
+#mazeMap{position:fixed;z-index:6;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 120px);width:180px;border-radius:16px;overflow:hidden;border:2px solid #bfe6ff;box-shadow:0 0 18px rgba(160,215,255,.4);pointer-events:none}
+#mazeMap canvas{display:block;width:100%;height:auto}
+#jumpBtn.grabMe{animation:grabMe .7s ease-in-out infinite;box-shadow:0 0 0 4px #fff,0 0 30px #ffd86a}
+@keyframes grabMe{50%{transform:scale(1.14)}}
+body.touch #mazeMap{left:50%;right:auto;transform:translateX(-50%);width:min(132px,calc(100vw - 258px));min-width:110px;bottom:calc(env(safe-area-inset-bottom,0px) + 108px)}
+@media (max-width:700px){#mazeHud{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 54px);gap:8px;padding:5px 5px 5px 12px}#mazeHud .mzT{font-size:14px}#mazeHud b{font-size:16px;min-width:38px}#mazeHud .btn{font-size:15px;padding:8px 12px}}
+.selfieOn #mazeHud,.selfieOn #mazeMap{display:none!important}
+@media (max-width:700px){body:has(#mazeHud:not([hidden])) #bubble{top:calc(env(safe-area-inset-top,0px) + 104px)}}`; document.head.appendChild(st); }
 const mzFmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function mazeEnter(back) {
   if (P.mode === 'sit' && typeof standUp === 'function') standUp();
   if (back !== undefined) MZ.back = back; else MZ.back = !MZ.on && P.onGround && P.mode === 'walk' && mazeD(P.pos.x, P.pos.z) > 60 ? { pos: P.pos.clone(), yaw: camYaw } : MZ.back;
   mzGen(); MZ.on = true; MZ.armed = false; MZ.t = 0; MZ.done = false; mzCard.hidden = true;
   teleport(MZ.spawn, 0, () => { MZ.armed = true; camPitch = Math.max(camPitch, .62); camDist = Math.max(camDist, 10.5); P.facing = Math.PI; });
-  setTimeout(() => say('눈꽃 미로에 온 걸 환영한단다! 보송보송 눈벽 사이로 금빛 출구를 찾아보렴. 탈출하면 별사탕 3개야!', 6), 600);
+  setTimeout(() => say('눈꽃 미로에 온 걸 환영한단다! 파란 입구에서 출발해 금빛 출구를 찾아보렴. 아래 지도를 보면 길이 보인단다!', 6), 600);
 }
-function mzOff() { MZ.on = false; MZ.armed = false; mzHud.hidden = true; mzCard.hidden = true; }
+function mzOff() { if (MZ.grab && !MZ.grab.got) { MZ.grab.got = true; starAdd(3, '눈꽃 미로 탈출!'); } MZ.grab = null; $('#jumpBtn').classList.remove('grabMe'); MZ.on = false; MZ.armed = false; mzHud.hidden = true; mzMap.hidden = true; mzCard.hidden = true; }
 function mzQuit() { const b = MZ.back; mzOff(); MZ.back = null; toast('눈꽃 미로를 그만했어요'); if (b) teleport(b.pos, b.yaw); else SPAWNS.winter(); }
-function mzWin() { MZ.done = true; const t = MZ.t; starAdd(3, '눈꽃 미로 탈출!'); sfx('portal');
+function mzWin() { MZ.done = true; const t = MZ.t; sfx('portal'); mzPrizePop();
   for (let k = 0; k < 5; k++) setTimeout(() => dustBurst(P.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 3, 1.5 + Math.random() * 2, (Math.random() - .5) * 3)), 40, 4), k * 220);
   const nb = !MZ.best || t < MZ.best; if (nb) { MZ.best = t; try { localStorage.setItem('santaworld.mazeBest', Math.round(t)); } catch (e) {} }
   $('#mzCardTime').textContent = `탈출 시간 ${mzFmt(t)}` + (nb ? ' · 🏆 내 최고 기록!' : ` · 최고 기록 ${mzFmt(MZ.best)}`);
-  mzHud.hidden = true; setTimeout(() => { if (MZ.on) mzCard.hidden = false; }, 900);
-  say('우와, 눈꽃 미로를 탈출했구나! 약속한 별사탕 3개란다. 호호호!', 5); }
+  mzHud.hidden = true; mzMap.hidden = true;
+  say('우와, 탈출했구나! 별사탕 3개가 튀어나왔지? 점프해서 잡으렴! 호호호!', 5); }
 $('#mzQuit').addEventListener('click', e => { e.stopPropagation(); mzQuit(); });
 $('#mzOut').addEventListener('click', e => { e.stopPropagation(); mzQuit(); });
 $('#mzAgain').addEventListener('click', e => { e.stopPropagation(); mazeEnter(MZ.back); });
 SPAWNS.maze = () => mazeEnter();
 tickers.push((t, dt) => {
   const near = camera.position.distanceTo(MZ.c) < 160; if (MZ.g) MZ.g.visible = near; mzStatic.visible = near;
-  if (near && MZ.flakes) { for (const f of MZ.flakes) { f.rotation.y += f.userData.spin * dt; } for (const s of MZ.prize) { s.rotation.y += dt * 1.5; s.position.y += Math.sin(t * 2 + s.position.x) * .004; } }
+  if (near && MZ.flakes) { for (const f of MZ.flakes) { f.rotation.y += f.userData.spin * dt; } for (const s of MZ.prize) { s.rotation.y += dt * 1.5; if (!MZ.grab) s.position.y = s.userData.home.y + Math.sin(t * 2 + s.userData.home.x) * .2; } }
+  if (MZ.on) mzPrizeTick(t, dt);
   if (!MZ.on) return;
   if (MZ.armed && (mazeD(P.pos.x, P.pos.z) > MZ.half + 40 || P.mode === 'ride')) { mzOff(); return; }
-  const show = MZ.armed && !MZ.done && P.mode === 'walk'; if (mzHud.hidden === show) mzHud.hidden = !show;
+  const show = MZ.armed && !MZ.done && P.mode === 'walk'; if (mzHud.hidden === show) mzHud.hidden = !show; if (mzMap.hidden === show) mzMap.hidden = !show; if (show) mzMapDraw();
   if (!MZ.armed || MZ.done) return;
   if (P.mode === 'walk') { MZ.t += dt; const s = mzFmt(MZ.t); const el = $('#mzTime'); if (el.textContent !== s) el.textContent = s; }
   if (P.pos.z < MZ.o.z - 1.2 && Math.abs(P.pos.x - MZ.outX) < MZ.half) mzWin();
@@ -4671,6 +4746,7 @@ function mzPortalBuild() { const C = WINT.c, cy = C.y; const dir = new THREE.Vec
 }
 { const mzPT = () => { if (WINT.spawn) mzPortalBuild(); else setTimeout(mzPT, 500); }; mzPT(); }
 window.__mz = { MZ, mazeEnter, mzWin, mzQuit, mzGen, mazeBlocked };
+window.__ui = { SPAWNS, P, doJump, cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
 window.__dbg = { SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
 })();
 </script>

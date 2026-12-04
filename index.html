@@ -2473,7 +2473,7 @@ addEventListener('keydown', e => {
   if (seatOn && ['KeyE', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); standUp(); return; }
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); doJump(); }
-  if (e.code === 'KeyE') { if (handItem && handItem.kind === 'food' && !handItem.done && P.mode === 'walk') biteTry(); else if (!actionKind && shopCur && shopPlace(shopCur) && shopOpenId !== shopCur.id) shopOpen(shopCur); else doAction(); }
+  if (e.code === 'KeyE') { if (handItem && handItem.kind === 'food' && !handItem.done && P.mode === 'walk') biteTry(); else if (!actionKind && shopCur && shopPlace(shopCur) && shopOpenId === '-closed-' + shopCur.id) shopOpen(shopCur); else doAction(); }
   if (e.code === 'KeyF') snowKey();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -4126,7 +4126,7 @@ function shopNear0() {
   return null;
 }
 function shopAct(id, k = 0) { const s = SHOPS.find(s => s.id === id); if (s) s.btns()[k][1](); }
-// v1.6: 가게·자판기 같은 '장소'는 다가가면 작은 표시만 → 가게(또는 표시)를 눌러야 패널이 열려요
+// v1.6: 가게·자판기에 다가가면 사기 패널이 바로 떠요. ✕로 닫으면 작은 표시만 남고, 가게(또는 표시)를 누르면 다시 열려요
 const shopPlace = s => !!(s && (s.p || s.id === 'hate' || s.id === 'school'));
 let shopOpenId = null, shopCur = null;
 function shopNow() { const s = shopNear(); return s && s.btns().length ? s : null; }
@@ -4137,7 +4137,7 @@ const _hp = new THREE.Vector3();
 tickers.push(() => {
   const s = shopNow(), ui = $('#shopUi'), hint = $('#shopHint'); shopCur = s;
   if (!s || (shopOpenId && shopOpenId !== s.id && shopOpenId !== '-closed-' + s.id)) shopOpenId = null;
-  if (s && shopPlace(s) && shopOpenId !== s.id) {
+  if (s && shopPlace(s) && shopOpenId === '-closed-' + s.id) {
     if (!ui.hidden) ui.hidden = true; shopKey = '';
     const txt = (isTouch ? '👆 ' : '🖱 ') + s.title; if (hint._t !== txt) { hint._t = txt; hint.textContent = txt; }
     _hp.copy(s.p).add(new THREE.Vector3(0, 2.6, 0)).project(camera);
@@ -4153,7 +4153,7 @@ tickers.push(() => {
 });
 // 화면을 '톡' 눌렀을 때 (끌기 아님): 음식을 들고 있으면 한 입, 아니면 가까운 가게를 눌렀는지 봐요
 function shopTapAt(cx, cy) {
-  const s = shopCur; if (!s || !shopPlace(s) || shopOpenId === s.id) return false;
+  const s = shopCur; if (!s || !shopPlace(s) || shopOpenId !== '-closed-' + s.id) return false;
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   let best = 1e9; for (let h = 0; h <= 5; h += .5) best = Math.min(best, ray.ray.distanceToPoint(_hp.copy(s.p).setY(s.p.y + h)));
   const hb = $('#shopHint').getBoundingClientRect(); const nearHint = Math.hypot(cx - (hb.left + hb.width / 2), cy - (hb.top + hb.height / 2)) < 70;

@@ -2268,7 +2268,9 @@ function applyModels() {
   }
   if (MODELS.elf) { (function addHold1() { const A = MODELS.elf.animations || []; const f = n => A.find(c => c.name === n); const idle = f('Idle'), walk = f('Walk'), h2 = f('Hold2'), h2w = f('Hold2Walk'); if (!idle || !h2 || f('Hold1')) return;
     const isR = t => /^(upperArm\.?R|hand\.?R)\./.test(t.name); const mk = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isR(t)).concat(hold.tracks.filter(isR)));
-    A.push(mk('Hold1', idle, h2)); if (walk && h2w) A.push(mk('Hold1Walk', walk, h2w)); })();
+    A.push(mk('Hold1', idle, h2)); if (walk && h2w) A.push(mk('Hold1Walk', walk, h2w));
+    const isL = t => /^(upperArm\.?L|hand\.?L)\./.test(t.name); const mkL = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isL(t)).concat(hold.tracks.filter(isL)));
+    A.push(mkL('Hold1L', idle, h2)); if (walk && h2w) A.push(mkL('Hold1LWalk', walk, h2w)); })();
   elfReady = true; AVATARS.slice().forEach(elfify); }
   if (MODELS.village) addVillageModel();
   FISH = MODELS.fishes ? buildFishModels() : procFish();
@@ -3547,13 +3549,13 @@ function frame(now) {
     if (P.mode === 'walk' && P.animLock > 0) avPlay(player, P.animName, .1);
     else if (P.mode === 'walk' && !MOUNT.on) { const pushing = smb ? plSpd > .6 : roll && roll.phase === 'roll' && Math.hypot(P.pos.x - roll.ball.position.x, P.pos.z - roll.ball.position.z) < roll.r + 2.4 && plSpd > .6;
       const skating = SK.on && onIce(P.pos.x, P.pos.z);
-      const h2_ = handItem && handItem.twoHand, h1_ = handItem && handItem.oneHand; avPlay(player, !P.onGround ? 'Jump' : pushing ? 'Push' : plSpd > .6 ? (h2_ ? 'Hold2Walk' : h1_ ? 'Hold1Walk' : 'Walk') : (h2_ ? 'Hold2' : h1_ ? 'Hold1' : 'Idle'), !P.onGround ? .08 : .2); if (player.userData.rig) player.userData.rig.mixer.timeScale = skating ? .55 : plSpd > 8 ? 1.4 : 1;
+      const h2_ = handItem && handItem.twoHand, h1_ = handItem && handItem.oneHand, hl_ = handItem && handItem.oneHandL; avPlay(player, !P.onGround ? 'Jump' : pushing ? 'Push' : plSpd > .6 ? (h2_ ? 'Hold2Walk' : h1_ ? 'Hold1Walk' : hl_ ? 'Hold1LWalk' : 'Walk') : (h2_ ? 'Hold2' : h1_ ? 'Hold1' : hl_ ? 'Hold1L' : 'Idle'), !P.onGround ? .08 : .2); if (player.userData.rig) player.userData.rig.mixer.timeScale = skating ? .55 : plSpd > 8 ? 1.4 : 1;
       if (player.userData.body) player.userData.body.rotation.z = skating ? Math.sin(performance.now() / 380) * Math.min(.18, plSpd * .02) : 0; } }
   updateCamera(dt);
   camVec.copy(camera.position); snowSystems.forEach(u => u.uCam.value.copy(camVec));
   timeUniforms.forEach(u => u.value = t);
   tickers.forEach(fn => fn(t, dt));
-  updateCharacters(dt, t); updateRoll(dt);
+  updateCharacters(dt, t); eatArm(); updateRoll(dt);
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);
@@ -4067,12 +4069,19 @@ function holdOneHand(g) {
   const hp = player.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
   g.position.set(hp.x - .06, hp.y - .3, hp.z + .16); g.rotation.set(.5, 0, -.3); boneAttach(b, g); return true;
 }
+function holdLeftHand(g, stick) {
+  const b = plBone('hand.L'); if (!b) return false; plPose('Hold1L');
+  const hp = player.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
+  if (stick) { g.position.set(hp.x + .04, hp.y - .3, hp.z + .14); g.rotation.set(.45, 0, .35); }  // 꼬치 막대를 왼손으로 쥐고 위쪽이 입 쪽으로 기울어요
+  else { g.position.set(hp.x - .02, hp.y + .02, hp.z + .12); g.rotation.set(.2, 0, .25); }      // 찐빵을 왼손 위에 얹어 들어요
+  boneAttach(b, g); return true;
+}
 function makeEomuk() { const pm = propPart(0, .54); if (pm) return pm;
   const g = new THREE.Group(); add(g, new THREE.CylinderGeometry(.012, .012, .7, 6), M.fur, 0, -.05, 0); const m = new THREE.MeshStandardMaterial({ color: 0xe8b878, roughness: .7, emissive: 0x4a2a10, emissiveIntensity: .35 }); for (let k = 0; k < 4; k++) { const b = add(g, new THREE.BoxGeometry(.2, .1, .05), m, Math.sin(k * 1.7) * .05, .12 + k * .075, 0); b.rotation.y = k % 2 ? .5 : -.5; } return g; }
 function makeBun() { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0xfff6ea, roughness: .9, emissive: 0x4a3a2a, emissiveIntensity: .3 }); add(g, new THREE.SphereGeometry(.16, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0, 0, 1, .85, 1); add(g, new THREE.CylinderGeometry(.16, .15, .05, 18), m, 0, -.02, 0); add(g, new THREE.SphereGeometry(.03, 8, 6), new THREE.MeshStandardMaterial({ color: 0xb86a3a }), 0, .13, 0); return g; }
 function takeFood(kind) {
   if (!starSpend(1, kind === 'eomuk' ? '어묵' : '찐빵')) return;
-  const isE = kind === 'eomuk', g = isE ? makeEomuk() : makeBun(); const it = holdItem(g, 'food', { gain: isE ? 20 : 25, name: isE ? '어묵' : '찐빵', twoHand: !isE, oneHand: isE }); if (!isE) { g.position.set(0, .98, .36); g.scale.setScalar(1.25); } else if (!holdOneHand(g)) { g.position.set(-.42, 1.0, .45); }
+  const isE = kind === 'eomuk', g = isE ? makeEomuk() : makeBun(); if (!isE) g.scale.setScalar(1.15); const it = holdItem(g, 'food', { gain: isE ? 20 : 25, name: isE ? '어묵' : '찐빵', oneHandL: true }); if (!holdLeftHand(g, isE)) { it.oneHandL = false; g.position.set(.42, 1.0, .45); }  // v1.6: 왼손에 꼭 쥐고 먹어요
   it.steam = steamAdd({ p: v => g.getWorldPosition(v).add(new THREE.Vector3(0, isE ? .55 : .25, 0)), rate: 7, size: .32 }); sfx('gift'); toast(isTouch ? '화면을 톡 누를 때마다 한 입씩 냠!' : '클릭하거나 E를 누를 때마다 한 입씩 냠!');
 }
 // 트리 양초
@@ -4837,7 +4846,7 @@ function biteTry() {
   if (!it.bl) foodPrep(it);
   if (it.rest === undefined) it.rest = it.obj.parent ? it.obj.position.clone() : null;
   EAT.busy = performance.now() + 380; if (!EAT.on) { EAT.on = true; EAT.saved = { p: camPitch, d: camDist }; }
-  avPlay(player, 'Eat', .12); P.animLock = .75; P.animName = 'Eat'; it.tw = 0;
+  if (!it.oneHandL) { avPlay(player, 'Eat', .12); P.animLock = .75; P.animName = 'Eat'; } it.tw = 0;
   const bb = $('#biteBtn'); bb.classList.remove('chomp'); void bb.offsetWidth; bb.classList.add('chomp');
   setTimeout(() => biteChomp(it), 260); return true;
 }
@@ -4865,7 +4874,8 @@ function biteSfx() { if (!soundOn || !AC) return; const t = AC.currentTime;
 tickers.push((t, dt) => {
   const it = handItem;
   if (it && it.kind === 'food' && it.bl) {
-    if (it.tw != null && it.rest && it.obj.parent) { it.tw += dt / .55; const k = Math.sin(Math.min(1, it.tw) * Math.PI); player.updateMatrixWorld(true); const mt = it.obj.parent.worldToLocal(player.localToWorld(_e1.copy(MOUTH_T))); it.obj.position.lerpVectors(it.rest, mt, k); if (it.tw >= 1) { it.tw = null; it.obj.position.copy(it.rest); } }
+    if (it.tw != null && it.oneHandL) { it.tw += dt / .6; if (it.tw >= 1) it.tw = null; }
+    else if (it.tw != null && it.rest && it.obj.parent) { it.tw += dt / .55; const k = Math.sin(Math.min(1, it.tw) * Math.PI); player.updateMatrixWorld(true); const mt = it.obj.parent.worldToLocal(player.localToWorld(_e1.copy(MOUTH_T))); it.obj.position.lerpVectors(it.rest, mt, k); if (it.tw >= 1) { it.tw = null; it.obj.position.copy(it.rest); } }
     it.obj.updateMatrixWorld(true); const sc = it.obj.getWorldScale(_e2).x;
     for (let i = 0; i < 6; i++) { const b = it.bl[i], u = it.biteU.value[i]; if (!b) { u.w = 0; continue; } it.obj.localToWorld(_e1.copy(b.c)); u.set(_e1.x, _e1.y, _e1.z, b.r * sc); }
   }
@@ -4878,6 +4888,16 @@ tickers.push((t, dt) => {
   if (EAT.on) { const f = Math.min(1, dt * 4); let d = (camYaw - .45) - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * f; camPitch += (.14 - camPitch) * f; camDist += (3.6 - camDist) * f; }  // 캐릭터가 카메라 쪽으로 돌아서서 먹어요
   biteUi();
 });
+// 왼손에 든 음식: 애니메이션 뒤에 왼팔을 입 쪽으로 들어 올리고 고개를 살짝 숙여요
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3();
+function eatArm() {
+  const it = handItem; if (!it || !it.oneHandL || it.tw == null || P.mode !== 'walk') return; const k = Math.sin(Math.min(1, it.tw) * Math.PI); if (k <= .001) return;
+  const ua = plBone('upperArm.L'), hd = plBone('hand.L'); if (!ua || !hd || !ua.parent) return; player.updateMatrixWorld(true);
+  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(_a3.set(.05, 1.0, .4)).sub(s).normalize();
+  _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, k * .9);
+  ua.parent.getWorldQuaternion(_qb).invert(); ua.quaternion.premultiply(ua.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qc).premultiply(_qb); ua.updateMatrixWorld(true);
+  const hb = plBone('head'); if (hb) { hb.parent.getWorldQuaternion(_qb).invert(); _qa.setFromAxisAngle(_a1.set(1, 0, 0).applyQuaternion(player.quaternion), .22 * k); hb.quaternion.premultiply(hb.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qa).premultiply(_qb); hb.updateMatrixWorld(true); }
+}
 function biteUi() {
   const b = $('#biteBtn'), it = handItem, on = !!(it && it.kind === 'food' && !it.done && P.mode === 'walk' && !wishOpen);
   if (b.hidden === on) b.hidden = !on; if (!on) return;

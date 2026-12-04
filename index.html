@@ -124,6 +124,32 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #shopUi p{margin:0;font-family:var(--display);font-size:15px;color:#ffe08a;text-align:center}
 #shopBody{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #shopBody .btn{font-size:16px}
+/* v1.6 가게는 눌러서 열기 · 한 입씩 먹기 */
+#shopUi{padding:8px 10px;gap:6px}
+#shopX{position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:50%;border:2px solid #d9a441;background:#3a1c0e;color:#ffe08a;font-size:13px;line-height:1;cursor:pointer;padding:0}
+#shopX[hidden]{display:none}
+#shopHint{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-100%);padding:5px 11px;border-radius:999px;border:2px solid #d9a441;background:rgba(58,28,14,.82);color:#ffe08a;font:600 13px/1.2 var(--display),sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:hintBob 1.6s ease-in-out infinite}
+#shopHint.dock{top:auto;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translate(-50%,0)}
+@keyframes hintBob{50%{margin-top:-4px}}
+#biteBtn{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 178px);display:flex;align-items:center;gap:7px;padding:6px 14px 6px 8px;border-radius:999px;border:2px solid #d9a441;background:rgba(58,28,14,.8);color:#fff3d0;font:600 14px/1.1 var(--display),sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#biteBtn[hidden]{display:none}
+#biteBtn i{font-style:normal;font-size:24px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#fff3d6}
+#biteBtn s{text-decoration:none;color:#ffcf5a;letter-spacing:1px;font-size:12px}
+#biteBtn.chomp i{animation:chomp .3s ease-out}
+#biteBtn.fire{opacity:.92}
+@keyframes chomp{40%{transform:scale(.8)}}
+body.touch #biteBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 222px)}
+@media (max-width:700px) and (orientation:portrait),(max-width:520px){
+  #shopUi{padding:6px 8px 7px;gap:4px;border-radius:14px;max-width:calc(100vw - 150px)}
+  #shopUi p{font-size:12px}
+  #shopBody{gap:5px}
+  #shopBody .btn{font-size:12.5px;padding:7px 10px;border-radius:11px}
+  #shopHint{font-size:12px;padding:4px 9px}
+  #biteBtn{font-size:12.5px;padding:4px 11px 4px 5px;gap:5px}
+  #biteBtn i{width:30px;height:30px;font-size:20px}
+  #toast{font-size:18px;top:30%}
+}
+
 #goodsDlg{position:fixed;inset:0;z-index:11;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,8,10,.55)}
 #goodsDlg .card{max-width:560px;width:100%}
 #goodsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin:10px 0}
@@ -363,7 +389,9 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </section>
 <section id="hateDlg" hidden><div class="card" role="dialog" aria-labelledby="hateTitle"><p class="eyebrow">겨울 놀이터</p><h1 id="hateTitle">미움을 버리는 쓰레기통</h1><p class="hateSub">미워하는 마음을 종이에 적고, 꾸깃꾸깃 구겨서 쓰레기통에 던져 넣어요. 넣으면 별사탕 2개!</p><textarea id="hateText" maxlength="60" rows="3" placeholder="예) 나를 놀린 친구가 미웠어요"></textarea><div class="actions"><button class="btn" id="hateCancel">그만두기</button><button class="btn primary" id="hateOk">꾸깃꾸깃 구기기</button></div></div></section>
 <div id="throwG" hidden><div class="bar"><i class="zone"></i><i class="needle"></i></div><small>바늘이 초록 칸에 왔을 때 던져요</small></div>
-<div id="shopUi" hidden><p id="shopTitle"></p><div id="shopBody"></div></div>
+<div id="shopUi" hidden><p id="shopTitle"></p><button id="shopX" aria-label="닫기">✕</button><div id="shopBody"></div></div>
+<button id="shopHint" hidden></button>
+<button id="biteBtn" hidden></button>
 <section id="goodsDlg" hidden><div class="card" role="dialog" aria-labelledby="goodsTitle"><p class="eyebrow">겨울 놀이터 · 가게 거리</p><h1 id="goodsTitle">소원 굿즈샵</h1><p id="goodsBag">장바구니 0개</p><div id="goodsGrid"></div><div class="actions"><button class="btn" id="goodsClose">닫기</button></div></div></section>
 <div id="heartBar" hidden><button class="hb" id="hbWrite">💌 하트에 글쓰기</button><button class="hb gold" id="hbHang">🎄 트리에 매달기</button></div>
 <section id="heartDlg" hidden>
@@ -2445,7 +2473,7 @@ addEventListener('keydown', e => {
   if (seatOn && ['KeyE', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); standUp(); return; }
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); doJump(); }
-  if (e.code === 'KeyE') doAction();
+  if (e.code === 'KeyE') { if (handItem && handItem.kind === 'food' && !handItem.done && P.mode === 'walk') biteTry(); else if (!actionKind && shopCur && shopPlace(shopCur) && shopOpenId !== shopCur.id) shopOpen(shopCur); else doAction(); }
   if (e.code === 'KeyF') snowKey();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -3260,11 +3288,11 @@ function peerAvatar(pr) {
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeLabel(String(ps.nm || '친구').slice(0, 10), '', 3.2); tag.position.set(0, 2.5, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.a.visible = ps.md === 'walk'; return e;
+  e.a.visible = ps.md === 'walk'; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, nm: myName, cs: MY_CS };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -3272,7 +3300,7 @@ function pushPresence(force) {
   if (!room && window.RTCPeerConnection && !/[?&]solo\b/.test(location.search)) { await entered; try { room = makeP2PRoom(await import('./lib/trystero-nostr.js')); } catch (e) { console.warn('함께하기 연결 실패', e); room = null; } }
   if (!room) return; onlineCount();
   room.on('chat', m => { if (m.sameTab) return; const d = m.data || {}; if (snowNet(d)) return; if (d.heart) { hangHeart(String(d.heart).slice(0, 36), String(d.name || '친구').slice(0, 10), HTREE.clone().add(new THREE.Vector3(0, 18, 0))); return; } const text = String(d.text || '').replace(/\s+/g, ' ').slice(0, 40), nm = String(d.name || '친구').slice(0, 10); if (!text) return; const e = peers.get(m.peer); showBubble(e && e.a.visible ? e.a : null, text, nm); addLog(nm, text); }, () => {});
-  room.onPeers(ch => { ch.peers.forEach(pr => { if (!pr.isMe && pr.kind === 'viewer') peerAvatar(pr); }); ch.left.forEach(pr => { const e = peers.get(pr.peer); if (e) { scene.remove(e.a); disposeAvatar(e.a); peers.delete(pr.peer); } }); }, () => {});
+  room.onPeers(ch => { ch.peers.forEach(pr => { if (!pr.isMe && pr.kind === 'viewer') peerAvatar(pr); }); ch.left.forEach(pr => { const e = peers.get(pr.peer); if (e) { charmSet(e.a, -1); scene.remove(e.a); disposeAvatar(e.a); peers.delete(pr.peer); } }); }, () => {});
   pushPresence(true);
 })();
 tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
@@ -3436,7 +3464,7 @@ function updateCamera(dt) {
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
   if (P.mode === 'selfie') { const t = performance.now() / 1000; camera.position.copy(BOOTH.camW); camera.position.y += Math.sin(t * .9) * .03; camera.lookAt(BOOTH.frameW); return; }
   if (P.mode === 'intro') { const t = performance.now() / 1000 * .06; camera.position.set(Math.sin(t) * 46, 20, Math.cos(t) * 46 - 4); camera.lookAt(0, 6, -8); return; }
-  const target = P.pos.clone().add(new THREE.Vector3(0, 1.7, 0));
+  const target = P.pos.clone().add(new THREE.Vector3(0, 1.7 - EAT.k * .62, 0));
   const want = target.clone().add(new THREE.Vector3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch)).multiplyScalar(camDist));
   camera.position.lerp(want, P.mode === 'lift' ? .2 : Math.min(1, dt * 10)); camera.lookAt(target);
 }
@@ -3863,14 +3891,9 @@ function whenTown(fn) { if (TOWN.ready) fn(); else TOWN.cb.push(fn); }
 
 // ---------- 손에 드는 물건 ----------
 let handItem = null;
-function holdItem(obj, kind, extra) { dropItem(); obj.position.set(.42, 1.05, .45); player.add(obj); handItem = { obj, kind, ...extra }; shopDirty = true; return handItem; }
+function holdItem(obj, kind, extra) { dropItem(); obj.position.set(.42, 1.05, .45); player.add(obj); handItem = { obj, kind, ...extra }; if (kind === 'food') foodPrep(handItem); shopDirty = true; return handItem; }
 function dropItem() { if (!handItem) return; if (handItem.steam) handItem.steam.on = () => false; handItem.obj.parent && handItem.obj.parent.remove(handItem.obj); handItem = null; shopDirty = true; }
-function eatHeld(gain, name) {
-  if (!handItem || handItem.kind !== 'food' || handItem.done) return; const it = handItem; it.bites = (it.bites || 0) + 1; avPlay(player, 'Eat', .15); P.animLock = .9; P.animName = 'Eat';
-  it.obj.scale.multiplyScalar(.7); sfx('gift'); emitDust(it.obj.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(0, .8, 0), .5); shopDirty = true;
-  if (it.bites >= 3) { it.done = true; setTimeout(() => { if (handItem === it) dropItem(); energySet(ENERGY.v + gain); toast(`${name} 냠냠 다 먹었다! 에너지 +${gain}`); }, 450); }
-  else toast(`${name} 한 입 냠! (${it.bites}/3)`);
-}
+function eatHeld() { biteTry(); }  // 예전 버튼 → 이제 화면을 톡 누르면 한 입씩 먹어요 (v1.6 아래)
 
 // ---------- 화덕 피자 하늘 점핑장 ----------
 const PZ = { pizzas: [], tops: [], got: 0, active: false };
@@ -3988,8 +4011,8 @@ const SLED = { top: null, path: [], len: 0 };
   shopLab(pE, '따끈 어묵', '버튼으로 하나씩 냠', 9); shopLab(pH, '따끈 호빵', '김이 모락모락', 9); shopLab(pC, '소원 트리 양초', '뽑아서 불 붙이기', 7.4); shopLab(pV, '말랑 하트 자판기', '친구에게 선물해요', 7.4); shopLab(pG, '소원 굿즈샵', '구경하고 담기', 8.2);
   const front = (p, d) => p.clone().addScaledVector(fwd(p), d);
   WINT.sp = { pE, pH, pC, pV, pG, face, fwd, front };
-  SHOPS.push({ id: 'eomuk', title: '따끈 어묵 가게', p: front(pE, 3.5), r: 4.5, btns: () => handItem && handItem.kind === 'food' ? [['🍢 한 입 먹기', () => eatHeld(handItem.gain, handItem.name)]] : [['🍢 어묵 사기 · 🍬1', () => takeFood('eomuk')]] });
-  SHOPS.push({ id: 'hoppang', title: '따끈 호빵 가게', p: front(pH, 3.5), r: 4.5, btns: () => handItem && handItem.kind === 'food' ? [['🥟 한 입 먹기', () => eatHeld(handItem.gain, handItem.name)]] : [['🥟 찐빵 사기 · 🍬1', () => takeFood('hoppang')]] });
+  SHOPS.push({ id: 'eomuk', title: '따끈 어묵 가게', p: front(pE, 3.5), r: 4.5, btns: () => handItem && handItem.kind === 'food' ? [] : [['🍢 어묵 사기 · 🍬1', () => takeFood('eomuk')]] });
+  SHOPS.push({ id: 'hoppang', title: '따끈 호빵 가게', p: front(pH, 3.5), r: 4.5, btns: () => handItem && handItem.kind === 'food' ? [] : [['🥟 찐빵 사기 · 🍬1', () => takeFood('hoppang')]] });
   SHOPS.push({ id: 'candle', title: '소원 트리 양초 자판기', p: front(pC, 3), r: 4.2, btns: () => handItem && handItem.kind === 'candle' ? (handItem.lit ? [['🎄 촛불 선반에 올려두기', () => placeCandle()]] : [['🔥 불 붙이기', () => lightCandle()]]) : [['🕯 트리 양초 뽑기 · 🍬1', () => vendCandle(pC)]] });
   SHOPS.push({ id: 'heartvm', title: '말랑 하트 자판기', p: front(pV, 3), r: 4.2, btns: () => handItem && handItem.kind === 'heart' ? [['💗 꾹 눌러 보기', () => squishHeart()], ['🎁 친구에게 선물하기', () => giftHeart()]] : [['💗 말랑 하트 뽑기 · 🍬1', () => vendHeart(pV)]] });
   SHOPS.push({ id: 'goods', title: '소원 굿즈샵', p: front(pG, 4), r: 5.5, btns: () => [['🔑 키링 진열대 보기', () => goWall()], ['📋 굿즈 목록', () => openGoods()]] });
@@ -4050,7 +4073,7 @@ function makeBun() { const g = new THREE.Group(); const m = new THREE.MeshStanda
 function takeFood(kind) {
   if (!starSpend(1, kind === 'eomuk' ? '어묵' : '찐빵')) return;
   const isE = kind === 'eomuk', g = isE ? makeEomuk() : makeBun(); const it = holdItem(g, 'food', { gain: isE ? 20 : 25, name: isE ? '어묵' : '찐빵', twoHand: !isE, oneHand: isE }); if (!isE) { g.position.set(0, .98, .36); g.scale.setScalar(1.25); } else if (!holdOneHand(g)) { g.position.set(-.42, 1.0, .45); }
-  it.steam = steamAdd({ p: v => g.getWorldPosition(v).add(new THREE.Vector3(0, isE ? .55 : .25, 0)), rate: 7, size: .32 }); sfx('gift'); toast(isE ? '따끈한 어묵 하나! 버튼을 눌러 한 입씩 먹어요' : '따끈한 찐빵 하나! 두 손으로 꼭 잡고 한 입씩 먹어요');
+  it.steam = steamAdd({ p: v => g.getWorldPosition(v).add(new THREE.Vector3(0, isE ? .55 : .25, 0)), rate: 7, size: .32 }); sfx('gift'); toast(isTouch ? '화면을 톡 누를 때마다 한 입씩 냠!' : '클릭하거나 E를 누를 때마다 한 입씩 냠!');
 }
 // 트리 양초
 function vendCandle(pC) { const m = townPart(5, .45); if (!m) return; if (!starSpend(1, '트리 양초')) return; avPlay(player, 'Push', .1); P.animLock = .6; P.animName = 'Push'; sfx('gift'); dustBurst(pC.clone().add(new THREE.Vector3(0, 1, 0)), 20, 2); holdItem(m, 'candle', { lit: false }); toast('트리 모양 양초가 나왔어요! 불을 붙여 볼까요?'); }
@@ -4097,19 +4120,48 @@ function shopNear0() {
   if (P.mode !== 'walk' || wishOpen) return null;
   for (const s of SHOPS) if (P.surf && P.surf.zone === 'winter' && Math.hypot(P.pos.x - s.p.x, P.pos.z - s.p.z) < s.r) return s;
   if (P.surf && P.surf.zone === 'winter' && onIce(P.pos.x, P.pos.z)) return SHOPS.find(s => s.id === 'skate');
-  if (handItem && handItem.kind === 'food') return { id: 'heldFood', title: handItem.name, btns: () => [[`😋 한 입 먹기 (${(handItem.bites || 0)}/3)`, () => eatHeld(handItem.gain, handItem.name)]] };
   if (false && P.surf && P.surf.zone === 'camp') { const f = FIRES.find(f => !f.out && Math.hypot(P.pos.x - f.p.x, P.pos.z - f.p.z) < 3.6); if (f || (potato.g && Math.hypot(P.pos.x - potato.f.p.x, P.pos.z - potato.f.p.z) < 4)) return { id: 'potato', title: '모닥불 군고구마', btns: () => !potato.g ? [['🍠 군고구마 굽기', () => roastStart(f)]] : potato.done ? [['🍠 꺼내서 먹기', () => roastEat()]] : [['🍠 굽는 중 ' + Math.round(potato.t * 100) + '%', () => {}]] }; }
   if (handItem && handItem.kind === 'heart') return { id: 'heldHeart', title: '말랑 하트', btns: () => [['💗 꾹 눌러 보기', () => squishHeart()], ['🎁 친구에게 선물하기', () => giftHeart()]] };
   if (handItem && handItem.kind === 'candle' && !handItem.lit) return { id: 'heldCandle', title: '트리 양초', btns: () => [['🔥 불 붙이기', () => lightCandle()]] };
   return null;
 }
 function shopAct(id, k = 0) { const s = SHOPS.find(s => s.id === id); if (s) s.btns()[k][1](); }
+// v1.6: 가게·자판기 같은 '장소'는 다가가면 작은 표시만 → 가게(또는 표시)를 눌러야 패널이 열려요
+const shopPlace = s => !!(s && (s.p || s.id === 'hate' || s.id === 'school'));
+let shopOpenId = null, shopCur = null;
+function shopNow() { const s = shopNear(); return s && s.btns().length ? s : null; }
+function shopOpen(s) { if (!s) return; shopOpenId = s.id; shopDirty = true; sfx('jump'); }
+$('#shopHint').addEventListener('click', () => { shopOpen(shopCur); canvas.focus(); });
+$('#shopX').addEventListener('click', () => { shopOpenId = '-closed-' + (shopCur && shopCur.id); $('#shopUi').hidden = true; canvas.focus(); });
+const _hp = new THREE.Vector3();
 tickers.push(() => {
-  const s = shopNear(), ui = $('#shopUi'); if (!s) { if (!ui.hidden) ui.hidden = true; shopKey = ''; return; }
+  const s = shopNow(), ui = $('#shopUi'), hint = $('#shopHint'); shopCur = s;
+  if (!s || (shopOpenId && shopOpenId !== s.id && shopOpenId !== '-closed-' + s.id)) shopOpenId = null;
+  if (s && shopPlace(s) && shopOpenId !== s.id) {
+    if (!ui.hidden) ui.hidden = true; shopKey = '';
+    const txt = (isTouch ? '👆 ' : '🖱 ') + s.title; if (hint._t !== txt) { hint._t = txt; hint.textContent = txt; }
+    _hp.copy(s.p).add(new THREE.Vector3(0, 2.6, 0)).project(camera);
+    const x = (_hp.x * .5 + .5) * innerWidth, y = (-_hp.y * .5 + .5) * innerHeight, on = _hp.z < 1 && x > 60 && x < innerWidth - 60 && y > 80 && y < innerHeight - 200;
+    hint.classList.toggle('dock', !on); if (on) { hint.style.left = x + 'px'; hint.style.top = y + 'px'; } else { hint.style.left = ''; hint.style.top = ''; }
+    hint.hidden = false; return;
+  }
+  if (!hint.hidden) hint.hidden = true;
+  if (!s) { if (!ui.hidden) ui.hidden = true; shopKey = ''; return; }
   const b = s.btns(), key = s.id + '|' + b.map(x => x[0]).join('|');
-  if (key !== shopKey || shopDirty) { shopKey = key; shopDirty = false; $('#shopTitle').textContent = s.title; const body = $('#shopBody'); body.textContent = ''; b.forEach(([label, fn], i) => { const bt = document.createElement('button'); bt.className = 'btn' + (i === 0 ? ' primary' : ''); bt.textContent = label; bt.addEventListener('click', () => { fn(); shopDirty = true; canvas.focus(); }); body.append(bt); }); }
+  if (key !== shopKey || shopDirty) { shopKey = key; shopDirty = false; $('#shopTitle').textContent = s.title; $('#shopX').hidden = !shopPlace(s); const body = $('#shopBody'); body.textContent = ''; b.forEach(([label, fn], i) => { const bt = document.createElement('button'); bt.className = 'btn' + (i === 0 ? ' primary' : ''); bt.textContent = label; bt.addEventListener('click', () => { fn(); shopDirty = true; canvas.focus(); }); body.append(bt); }); }
   ui.hidden = false;
 });
+// 화면을 '톡' 눌렀을 때 (끌기 아님): 음식을 들고 있으면 한 입, 아니면 가까운 가게를 눌렀는지 봐요
+function shopTapAt(cx, cy) {
+  const s = shopCur; if (!s || !shopPlace(s) || shopOpenId === s.id) return false;
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
+  let best = 1e9; for (let h = 0; h <= 5; h += .5) best = Math.min(best, ray.ray.distanceToPoint(_hp.copy(s.p).setY(s.p.y + h)));
+  const hb = $('#shopHint').getBoundingClientRect(); const nearHint = Math.hypot(cx - (hb.left + hb.width / 2), cy - (hb.top + hb.height / 2)) < 70;
+  if (best < 3.4 || nearHint) { shopOpen(s); return true; } return false;
+}
+function worldTap(cx, cy) { if (handItem && handItem.kind === 'food' && !handItem.done && P.mode === 'walk') { biteTry(); return; } shopTapAt(cx, cy); }
+{ let td = null; canvas.addEventListener('pointerdown', e => { td = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; });
+  canvas.addEventListener('pointerup', e => { if (!td || td.id !== e.pointerId) return; const ok = Math.hypot(e.clientX - td.x, e.clientY - td.y) < 12 && performance.now() - td.t < 450; td = null; if (ok) worldTap(e.clientX, e.clientY); }); }
 // 포털: 캠핑장 ↔ 겨울 놀이터
 tickers.push(() => { if (P.mode !== 'walk' || portalCooldown > 0 || !P.onGround || !P.surf) return;
   if (P.surf.zone === 'camp' && Math.hypot(P.pos.x - WINT.portal.x, P.pos.z - WINT.portal.z) < 1.9) { portalCooldown = 2; sfx('portal'); say('겨울 놀이터다! 하트 빙판에서 스케이트, 언덕에선 썰매, 아래 가게 거리엔 따끈한 어묵이 있단다.', 5); SPAWNS.winter(); }
@@ -4169,7 +4221,7 @@ function vendFire(kind, at) {
   if (!isEgg) m.rotation.z = Math.PI / 2.4;
   const it = holdItem(m, 'food', { gain: isEgg ? 25 : 30, name: isEgg ? '구운 계란' : '군고구마', needFire: true });
   it.steam = steamAdd({ p: v => m.getWorldPosition(v).add(new THREE.Vector3(0, .2, 0)), rate: 6, size: .3 });
-  toast(isEgg ? '따끈한 구운 계란 하나! 모닥불 옆에 가서 먹어요' : '따끈한 군고구마 하나! 모닥불 옆에 가서 먹어요'); shopDirty = true;
+  toast(isEgg ? '구운 계란 하나! 모닥불 옆에서 톡톡 눌러 먹어요' : '군고구마 하나! 모닥불 옆에서 톡톡 눌러 먹어요'); shopDirty = true;
 }
 const CAMPVM = [];
 { const f = FIRES[1] || FIRES[0]; if (f) {
@@ -4180,7 +4232,7 @@ const CAMPVM = [];
     whenS2(() => { const m = s2Part(si, 2.6); if (!m) return; m.position.copy(p); m.rotation.y = yaw; scene.add(m); });
     const l = makeLabel(title.replace('따끈 ', ''), '모닥불 옆에서 먹어요', 6); l.position.copy(p).add(new THREE.Vector3(0, 3.6, 0)); scene.add(l);
     const fr = p.clone().add(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(1.6));
-    CAMPVM.push({ id, title, p: fr, r: 2.4, btns: () => [[lab, () => vendFire(kind, p)]] });
+    CAMPVM.push({ id, title, p: fr, r: 2.4, btns: () => handItem && handItem.kind === 'food' ? [] : [[lab, () => vendFire(kind, p)]] });
   });
   steamAdd({ p: f.p.clone().addScaledVector(out, 6.2).add(new THREE.Vector3(0, 2.8, 0)), rate: 3, size: .6 });
 } }
@@ -4234,22 +4286,20 @@ function wallSlot() { if (!WALL.c) return null; const lx = (P.pos.x - WALL.c.x) 
   // 같은 열에 위아래로 둘이면 아직 안 산 쪽을 먼저 보여 줘요
   const same = WALL.slots.filter(o => Math.abs(o.x - (best ? best.x : 0)) < .7); return same.find(o => !owned.includes(o.i)) || best; }
 function goWall() { if (!WALL.c) return; teleport(WALL.c.clone().addScaledVector(WALL.fw, 2.6), WALL.yaw + Math.PI); }
-const bagHold = new THREE.Group(); bagHold.position.set(.27, .78, -.08);
-function bagShow() { if (!player) return; if (!bagHold.parent) player.add(bagHold); bagHold.clear(); const last = owned[owned.length - 1]; if (last == null) return; const m = keyModel(last, .42); if (!m) return; const top = new THREE.Box3().setFromObject(m).max.y; m.position.y = -top; bagHold.add(m); }
-tickers.push(t => { bagHold.rotation.z = Math.sin(t * 3) * .12 + Math.min(.4, plSpd * .03); bagHold.rotation.x = Math.sin(t * 2.3) * .08; });
+function bagShow() { if (!player) return; const last = owned[owned.length - 1]; charmSet(player, last == null ? -1 : last); }  // v1.6: 가방 대신 산타 모자 끝에 달랑달랑
 function buyKey(i) {
   if (owned.includes(i)) { toast('이미 가지고 있는 키링이에요'); return; }
   if (!starSpend(3, KEYS[i][0] + ' 사기')) return;
   owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (e) {}
-  const o0 = wallSlot0(); const o = WALL.slots.filter(q => q.i === i && !q.gone).sort((a, b) => (o0 ? Math.abs(a.x - o0.x) - Math.abs(b.x - o0.x) : 0))[0]; if (o) { const from = o.hang.getWorldPosition(new THREE.Vector3()); o.hang.visible = false; o.gone = 40; const fly = keyModel(i, .9); if (fly) { scene.add(fly); fly.position.copy(from); let k = 0; const iv = setInterval(() => { k += .06; const to = player.localToWorld(new THREE.Vector3(.27, .9, -.08)); fly.position.lerpVectors(from, to, Math.min(1, k)); fly.position.y += Math.sin(Math.min(1, k) * Math.PI) * 1.4; fly.scale.setScalar(1 - k * .55); fly.rotation.y += .3; if (k >= 1) { clearInterval(iv); scene.remove(fly); bagShow(); heartBurst(to); } }, 30); } }
+  const o0 = wallSlot0(); const o = WALL.slots.filter(q => q.i === i && !q.gone).sort((a, b) => (o0 ? Math.abs(a.x - o0.x) - Math.abs(b.x - o0.x) : 0))[0]; if (o) { const from = o.hang.getWorldPosition(new THREE.Vector3()); o.hang.visible = false; o.gone = 40; const fly = keyModel(i, .9); if (fly) { scene.add(fly); fly.position.copy(from); let k = 0; const iv = setInterval(() => { k += .06; const to = charmTip(player, new THREE.Vector3()); fly.position.lerpVectors(from, to, Math.min(1, k)); fly.position.y += Math.sin(Math.min(1, k) * Math.PI) * 1.4; fly.scale.setScalar(1 - k * .55); fly.rotation.y += .3; if (k >= 1) { clearInterval(iv); scene.remove(fly); bagShow(); heartBurst(to); } }, 30); } }
   else bagShow();
-  say(`${KEYS[i][0]}, 가방에 달아 줬단다! 잘 어울리는구나, 호호호.`, 4); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; shopDirty = true; goodsDraw2();
+  say(`${KEYS[i][0]}, 산타 모자 끝에 달아 줬단다! 달랑달랑 잘 어울리는구나, 호호호.`, 4); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; shopDirty = true; goodsDraw2();
 }
 function goodsDraw2() {
-  $('#goodsBag').textContent = `🍬 별사탕 ${STAR.n}개 · 내 키링 ${owned.length}/${KEYS.length}개 · 키링 하나에 별사탕 3개`;
-  $('#goodsGrid').innerHTML = KEYS.map(([n, d], i) => `<button class="g${owned.includes(i) ? ' own' : ''}" data-ki="${i}"><span>${['🧸', '🧸', '🧸', '🧣', '⛄', '⛄', '🧜', '🛷', '🥟', '🍢', '💗'][i]}</span><b>${n}</b><small>${owned.includes(i) ? '✅ 가방에 있어요' : d + ' · 🍬3'}</small></button>`).join('');
+  $('#goodsBag').textContent = `🍬 별사탕 ${STAR.n}개 · 내 키링 ${owned.length}/${KEYS.length}개 · 눌러서 모자에 달기 · 하나에 별사탕 3개`;
+  $('#goodsGrid').innerHTML = KEYS.map(([n, d], i) => `<button class="g${owned.includes(i) ? ' own' : ''}" data-ki="${i}"><span>${['🧸', '🧸', '🧸', '🧣', '⛄', '⛄', '🧜', '🛷', '🥟', '🍢', '💗'][i]}</span><b>${n}</b><small>${owned.includes(i) ? '✅ 모자에 달 수 있어요' : d + ' · 🍬3'}</small></button>`).join('');
 }
-$('#goodsGrid').addEventListener('click', e => { const b = e.target.closest('[data-ki]'); if (!b) return; const i = +b.dataset.ki; if (owned.includes(i)) { const k = owned.splice(owned.indexOf(i), 1)[0]; owned.push(k); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} bagShow(); toast(`${KEYS[i][0]}를 가방에 달았어요`); goodsDraw2(); return; } buyKey(i); });
+$('#goodsGrid').addEventListener('click', e => { const b = e.target.closest('[data-ki]'); if (!b) return; const i = +b.dataset.ki; if (owned.includes(i)) { const k = owned.splice(owned.indexOf(i), 1)[0]; owned.push(k); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} bagShow(); toast(`${KEYS[i][0]}를 모자 끝에 달았어요`); goodsDraw2(); return; } buyKey(i); });
 function openGoods() { wishOpen = true; $('#goodsTitle').textContent = '소원 굿즈샵 · 키링'; $('#goodsDlg').hidden = false; goodsDraw2(); }
 
 // ---------- 미움을 버리는 쓰레기통 ----------
@@ -4380,8 +4430,7 @@ function shopNear() {
   if (MOUNT.on) { const o = MOUNT.a; return { id: 'mount', title: `${o.K.em} ${o.name} 타는 중`, btns: () => [['⬇ 내리기', () => dismount()]] }; }
   const ap = petAsking(); if (ap) return { id: 'ask' + ap.name, title: `${ap.K.em} ${ap.name}: "태워줄까?"`, btns: () => [[`${ap.K.em} 응, 태워 줘!`, () => mount(ap)], ['괜찮아', () => { ap.state = 'wander'; ap.cool = 25; ap.rig.play('Idle', .3); shopDirty = true; }]] };
   if (handItem && handItem.kind === 'paper') { const d = hateDist(); return { id: 'paper', title: '꾸깃꾸깃 미움 쪽지', btns: () => d < 11 ? [['🗑 던지기!', () => throwHate()]] : [['🗑 쓰레기통 앞으로 가기', () => teleport(HATE.c.clone().add(new THREE.Vector3(-6, 0, 0)), -Math.PI / 2)]] }; }
-  if (handItem && handItem.kind === 'food' && handItem.needFire) { const f = nearFire(); return f ? { id: 'fireFood', title: `모닥불 옆 · ${handItem.name}`, btns: () => [[`😋 한 입 먹기 (${handItem.bites || 0}/3)`, () => eatHeld(handItem.gain, handItem.name)]] }
-    : { id: 'needFire', title: `${handItem.name} · 모닥불 옆에서 먹어요`, btns: () => P.surf && P.surf.zone === 'camp' ? [['🔥 불이 켜진 모닥불로 가요', () => {}]] : [['🏕 별빛 캠핑장 모닥불로', () => SPAWNS.camp()]] }; }
+  // 손에 든 음식은 패널 없이 화면을 톡 눌러 먹어요 (v1.6)
   if (P.surf && P.surf.zone === 'camp') for (const v of CAMPVM) if (Math.hypot(P.pos.x - v.p.x, P.pos.z - v.p.z) < v.r) return v;
   if (sbInYard() && (sgCell(P.pos.x, P.pos.z) || Math.hypot(P.pos.x - SB2.o.x - SB2.N / 2, P.pos.z - SB2.o.z - SB2.N / 2) < SB2.N * .75)) { const hold = handItem && handItem.kind === 'sblock'; const t = sbTarget();
     return { id: 'school', title: `눈블럭 만들기 학교 · ${SB2_COL[SB2.color][0]}`, btns: () => hold ? [[t ? `⬜ 앞에 쌓기 (${t.h + 1}층) · B` : '⬜ 마당 칸을 바라봐요', () => sbPlace()], ['🎨 색 바꾸기 · C', () => sbColor()], ['✋ 내려놓기', () => dropItem()]]
@@ -4519,7 +4568,7 @@ addEventListener('keydown', e => { if (!sbInYard() || P.mode !== 'walk') return;
     L.push([...at(sp.pH, 3.2, 3.4), 0xe0703a, '호빵 아저씨', '갓 쪄낸 찐빵이 모락모락~ 두 손으로 꼭 잡으렴!']);
     L.push([...at(sp.pC, 1.6, 2.6), 0xe0b030, '양초 요정', '소원 양초를 뽑아서 불을 붙여 봐요!']);
     L.push([...at(sp.pV, 1.6, 2.6), 0xff70a8, '하트 요정', '말랑 하트를 친구에게 선물해 볼래요?']);
-    L.push([...at(sp.pG, 3.4, 3.6), 0x8a5ad0, '굿즈샵 점원', '키링은 별사탕 3개! 가방에 달아 줄게요.']);
+    L.push([...at(sp.pG, 3.4, 3.6), 0x8a5ad0, '굿즈샵 점원', '키링은 별사탕 3개! 산타 모자 끝에 달아 줄게요.']);
   }
   const sk = SHOPS.find(o => o.id === 'skate'); if (sk) { const q = sk.p.clone().add(new THREE.Vector3(2.6, 0, -1.4)); q.y = cy; L.push([q, toC(q) - 1.2, 0x40b8f0, '스케이트 코치', '스케이트 신고 커다란 하트 빙판을 달려 봐요!']); }
   const sl = SHOPS.find(o => o.id === 'sled'); if (sl) { const q = sl.p.clone().add(new THREE.Vector3(2.2, 0, 1.6)); q.y = cy; L.push([q, toC(q), 0x2f6ad0, '썰매 안내원', '꽉 잡고 슝~ 끝까지 내려오면 별사탕이야!']); }
@@ -4746,7 +4795,129 @@ function mzPortalBuild() { const C = WINT.c, cy = C.y; const dir = new THREE.Vec
 }
 { const mzPT = () => { if (WINT.spawn) mzPortalBuild(); else setTimeout(mzPT, 500); }; mzPT(); }
 window.__mz = { MZ, mazeEnter, mzWin, mzQuit, mzGen, mazeBlocked };
-window.__ui = { SPAWNS, P, doJump, cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
+// =====================================================================
+// v1.6 한 입씩 먹기 (화면 톡 · 클릭 · E) · 산타 모자 끝 굿즈 달랑달랑
+// =====================================================================
+const MOUTH = new THREE.Vector3(0, .98, .3);           // 플레이어 기준 입 위치
+const MOUTH_T = new THREE.Vector3(0, .9, .52);         // 한 입 할 때 음식이 오는 자리 (입 바로 앞)
+const FOOD_N = { '어묵': 4, '찐빵': 4, '구운 계란': 3, '군고구마': 4 };
+const FOOD_COL = { '어묵': 0xd99a52, '찐빵': 0xfff1dc, '구운 계란': 0xfff4d8, '군고구마': 0xf2a33a };
+const FOOD_EM = { '어묵': '🍢', '찐빵': '🥟', '구운 계란': '🥚', '군고구마': '🍠' };
+const EAT = { busy: 0, on: false, k: 0, saved: null };
+const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
+// 음식 재질에 '한 입 자국'(동그랗게 베어 문 구멍)을 내는 셰이더를 넣어요
+function foodPrep(it) {
+  it.N = FOOD_N[it.name] || 3; it.bites = 0; it.bl = []; it.rest = undefined;
+  it.biteU = { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) };
+  it.obj.traverse(m => { if (!m.isMesh) return; const mt = m.material = m.material.clone(); mt.side = THREE.DoubleSide;
+    mt.onBeforeCompile = sh => { sh.uniforms.uBites = it.biteU;
+      sh.vertexShader = 'varying vec3 vBiteW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvBiteW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform vec4 uBites[6];\nvarying vec3 vBiteW;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nfor (int bi = 0; bi < 6; bi++) { if (uBites[bi].w > 0.0 && distance(vBiteW, uBites[bi].xyz) < uBites[bi].w) discard; }'); };
+    mt.customProgramCacheKey = () => 'foodBite'; mt.needsUpdate = true; });
+}
+function localBox(o) { o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), b = new THREE.Box3(), t = new THREE.Box3(), mm = new THREE.Matrix4();
+  o.traverse(m => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); t.copy(m.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, m.matrixWorld)); b.union(t); }); return b; }
+// 입 쪽에서부터 한 입 크기만큼 동그랗게 베어 물어요 (k번째 입)
+function biteMark(it) {
+  const o = it.obj, lb = it.lb || (it.lb = localBox(o)), c = lb.getCenter(new THREE.Vector3());
+  player.updateMatrixWorld(true); const ax = o.worldToLocal(player.localToWorld(MOUTH.clone())).sub(c); if (ax.lengthSq() < 1e-8) ax.set(0, 1, 0); ax.normalize();
+  const side = new THREE.Vector3().crossVectors(ax, Math.abs(ax.y) > .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+  let a0 = 1e9, a1 = -1e9, w = 0; const cs = [lb.min, lb.max];
+  for (let i = 0; i < 8; i++) { _e1.set(cs[i & 1].x, cs[(i >> 1) & 1].y, cs[(i >> 2) & 1].z).sub(c); const a = _e1.dot(ax); a0 = Math.min(a0, a); a1 = Math.max(a1, a); w = Math.max(w, Math.abs(_e1.dot(side))); }
+  const L = a1 - a0, k = it.bites, N = it.N, r = Math.max(L / N * 1.05, w * .8), last = k >= N;
+  const sAx = last ? a0 + L * .5 : a1 - L * k / N + r * .92;
+  it.bl.push({ c: c.clone().addScaledVector(ax, sAx).addScaledVector(side, last ? 0 : (k % 2 ? 1 : -1) * w * .35), r: last ? L : r });
+  return o.localToWorld(c.clone().addScaledVector(ax, a1 - L * (k - .5) / N));
+}
+function canBite() { const it = handItem; return !!(it && it.kind === 'food' && !it.done && P.mode === 'walk' && (!it.needFire || nearFire())); }
+function biteTry() {
+  const it = handItem; if (!it || it.kind !== 'food' || it.done || P.mode !== 'walk') return false;
+  if (it.needFire && !nearFire()) { if (P.surf && P.surf.zone === 'camp') toast('🔥 불이 켜진 모닥불 옆으로 가서 먹어요'); else { toast('🏕 모닥불 옆에서 먹어요! 캠핑장으로 갈게요'); SPAWNS.camp(); } return true; }
+  if (performance.now() < EAT.busy) return true;
+  if (!it.bl) foodPrep(it);
+  if (it.rest === undefined) it.rest = it.obj.parent ? it.obj.position.clone() : null;
+  EAT.busy = performance.now() + 380; if (!EAT.on) { EAT.on = true; EAT.saved = { p: camPitch, d: camDist }; }
+  avPlay(player, 'Eat', .12); P.animLock = .75; P.animName = 'Eat'; it.tw = 0;
+  const bb = $('#biteBtn'); bb.classList.remove('chomp'); void bb.offsetWidth; bb.classList.add('chomp');
+  setTimeout(() => biteChomp(it), 260); return true;
+}
+function biteChomp(it) {
+  if (handItem !== it || it.done) return;
+  it.bites++; const p = biteMark(it); biteSfx(); crumbs(p, FOOD_COL[it.name] || 0xf0d0a0); nyam(it.bites >= it.N ? '꿀꺽!' : pick(['냠!', '앙!', '냠냠', '오물오물']));
+  const g = it.gain || 20, add_ = Math.round(g * it.bites / it.N) - Math.round(g * (it.bites - 1) / it.N); energySet(ENERGY.v + add_);
+  if (it.steam) it.steam.rate = Math.max(1.5, 7 * (1 - it.bites / it.N));
+  if (it.bites >= it.N) { it.done = true; setTimeout(() => { if (handItem === it) dropItem(); avPlay(player, 'Cheer', .2); P.animLock = 1.2; P.animName = 'Cheer'; toast(`${FOOD_EM[it.name] || '😋'} ${it.name} 다 먹었다! 에너지 +${g}`); }, 450); }
+}
+// 부스러기 · '냠!' 글자 · 씹는 소리
+const CRUMBS = [], crumbGeo = new THREE.IcosahedronGeometry(.028, 0);
+function crumbs(p, col) { const mt = new THREE.MeshBasicMaterial({ color: col, transparent: true }); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(crumbGeo, mt); m.position.copy(p); m.scale.setScalar(R(.6, 1.4)); scene.add(m); CRUMBS.push({ m, v: new THREE.Vector3(R(-.8, .8), R(.3, 1.4), R(-.8, .8)), t: 0 }); } }
+const NYAM = [];
+function nyam(txt) {
+  const tex = canvasTex(256, 128, g => { g.font = 'bold 76px "Jua", "Gowun Dodum", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#5a2a10'; g.strokeText(txt, 128, 66); g.fillStyle = '#ffe27a'; g.fillText(txt, 128, 66); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false })); sp.scale.set(.6, .3, 1); sp.renderOrder = 9;
+  sp.position.copy(player.localToWorld(new THREE.Vector3(R(-.35, .35), 1.55, .25))); scene.add(sp); NYAM.push({ sp, t: 0 });
+}
+function biteSfx() { if (!soundOn || !AC) return; const t = AC.currentTime;
+  [0, .11].forEach((o, j) => { const len = .07, b = AC.createBuffer(1, Math.floor(AC.sampleRate * len), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const s = AC.createBufferSource(); s.buffer = b; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = j ? 900 : 1500; const g = AC.createGain(); g.gain.value = j ? .25 : .4; s.connect(f).connect(g).connect(master); s.start(t + o); });
+  bell(NOTES[j0()], t + .02, .05, .25); function j0() { return Math.floor(Math.random() * 3) + 3; } }
+// 매 프레임: 자국 위치 · 입으로 가져가기 · 부스러기 · 먹는 모습 카메라 · 작은 버튼
+tickers.push((t, dt) => {
+  const it = handItem;
+  if (it && it.kind === 'food' && it.bl) {
+    if (it.tw != null && it.rest && it.obj.parent) { it.tw += dt / .55; const k = Math.sin(Math.min(1, it.tw) * Math.PI); player.updateMatrixWorld(true); const mt = it.obj.parent.worldToLocal(player.localToWorld(_e1.copy(MOUTH_T))); it.obj.position.lerpVectors(it.rest, mt, k); if (it.tw >= 1) { it.tw = null; it.obj.position.copy(it.rest); } }
+    it.obj.updateMatrixWorld(true); const sc = it.obj.getWorldScale(_e2).x;
+    for (let i = 0; i < 6; i++) { const b = it.bl[i], u = it.biteU.value[i]; if (!b) { u.w = 0; continue; } it.obj.localToWorld(_e1.copy(b.c)); u.set(_e1.x, _e1.y, _e1.z, b.r * sc); }
+  }
+  for (let i = CRUMBS.length - 1; i >= 0; i--) { const c = CRUMBS[i]; c.t += dt; c.v.y -= 6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 6; c.m.material.opacity = Math.max(0, 1 - c.t / 1.1); if (c.t > 1.1) { scene.remove(c.m); CRUMBS.splice(i, 1); } }
+  for (let i = NYAM.length - 1; i >= 0; i--) { const n = NYAM[i]; n.t += dt; n.sp.position.y += dt * .7; const s = Math.min(1, n.t * 6); n.sp.scale.set(.6 * s, .3 * s, 1); n.sp.material.opacity = Math.max(0, 1 - Math.max(0, n.t - .5) / .5); if (n.t > 1) { scene.remove(n.sp); n.sp.material.map.dispose(); n.sp.material.dispose(); NYAM.splice(i, 1); } }
+  // 먹는 동안엔 카메라가 앞쪽 가까이 와서 먹는 모습을 보여 줘요. 걷거나 화면을 끌면 원래대로.
+  const moving = Math.abs(joyX) + Math.abs(joyY) > .15 || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight;
+  if (EAT.on && (!it || it.kind !== 'food' || moving || dragging || P.mode !== 'walk')) { EAT.on = false; if (EAT.saved && P.mode === 'walk') { camPitch = EAT.saved.p; camDist = EAT.saved.d; } EAT.saved = null; }
+  EAT.k += ((EAT.on ? 1 : 0) - EAT.k) * Math.min(1, dt * 4);
+  if (EAT.on) { const f = Math.min(1, dt * 4); let d = (camYaw - .45) - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * f; camPitch += (.14 - camPitch) * f; camDist += (3.6 - camDist) * f; }  // 캐릭터가 카메라 쪽으로 돌아서서 먹어요
+  biteUi();
+});
+function biteUi() {
+  const b = $('#biteBtn'), it = handItem, on = !!(it && it.kind === 'food' && !it.done && P.mode === 'walk' && !wishOpen);
+  if (b.hidden === on) b.hidden = !on; if (!on) return;
+  const fire = !it.needFire || nearFire(), n = it.N || 3, k = it.bites || 0;
+  const key = (fire ? 'y' : 'n') + k + '/' + n + it.name;
+  if (b._k !== key) { b._k = key; b.classList.toggle('fire', !fire);
+    b.innerHTML = fire ? `<i>${FOOD_EM[it.name] || '😋'}</i><b>${isTouch ? '톡! 한 입' : '클릭 · E 한 입'}</b><s>${'●'.repeat(k)}${'○'.repeat(Math.max(0, n - k))}</s>` : `<i>🔥</i><b>모닥불 옆에서 먹어요</b>`; }
+}
+$('#biteBtn').addEventListener('click', e => { e.stopPropagation(); biteTry(); canvas.focus(); });
+
+// ---------- 산타 모자 끝 굿즈 (진짜 흔들리는 끈 물리) ----------
+const HAT_TIP = new THREE.Vector3(-.43, 1.15, -.1), HAT_OUT = new THREE.Vector3(-.09, -.01, 0); let HAT_VI = -1;  // 캐릭터 오른쪽(-x) 모자 테두리 끝 + 살짝 바깥
+const CHARMS = [], DOWN = new THREE.Vector3(0, -1, 0), _c1 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _c3 = new THREE.Vector3(), _c4 = new THREE.Vector3();
+function avSkin(av) { if (av.userData.skin !== undefined) return av.userData.skin; let sm = null; if (av.userData.elf) av.userData.elf.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o; }); if (av.userData.elf) av.userData.skin = sm; return sm; }
+// 모자 오른쪽 끝 꼭짓점을 한 번 찾아 두고, 모든 캐릭터에서 그 점을 따라가요 (애니메이션을 따라 같이 움직여요)
+function hatVertex(sm, av) { if (HAT_VI >= 0) return HAT_VI; av.updateMatrixWorld(true); const pos = sm.geometry.attributes.position; let bd = 1e9;
+  for (let i = 0; i < pos.count; i++) { sm.boneTransform(i, _c1.fromBufferAttribute(pos, i)); _c1.applyMatrix4(sm.matrixWorld); av.worldToLocal(_c1); const d = _c1.distanceToSquared(HAT_TIP); if (d < bd) { bd = d; HAT_VI = i; } } return HAT_VI; }
+function charmTip(av, out) { const sm = avSkin(av); if (sm && sm.boneTransform) { const vi = hatVertex(sm, av); sm.boneTransform(vi, out.fromBufferAttribute(sm.geometry.attributes.position, vi)); out.applyMatrix4(sm.matrixWorld); return out.add(_c4.copy(HAT_OUT).applyQuaternion(av.quaternion)); } return av.localToWorld(out.copy(HAT_TIP).add(HAT_OUT)); }
+function charmSet(av, i) {
+  const c0 = av.userData.charm; if (c0 && c0.i === i) return;
+  if (c0) { scene.remove(c0.g); CHARMS.splice(CHARMS.indexOf(c0), 1); av.userData.charm = null; }
+  if (i == null || i < 0 || !KEYS[i]) return;
+  const m = keyModel(i, .42, true); if (!m) return;
+  const bb = new THREE.Box3().setFromObject(m), h = bb.max.y - bb.min.y; m.position.y = -bb.max.y - .05;
+  const g = new THREE.Group(); g.add(m); add(g, new THREE.CylinderGeometry(.007, .007, .06, 5), M.gold, 0, -.025, 0); scene.add(g);
+  const c = { av, i, g, L: .05 + h * .55, q: null, v: new THREE.Vector3(), ph: Math.random() * 6 }; av.userData.charm = c; CHARMS.push(c);
+}
+tickers.push((t, dt) => { if (!dt) return; CHARMS.forEach(c => {
+  const av = c.av, vis = av.visible && !!av.parent && (av !== player || P.mode !== 'ride'); c.g.visible = vis; if (!vis) { c.q = null; return; }
+  av.updateMatrixWorld(true); const A = charmTip(av, _c1);
+  if (!c.q || c.q.distanceTo(A) > 2) { c.q = A.clone(); c.q.y -= c.L; c.v.set(0, 0, 0); }
+  const prev = _c2.copy(c.q);
+  c.v.y -= 9.8 * dt; c.v.x += Math.sin(t * 1.7 + c.ph) * .5 * dt; c.v.z += Math.cos(t * 1.3 + c.ph) * .5 * dt; c.v.multiplyScalar(Math.max(0, 1 - 1.6 * dt));
+  c.q.addScaledVector(c.v, dt); const d = _c3.subVectors(c.q, A); if (d.lengthSq() < 1e-8) d.set(0, -1, 0); d.setLength(c.L); c.q.copy(A).add(d);
+  c.v.subVectors(c.q, prev).divideScalar(dt); if (c.v.length() > 9) c.v.setLength(9);
+  c.g.position.copy(A); c.g.quaternion.setFromUnitVectors(DOWN, d.normalize()); c.g.rotateY(av.rotation.y + Math.sin(t * .8 + c.ph) * .6);
+}); });
+whenS2(() => setTimeout(bagShow, 50));
+
+window.__ui = { SPAWNS, P, doJump, player, get handItem() { return handItem; }, eval: s => eval(s), cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
 window.__dbg = { SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
 })();
 </script>

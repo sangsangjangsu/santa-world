@@ -4073,7 +4073,7 @@ function holdLeftHand(g, stick) {
   const b = plBone('hand.L'); if (!b) return false; plPose('Hold1L');
   const hp = player.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
   if (stick) { g.position.set(hp.x + .04, hp.y - .3, hp.z + .14); g.rotation.set(.45, 0, .35); }  // 꼬치 막대를 왼손으로 쥐고 위쪽이 입 쪽으로 기울어요
-  else { g.position.set(hp.x - .02, hp.y + .02, hp.z + .12); g.rotation.set(.2, 0, .25); }      // 찐빵을 왼손 위에 얹어 들어요
+  else { g.position.set(hp.x - .02, hp.y - .07, hp.z + .13); g.rotation.set(.2, 0, .25); }      // 찐빵을 왼손 위에 얹어 들어요
   boneAttach(b, g); return true;
 }
 function makeEomuk() { const pm = propPart(0, .54); if (pm) return pm;
@@ -4893,7 +4893,7 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THRE
 function eatArm() {
   const it = handItem; if (!it || !it.oneHandL || it.tw == null || P.mode !== 'walk') return; const k = Math.sin(Math.min(1, it.tw) * Math.PI); if (k <= .001) return;
   const ua = plBone('upperArm.L'), hd = plBone('hand.L'); if (!ua || !hd || !ua.parent) return; player.updateMatrixWorld(true);
-  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(_a3.set(.05, 1.0, .4)).sub(s).normalize();
+  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(it.name === '찐빵' ? _a3.set(.08, .74, .62) : _a3.set(.05, 1.0, .4)).sub(s).normalize();  // 찐빵은 얼굴에 묻히지 않게 입 앞·아래까지만
   _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, k * .9);
   ua.parent.getWorldQuaternion(_qb).invert(); ua.quaternion.premultiply(ua.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qc).premultiply(_qb); ua.updateMatrixWorld(true);
   const hb = plBone('head'); if (hb) { hb.parent.getWorldQuaternion(_qb).invert(); _qa.setFromAxisAngle(_a1.set(1, 0, 0).applyQuaternion(player.quaternion), .22 * k); hb.quaternion.premultiply(hb.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qa).premultiply(_qb); hb.updateMatrixWorld(true); }

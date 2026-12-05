@@ -301,6 +301,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <div class="hud" id="tr">
   <button class="btn primary" id="rideBtn" data-ic="🎢" aria-label="라이드 바로 타기">라이드 바로 타기</button>
   <button class="btn" id="myTreeBtn" data-ic="🎄" aria-label="내 트리">🎄 내 트리</button>
+  <button class="btn" id="nftBtn" data-ic="🪙" aria-label="NFT 굿즈샵">🪙 NFT</button>
   <button class="btn red" id="fsBtn" data-ic="⤢" aria-label="전체 화면" hidden>전체 화면</button>
   <button class="btn" id="menuBtn" data-ic="⚙️" aria-label="설정" aria-expanded="false">⚙ 설정</button>
   <div id="vol" role="group" aria-label="음악·소리 크기"><button id="volMute" aria-label="소리 끄기">🔊</button><input type="range" id="volRange" min="0" max="100" step="1" value="70" aria-label="음악·소리 크기"><b id="volNum">70</b></div>
@@ -392,7 +393,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <div id="shopUi" hidden><p id="shopTitle"></p><button id="shopX" aria-label="닫기">✕</button><div id="shopBody"></div></div>
 <button id="shopHint" hidden></button>
 <button id="biteBtn" hidden></button>
-<section id="goodsDlg" hidden><div class="card" role="dialog" aria-labelledby="goodsTitle"><p class="eyebrow">겨울 놀이터 · 가게 거리</p><h1 id="goodsTitle">소원 굿즈샵</h1><p id="goodsBag">장바구니 0개</p><div id="goodsGrid"></div><div class="actions"><button class="btn" id="goodsClose">닫기</button></div></div></section>
+<section id="goodsDlg" hidden><div class="card" role="dialog" aria-labelledby="goodsTitle"><p class="eyebrow">겨울 놀이터 · 가게 거리</p><h1 id="goodsTitle">소원 굿즈샵</h1><p id="goodsBag">장바구니 0개</p><div id="goodsGrid"></div><div class="actions"><button class="btn primary" id="goodsNft">🪙 NFT로 소유하기 · 3D 파일 받기</button><button class="btn" id="goodsClose">닫기</button></div></div></section>
 <div id="heartBar" hidden><button class="hb" id="hbWrite">💌 하트에 글쓰기</button><button class="hb gold" id="hbHang">🎄 트리에 매달기</button></div>
 <section id="heartDlg" hidden>
   <div class="card" role="dialog" aria-labelledby="heartTitle">
@@ -3559,7 +3560,7 @@ function frame(now) {
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);
-  audioTick(dt); updateHud(dt); treeUiTick(); $('#myTreeBtn').hidden = P.mode === 'intro' || P.mode === 'selfie';
+  audioTick(dt); updateHud(dt); treeUiTick(); $('#myTreeBtn').hidden = P.mode === 'intro' || P.mode === 'selfie'; $('#nftBtn').hidden = P.mode === 'intro' || P.mode === 'selfie';
   composer.render();
   requestAnimationFrame(frame);
 }
@@ -4286,7 +4287,7 @@ whenS2(() => whenTown(() => { const sp = WINT.sp; if (!sp) return;
     WALL.slots.push({ i, hang, x, y, r, ph: Math.random() * 6, gone: 0 });
   }
   tickers.push((t, dt) => WALL.slots.forEach(o => { o.hang.rotation.z = Math.sin(t * 1.4 + o.ph) * .06; if (o.gone > 0) { o.gone -= dt; if (o.gone <= 0) { o.hang.visible = true; dustBurst(o.hang.getWorldPosition(new THREE.Vector3()), 20, 1.5); } } }));
-  SHOPS.push({ id: 'keywall', title: '소원 키링 진열대', p: c.clone().addScaledVector(fw, 2.2), r: 5.2, btns: () => { const col = wallCol(); const out = col.map(i => owned.includes(i) ? [`✅ ${KEYS[i][0]}`, () => toast('이미 가지고 있는 키링이에요')] : [`🛍 ${KEYS[i][0]} · 🍬3`, () => buyKey(i)]); out.push(['📋 굿즈 목록', () => openGoods()]); return out; } });
+  SHOPS.push({ id: 'keywall', title: '소원 키링 진열대', p: c.clone().addScaledVector(fw, 2.2), r: 5.2, btns: () => { const col = wallCol(); const out = col.map(i => owned.includes(i) ? [`✅ ${KEYS[i][0]}`, () => toast('이미 가지고 있는 키링이에요')] : [`🛍 ${KEYS[i][0]} · 🍬3`, () => buyKey(i)]); out.push(['🪙 NFT로 소유하기 (가상화폐)', () => window.SantaNFT && SantaNFT.openShop(col, '진열대 굿즈 NFT')]); out.push(['📋 굿즈 목록', () => openGoods()]); return out; } });
   bagShow();
 }));
 function wallCol() { const o = wallSlot0(); if (!o) return []; const ids = []; WALL.slots.filter(q => Math.abs(q.x - o.x) < .3).sort((a, b) => a.r - b.r).forEach(q => { if (!ids.includes(q.i)) ids.push(q.i); }); return ids; }
@@ -4937,11 +4938,23 @@ tickers.push((t, dt) => { if (!dt) return; CHARMS.forEach(c => {
 }); });
 whenS2(() => setTimeout(bagShow, 50));
 
+// ---------- NFT (nft/nft.js) 와 이어 주기 ----------
+window.__nftHook = {
+  snap() { composer.render(); return renderer.domElement; },
+  toast, modal(on) { wishOpen = on; if (!on) canvas.focus(); },
+};
+$('#nftBtn').addEventListener('click', () => window.SantaNFT && SantaNFT.home('goods'));
+$('#goodsNft').addEventListener('click', () => { $('#goodsDlg').hidden = true; wishOpen = false; if (window.SantaNFT) SantaNFT.home('goods'); });
+// NFT로 산 굿즈는 별사탕 없이도 모자 끝에 달 수 있어요
+window.addEventListener('santanft:owned', e => { const i = e.detail && e.detail.id; if (!(i >= 0 && i < KEYS.length)) return; if (!owned.includes(i)) { owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} } else { owned.splice(owned.indexOf(i), 1); owned.push(i); } bagShow(); say(`${KEYS[i][0]} NFT를 가졌구나! 모자 끝에도 달아 줬단다, 호호호.`, 4); shopDirty = true; });
+
 window.__ui = { SPAWNS, P, doJump, player, get handItem() { return handItem; }, eval: s => eval(s), cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
 window.__dbg = { SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
 })();
 </script>
 
+<script src="nft/config.js"></script>
+<script src="nft/nft.js" defer></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

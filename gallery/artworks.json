@@ -1,13 +1,191 @@
 {
-  "_안내": "드로잉 전시장 작품 목록입니다. 그림 파일은 gallery/art/ 폴더에 넣고, 아래 목록에 한 덩어리씩 추가하세요. id는 1000부터 차례로, image는 그림 파일 경로, price는 판매 가격(비워 두면 '판매 준비 중')입니다. 액자는 최대 19개까지 걸려요.",
-  "title": "hsj 디지털 드로잉 전시",
-  "artist": "hsj",
-  "artworks": [
-    { "id": 1000, "title": "샘플 1 · 별이 빛나는 트리", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-1.png", "price": "" },
-    { "id": 1001, "title": "샘플 2 · 목도리 눈사람", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-2.png", "price": "" },
-    { "id": 1002, "title": "샘플 3 · 겨울 밤 마을", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-3.png", "price": "" },
-    { "id": 1003, "title": "샘플 4 · 선물 상자", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-4.png", "price": "" },
-    { "id": 1004, "title": "샘플 5 · 따끈한 코코아", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-5.png", "price": "" },
-    { "id": 1005, "title": "샘플 6 · 파란 오너먼트", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-6.png", "price": "" }
-  ]
+ "_안내": "작품 목록입니다. 그림 파일은 gallery/art/ 폴더에 넣고 아래에 한 덩어리씩 추가하세요. id는 겹치지 않게, image는 그림 파일 경로, price는 판매 가격(ETH, 비워 두면 '판매 준비 중'). hall이 '눈꽃'이면 눈꽃전시장만, '드로잉'이면 드로잉 전시장만, 비우면 두 곳 모두. 전시장마다 액자는 최대 19개.",
+ "title": "hsj 딸기 고양이 디지털 드로잉",
+ "artist": "hsj",
+ "artworks": [
+  {
+   "id": 1100,
+   "title": "눈꽃 한옥의 딸기 젤리 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-01.jpg",
+   "price": "",
+   "hall": "눈꽃"
+  },
+  {
+   "id": 1101,
+   "title": "눈 내린 매화 아래 딸기 젤리 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-02.jpg",
+   "price": "",
+   "hall": "눈꽃"
+  },
+  {
+   "id": 1102,
+   "title": "단청 처마 아래 고드름 종과 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-03.jpg",
+   "price": "",
+   "hall": "눈꽃"
+  },
+  {
+   "id": 1103,
+   "title": "겨울 조각보 속 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-04.jpg",
+   "price": "",
+   "hall": "눈꽃"
+  },
+  {
+   "id": 1104,
+   "title": "눈 내리는 한옥의 딸기 젤리 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-05.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1105,
+   "title": "눈 속 대나무와 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-06.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1106,
+   "title": "눈꽃 매듭 속 딸기 젤리 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-07.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1107,
+   "title": "눈꽃 속 딸기 고양이 모란도",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-08.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1108,
+   "title": "단청 아래 춤추는 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-09.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1109,
+   "title": "달빛 연못의 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-10.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1110,
+   "title": "달항아리와 잠든 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-11.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1111,
+   "title": "딸기 고양이 3D 복셀 턴어라운드",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-12.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1112,
+   "title": "딸기 고양이의 눈썰매 질주",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-13.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1113,
+   "title": "말랑한 딸기 젤리 3면 턴어라운드",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-14.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1114,
+   "title": "석양 눈숲에 비친 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-15.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1115,
+   "title": "설원 위 딸기 고양이 방패연",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-16.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1116,
+   "title": "얼어붙은 강 위 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-17.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1117,
+   "title": "오봉도 위 딸기 고양이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-18.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1118,
+   "title": "투명 구체 속 딸기 젤리 고양이 3면도",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-19.jpg",
+   "price": "",
+   "hall": ""
+  },
+  {
+   "id": 1119,
+   "title": "한지 창가의 딸기 고양이 정물",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-20.jpg",
+   "price": "",
+   "hall": "드로잉"
+  },
+  {
+   "id": 1120,
+   "title": "딸기 고양이와 까치호랑이",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-21.jpg",
+   "price": "",
+   "hall": "드로잉"
+  },
+  {
+   "id": 1121,
+   "title": "딸기 고양이의 책거리 서가",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-22.jpg",
+   "price": "",
+   "hall": "드로잉"
+  },
+  {
+   "id": 1122,
+   "title": "딸기 젤리 고양이와 분홍 폭포",
+   "desc": "hsj 의 딸기 고양이 디지털 드로잉",
+   "image": "gallery/art/strawberry-cat-23.jpg",
+   "price": "",
+   "hall": "드로잉"
+  }
+ ]
 }

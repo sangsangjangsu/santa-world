@@ -198,6 +198,9 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 184px);right:c
 #chatInput{width:min(220px,40vw)}
 body.touch #chatBar{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 #stopUi{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 12px;border-radius:18px;background:var(--panel);border:2px solid #d9a441;max-width:calc(100vw - 32px);box-sizing:border-box}
+#pzBar{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;border-radius:999px;background:var(--panel);border:2px solid #d9a441;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#pzBar .btn{font-size:16px;border-radius:999px;white-space:nowrap}
+body.touch #pzBar{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 #stopUi p{flex-basis:100%;margin:0 0 2px;text-align:center;font-family:var(--display);font-size:14px;color:#ffe08a}
 #stopUi .btn{font-size:16px}
 #stopUi .sbar{flex-basis:100%;height:6px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}
@@ -221,19 +224,21 @@ body.touch #chatBar{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 #shot .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #shotMsg{font-size:14px;color:var(--muted);text-align:center;min-height:1.2em;margin:0}
 /* 공간 바로가기 독 + 항상 보이는 볼륨 바 */
-#spaceDock{display:flex;align-items:center;gap:8px;max-width:min(860px,calc(100vw - 300px));padding:6px 8px;border-radius:20px;background:rgba(8,34,20,.62);border:2px solid rgba(217,164,65,.75);box-shadow:inset 0 0 0 2px rgba(255,226,150,.1),0 6px 22px rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-sizing:border-box}
+#spaceDock{display:flex;align-items:center;gap:8px;max-width:min(860px,calc(100vw - 300px));padding:6px 10px;border-radius:28px;background:rgba(8,34,20,.55);border:2px solid rgba(217,164,65,.75);box-shadow:inset 0 0 0 2px rgba(255,226,150,.1),0 6px 22px rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-sizing:border-box}
 #spaceDock .dockTitle{flex:none;writing-mode:vertical-rl;font-family:var(--display);font-size:12px;letter-spacing:.1em;color:#ffe08a;text-shadow:0 0 8px rgba(242,196,107,.7)}
 #spaceList{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:3px 2px}
 #spaceList::-webkit-scrollbar{display:none}
-.space{position:relative;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:96px;min-height:70px;padding:7px 6px 6px;border-radius:16px;border:2px solid #e0b45c;background:radial-gradient(120% 90% at 50% 0%,rgba(255,236,170,.32),transparent 60%),linear-gradient(180deg,var(--c1,#22744a),var(--c2,#0b361e));color:#fff4d6;text-shadow:0 1px 0 rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.4),0 0 12px rgba(242,196,107,.3);overflow:hidden;transition:transform .15s,box-shadow .15s}
-.space .ic{font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
-.space .nm{font-size:12.5px;line-height:1.15;text-align:center;word-break:keep-all}
-.space::after{content:"";position:absolute;top:-40%;left:-60%;width:40%;height:180%;background:linear-gradient(90deg,transparent,rgba(255,250,220,.45),transparent);transform:rotate(20deg);animation:spaceShine 5s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none}
-@keyframes spaceShine{0%,70%{left:-60%}100%{left:130%}}
-.space:hover,.space:focus-visible{transform:translateY(-3px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px rgba(0,0,0,.45),0 0 22px rgba(255,214,120,.7)}
-.space.here{border-color:#fff3c8;box-shadow:inset 0 0 0 2px rgba(255,243,200,.6),0 0 20px rgba(255,214,120,.85)}
-.space.here .nm::after{content:" · 지금 여기";display:block;font-size:10.5px;color:#ffe08a}
-@media (prefers-reduced-motion:reduce){.space::after{animation:none;display:none}}
+.space{position:relative;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;padding:4px 2px 3px;border:none;border-radius:16px;background:transparent;color:#fff6e2;box-shadow:none;cursor:pointer;transition:transform .18s}
+.space .ic{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font-size:24px;line-height:1;background:radial-gradient(circle at 35% 28%,#fff 0 18%,var(--c1,#ffd6e0) 60%);border:3px solid #fffaf0;box-shadow:0 3px 0 var(--c2,#c56b84),0 5px 10px rgba(0,0,0,.28);transition:transform .18s}
+.space .ic::after{content:"";position:absolute;left:9px;top:6px;width:10px;height:6px;border-radius:50%;background:rgba(255,255,255,.85);transform:rotate(-25deg)}
+.space .nm{font-family:var(--display);font-size:12px;line-height:1.1;text-align:center;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.space:hover .ic,.space:focus-visible .ic{transform:translateY(-3px) rotate(-6deg) scale(1.06)}
+.space:active .ic{transform:scale(.92)}
+.space.here .ic{border-color:#ffe08a;box-shadow:0 3px 0 var(--c2,#c56b84),0 0 0 3px rgba(255,224,138,.45),0 0 16px rgba(255,214,120,.8);animation:spaceBob 1.6s ease-in-out infinite}
+.space.here .nm{color:#ffe08a}
+.space.here::after{content:"";position:absolute;bottom:-3px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffe08a;box-shadow:0 0 6px #ffe08a}
+@keyframes spaceBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.space.here .ic{animation:none}}
 #vol{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:14px;background:var(--panel);border:2px solid #d9a441;box-shadow:inset 0 0 0 2px rgba(255,226,150,.12),0 4px 14px rgba(0,0,0,.4);color:#ffe7b0}
 #volMute{width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,236,170,.14);font-size:17px;line-height:1;padding:0}
 #volRange{width:110px;accent-color:#f2c46b;cursor:pointer}
@@ -248,8 +253,8 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   #bottom{padding:0 8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   #spaceDock{max-width:100%;padding:5px 6px;gap:6px}
   #spaceDock .dockTitle{display:none}
-  .space{width:78px;min-height:62px;padding:6px 4px 5px}
-  .space .ic{font-size:22px}.space .nm{font-size:11.5px}
+  .space{width:58px}
+  .space .ic{width:40px;height:40px;font-size:21px}.space .nm{font-size:11px}
   #volRange{width:84px}#volMute{width:30px;height:30px;font-size:15px}
 }
 @media (max-width:560px){ #help{display:none} .chip{font-size:13px;padding:7px 11px} .btn{font-size:13px;padding:8px 10px} #tr{max-width:52vw} }
@@ -277,7 +282,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   #treeDlg{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 58px);width:min(320px,calc(100vw - 66px))}
   #bubble{top:calc(env(safe-area-inset-top,0px) + 50px);max-width:calc(100vw - 84px);font-size:14px;padding:8px 14px;border-radius:18px;left:calc(50% - 25px)}
   #bubble b{margin-right:5px}
-  .space{width:66px;min-height:54px;padding:5px 3px 4px}.space .ic{font-size:20px}.space .nm{font-size:10.5px}
+  .space{width:54px}.space .ic{width:38px;height:38px;font-size:19px;border-width:2.5px}.space .nm{font-size:10.5px}
 }
 </style>
 
@@ -313,6 +318,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 
 <div id="bubble" hidden><b id="bubbleWho">산타</b><span id="bubbleText"></span></div>
+<div id="pzBar" hidden><button class="btn primary" id="pzAgain">🛷 다시 출발</button><button class="btn" id="pzStart">🍕 처음 피자로</button></div>
 <div id="stopUi" hidden>
   <p id="stopTitle">잠깐 정차 중</p>
   <div id="stopBody"></div>
@@ -2562,21 +2568,21 @@ $('#introRide').addEventListener('click', () => enter(true));
 $('#rideBtn').addEventListener('click', () => { if (P.mode === 'intro') { enter(true); return; } boardPlayer(true); });
 $('#menuBtn').addEventListener('click', () => { const m = $('#menu'); m.hidden = !m.hidden; $('#menuBtn').setAttribute('aria-expanded', String(!m.hidden)); });
 /* ---------- 공간 바로가기 독: 새 공간은 SPACES 에 한 줄 추가 + SPAWNS 에 스폰 위치 추가 ---------- */
-const SPACES = [
-  { go: 'hub', ic: '🎄', nm: 'HUB 광장', c1: '#2a7d4f', c2: '#0b361e' },
-  { go: 'hall', ic: '🎁', nm: '대기 라운지', c1: '#b3303a', c2: '#5e0d14' },
-  { go: 'dock', ic: '🛷', nm: '공중 승강장', c1: '#2f5f9e', c2: '#142a52' },
-  { go: 'candy', ic: '🍭', nm: '솜사탕 점핑장', c1: '#c0569a', c2: '#5e1f4c' },
-  { go: 'winter', ic: '⛸️', nm: '겨울 놀이터·가게 거리', c1: '#3b8fa8', c2: '#143e52' },
-  { go: 'camp', ic: '🏕️', nm: '별빛 캠핑장', c1: '#3c3a7a', c2: '#141233' },
-  { go: 'school', ic: '🧱', nm: '눈블럭 만들기 학교', c1: '#5d8fb8', c2: '#1d3a5a' },
-  { go: 'maze', ic: '❄️', nm: '눈꽃 미로', c1: '#7fb4e6', c2: '#26507e' },
-  { go: 'gallery', ic: '🖼️', nm: '드로잉 전시장', c1: '#c08a3a', c2: '#5a3410' },
-  { go: 'spa', ic: '♨️', nm: '눈꽃하트탕', c1: '#e8709c', c2: '#6a1f3f' },
-  { go: 'snowgal', ic: '🎨', nm: '눈꽃전시장', c1: '#8fc8ee', c2: '#2a5a8a' },
+const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
+  { go: 'hub', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
+  { go: 'spa', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
+  { go: 'snowgal', ic: '🖼️', nm: '눈꽃전시', full: '눈꽃전시장', c1: '#e3f4ff', c2: '#6aa8d8' },
+  { go: 'hall', ic: '🎁', nm: '라운지', full: '대기 라운지', c1: '#ffc9cf', c2: '#c8434f' },
+  { go: 'dock', ic: '🛷', nm: '승강장', full: '공중 승강장', c1: '#c9dcff', c2: '#4a72b8' },
+  { go: 'candy', ic: '🍭', nm: '솜사탕', full: '솜사탕 점핑장', c1: '#ffd0ec', c2: '#c0569a' },
+  { go: 'winter', ic: '⛸️', nm: '놀이터', full: '겨울 놀이터·가게 거리', c1: '#c8eef5', c2: '#3b8fa8' },
+  { go: 'camp', ic: '🏕️', nm: '캠핑장', full: '별빛 캠핑장', c1: '#d6d2ff', c2: '#5b55a8' },
+  { go: 'school', ic: '🧊', nm: '눈블럭', full: '눈블럭 만들기 학교', c1: '#d8ecff', c2: '#5d8fb8' },
+  { go: 'maze', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
+  { go: 'gallery', ic: '🖍️', nm: '드로잉', full: '드로잉 전시장', c1: '#ffe6bd', c2: '#c08a3a' },
 ];
 function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
-SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = sp.nm + '(으)로 바로 가기'; b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
+SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
 function dockTick(zone) { const d = $('#spaceDock'); const show = P.mode === 'walk'; if (d.hidden === show) d.hidden = !show; if (!show) return; d.querySelectorAll('.space').forEach(b => b.classList.toggle('here', b.dataset.go === zone)); }
 document.querySelectorAll('[data-snow]').forEach(b => b.addEventListener('click', () => { snowSystems.forEach(u => u.uDensity.value = +b.dataset.snow); document.querySelectorAll('[data-snow]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
 $('#lowGlow').addEventListener('change', e => { bloom.strength = e.target.checked ? .35 : .95; snowSystems[1].uDensity.value = e.target.checked ? .4 : 1; });
@@ -3101,11 +3107,11 @@ let candy = null;
 function stopBtn(label, fn, primary) { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.addEventListener('click', fn); $('#stopBody').append(b); return b; }
 function stopUi() {
   const st = ride.stop; if (!st) return; $('#stopUi').hidden = false; $('#stopTitle').textContent = st.title; $('#stopBody').textContent = '';
-  $('#stopGo').textContent = st.id === 'snow' ? '그냥 출발' : '바로 출발';
+  $('#stopGo').textContent = st.id === 'snow' ? '그냥 출발' : st.id === 'pizza' ? '🛷 그냥 출발' : '바로 출발';
   if (st.id === 'water') { const p = document.createElement('p'); p.textContent = isTouch ? '화면을 끌어서 물속을 둘러보세요' : '마우스로 끌어서 물속을 둘러보세요'; p.style.cssText = 'font-family:inherit;font-size:13px;color:#ffe7b0'; $('#stopBody').append(p); }
   if (st.id === 'cloud') { if (!candy) CANDY.forEach(([n, col], i) => stopBtn(n, () => takeCandy(i))); else stopBtn('한 입 냠! (스페이스)', biteCandy, true); stopBtn('솜사탕 점핑장에서 놀기', () => { endRide(true); SPAWNS.candy(); say('솜사탕 구름 위에서 통통 뛰어 보렴! 높이 높이~', 4); }); }
   if (st.id === 'snow') stopBtn('소원 쓰고 내려서 눈 굴리기', () => { if (P.mode === 'ride') openWish(); }, true);
-  if (st.id === 'pizza') stopBtn('내려서 피자 위로 점프!', () => { if (P.mode === 'ride') disembarkToPizza(); }, true);
+  if (st.id === 'pizza') stopBtn('🍕 내려서 점핑하기', () => { if (P.mode === 'ride') disembarkToPizza(); }, true);
 }
 function stopBegin(st) {
   ride.state = 'stopped'; ride.stop = st; ride.stopT = 0; ride.v = 0; ride.stopIdx = STOPS.indexOf(st) + 1; candy = null;
@@ -3123,7 +3129,7 @@ function stopEnd(silent) {
   if (candy) { camera.remove(candy.g); candy = null; }
   cars.forEach(c => c.userData.riders.forEach(r => { if (r && r.userData.candy) { r.userData.candy.parent && r.userData.candy.parent.remove(r.userData.candy); r.userData.candy = null; avPlay(r, 'Sit'); } }));
   if (wishOpen && st && st.id === 'snow') closeWish();
-  if (!silent && ride.state === 'stopped') { ride.state = 'running'; ride.t = 1.2; say(st && st.id === 'snow' ? '다시 출발! 다음은 화덕 피자 하늘이란다.' : st && st.id === 'pizza' ? '에너지 충전 완료! 승강장으로 출발이다, 호호호!' : '자, 다시 출발한다! 꽉 잡으렴!', 3.5); }
+  if (!silent && ride.state === 'stopped') { ride.state = 'running'; ride.t = 1.2; say(st && st.id === 'snow' ? '다시 출발! 다음은 화덕 피자 하늘이란다.' : st && st.id === 'pizza' ? (PZ.got >= 5 ? '에너지 충전 완료! 승강장으로 출발이다, 호호호!' : '자, 다시 출발이다! 승강장으로 슝~ 호호호!') : '자, 다시 출발한다! 꽉 잡으렴!', 3.5); }
 }
 function stopTick(dt) {
   const st = ride.stop; if (!st) { ride.state = 'running'; return; } ride.stopT += dt;
@@ -3996,9 +4002,19 @@ function disembarkToPizza() {
   P.mode = 'walk'; player.visible = true; $('#rideHud').hidden = true; $('#stopUi').hidden = true; $('#vignette').style.opacity = 0;
   PZ.active = true; PZ.got = 0; PZ.tops.forEach(o => { o.got = false; o.g.visible = true; }); $('#toppingNum').textContent = 0; $('#toppingChip').hidden = false;
   P.pos.copy(PZ.start); P.vy = 0; P.onGround = true; camYaw = Math.atan2(cars[PLAYER_CAR].position.x - PZ.c.x, cars[PLAYER_CAR].position.z - PZ.c.z); camPitch = .45; camDist = 10;
-  if (player.userData.rig) avPlay(player, 'Idle', 0); toast('둥둥 뜬 피자 위를 점프! 반짝이는 토핑 5개를 모아요'); $('#islandChip').hidden = false;
+  if (player.userData.rig) avPlay(player, 'Idle', 0); toast('둥둥 뜬 피자 위를 점프! 다 놀면 🛷 다시 출발 버튼을 눌러요');
 }
 function pzEnd() { if (!PZ.active) return; PZ.active = false; $('#toppingChip').hidden = true; }
+// 피자 점핑 중 '다시 출발': 기다리던 썰매에 다시 타고 이어서 달려요 (썰매 없이 왔으면 승강장에서 새로 출발)
+function pzNear() { return PZ.c && P.mode === 'walk' && (PZ.active || (Math.hypot(P.pos.x - PZ.c.x, P.pos.z - PZ.c.z) < 40 && Math.abs(P.pos.y - PZ.c.y) < 30)); }
+function pzGoAgain() {
+  if (P.mode !== 'walk') return;
+  if (ride.state === 'stopped' && ride.stop && ride.stop.id === 'pizza') { reboard(); return; }
+  pzEnd(); if (seatOn) standUp(); if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true); dropItem(); boardPlayer(true); say('다시 출발이다! 꽉 잡으렴, 호호호!', 3);
+}
+$('#pzAgain').addEventListener('click', pzGoAgain);
+$('#pzStart').addEventListener('click', () => { if (P.mode !== 'walk') return; P.pos.copy(PZ.start); P.vy = 0; toast('첫 피자에서 다시 점핑!'); });
+tickers.push(() => { const show = pzNear(); const b = $('#pzBar'); if (b.hidden === show) b.hidden = !show; });
 
 // ---------- 겨울 놀이터: 하트 빙판 스케이트 · 썰매 언덕 · 가게 거리 ----------
 const SK = { on: false, v: new THREE.Vector3(), shoes: [] };
@@ -4408,7 +4424,7 @@ tickers.push((t, dt) => {
 
 // ---------- 순록 · 고양이 (땅 아래 겨울 놀이터 · 캠핑장) ----------
 const PETS = []; const MOUNT = { on: false, a: null };
-const PET_KIND = { deer: { h: 1.95, back: .5, sp: 2.3, name: '순록', em: '🦌', lines: ['태워줄까?', '내 등에 타 볼래?', '같이 달릴까?'] }, cat: { h: 1.75, back: .44, sp: 1.9, name: '고양이', em: '🐱', lines: ['태워줄까? 냐옹', '폭신한 등에 타 볼래?', '냐아~ 같이 산책할래?'] } };
+const PET_KIND = { deer: { h: 1.95, back: .5, sp: 2.3, name: '순록', em: '🦌', lines: ['태워줄까?', '내 등에 타 볼래?', '같이 달릴까?'] }, cat: { h: 1.75, back: .44, seat: .62, sp: 1.9, name: '고양이', em: '🐱', lines: ['태워줄까? 냐옹', '폭신한 등에 타 볼래?', '냐아~ 같이 산책할래?'] } };
 function spawnPet(kind, home, R0, nm) {
   if (!MODELS[kind]) return; const K = PET_KIND[kind]; const m = instModel(kind); if (!m) return; m.scale.setScalar(K.h);
   const g = new THREE.Group(); g.add(m); const a = R(0, 6.28), rr = R(3, R0 * .8); g.position.set(home.x + Math.cos(a) * rr, home.y, home.z + Math.sin(a) * rr); g.rotation.y = R(0, 6.28); scene.add(g);
@@ -4438,7 +4454,7 @@ tickers.push((t, dt) => { if (!PETS.length) return;
     const gt = groundAt(p.x, p.z, p.y + 1.5); if (gt.top > -Infinity && Math.abs(gt.top - p.y) < 2) p.y += (gt.top - p.y) * Math.min(1, dt * 8);
     if (o.rig.cur !== o.rig.acts.Walk) o.rig.play('Walk', .3);
   });
-  if (MOUNT.on) { const o = MOUNT.a; o.g.position.copy(P.pos); o.g.rotation.y = P.facing; player.position.y += o.K.h * o.K.back + .02;
+  if (MOUNT.on) { const o = MOUNT.a; o.g.position.copy(P.pos); o.g.rotation.y = P.facing; player.position.y += o.K.h * o.K.back + .02; if (o.K.seat) { player.position.x -= Math.sin(P.facing) * o.K.seat; player.position.z -= Math.cos(P.facing) * o.K.seat; }
     const an = !P.onGround ? 'Run' : plSpd > 8 ? 'Run' : plSpd > .5 ? 'Walk' : 'Idle'; if (o.rig.cur !== o.rig.acts[an]) o.rig.play(an, .2); o.rig.mixer.timeScale = an === 'Walk' ? Math.min(1.6, .6 + plSpd * .12) : 1; }
 });
 function petAsking() { return PETS.find(o => o.state === 'ask'); }
@@ -4600,7 +4616,7 @@ function sbTarget() { const fx = Math.sin(P.facing), fz = Math.cos(P.facing); co
 function sbInYard() { return P.surf && P.surf.zone === 'winter' && Math.hypot(P.pos.x - WINT.b.x, P.pos.z - WINT.b.z) < WINT.br; }
 function sbMake() { if (handItem && handItem.kind === 'sblock') return; const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(.42, .42, .42), SB2.mesh.material.clone()); b.material.color.setHex(SB2_COL[SB2.color][1]); g.add(b);
   avPlay(player, 'Push', .15); P.animLock = .6; P.animName = 'Push'; dustBurst(P.pos.clone().add(new THREE.Vector3(Math.sin(P.facing) * .8, .3, Math.cos(P.facing) * .8)), 26, 1.4); sfx('gift');
-  setTimeout(() => { holdItem(g, 'sblock', { twoHand: true, name: '눈블럭' }); g.position.set(0, .98, .4); toast('꾹꾹 뭉쳐서 네모난 눈블럭 완성! 앞을 보고 쌓아요'); }, 380); }
+  setTimeout(() => { holdItem(g, 'sblock', { twoHand: true, name: '눈블럭' }); g.position.set(0, .6, .72); toast('꾹꾹 뭉쳐서 네모난 눈블럭 완성! 앞을 보고 쌓아요'); }, 380); }
 function sbPlace() { const t = sbTarget(); if (!t) { toast('마당 칸 안을 바라보고 쌓아요'); return; } if (t.mine) { toast('내가 서 있는 칸 말고 앞 칸에 쌓아요'); return; } if (t.h >= 14) { toast('더는 너무 높아요!'); return; }
   if (!handItem || handItem.kind !== 'sblock') return; const c = SB2.color; dropItem(); if (!SB2.cols.has(t.k)) SB2.cols.set(t.k, []); SB2.cols.get(t.k).push(c); sbDraw(); sbSave();
   const p = new THREE.Vector3(SB2.o.x + (t.i + .5) * SB2.cs, SB2.c.y + (t.h + .5) * SB2.cs, SB2.o.z + (t.j + .5) * SB2.cs); dustBurst(p, 18, 1.2); sfx('gift');
@@ -5487,7 +5503,7 @@ $('#goodsNft').addEventListener('click', () => { $('#goodsDlg').hidden = true; w
 window.addEventListener('santanft:owned', e => { const i = e.detail && e.detail.id; if (!(i >= 0 && i < KEYS.length)) return; if (!owned.includes(i)) { owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} } else { owned.splice(owned.indexOf(i), 1); owned.push(i); } bagShow(); say(`${KEYS[i][0]} NFT를 가졌구나! 모자 끝에도 달아 줬단다, 호호호.`, 4); shopDirty = true; });
 
 window.__ui = { SPAWNS, P, doJump, player, get handItem() { return handItem; }, eval: s => eval(s), cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
-window.__dbg = { SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
+window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
 })();
 </script>
 

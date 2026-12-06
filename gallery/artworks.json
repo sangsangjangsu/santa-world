@@ -1,0 +1,13 @@
+{
+  "_안내": "드로잉 전시장 작품 목록입니다. 그림 파일은 gallery/art/ 폴더에 넣고, 아래 목록에 한 덩어리씩 추가하세요. id는 1000부터 차례로, image는 그림 파일 경로, price는 판매 가격(비워 두면 '판매 준비 중')입니다. 액자는 최대 19개까지 걸려요.",
+  "title": "hsj 디지털 드로잉 전시",
+  "artist": "hsj",
+  "artworks": [
+    { "id": 1000, "title": "샘플 1 · 별이 빛나는 트리", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-1.png", "price": "" },
+    { "id": 1001, "title": "샘플 2 · 목도리 눈사람", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-2.png", "price": "" },
+    { "id": 1002, "title": "샘플 3 · 겨울 밤 마을", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-3.png", "price": "" },
+    { "id": 1003, "title": "샘플 4 · 선물 상자", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-4.png", "price": "" },
+    { "id": 1004, "title": "샘플 5 · 따끈한 코코아", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-5.png", "price": "" },
+    { "id": 1005, "title": "샘플 6 · 파란 오너먼트", "desc": "샘플 그림이에요. 내 드로잉으로 바꿔 주세요.", "image": "gallery/art/sample-6.png", "price": "" }
+  ]
+}

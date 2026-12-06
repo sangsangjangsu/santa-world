@@ -292,7 +292,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   <div class="chip" id="jumpChip" hidden>선물상자 점프맵 0/18</div>
   <div class="chip" id="nowPlaying" hidden>♪ 산타 썰매 테마</div>
   <button class="chip btn" id="islandChip" hidden>썰매로 돌아가기</button>
-  <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥<span class="lbl"> 지금</span> <b id="onlineNum">1</b><span class="lbl">명 함께</span></div>
+  <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥<span class="lbl" id="onlineShard"></span><span class="lbl"> 지금</span> <b id="onlineNum">1</b><span class="lbl">명 함께</span></div>
   <div class="chip" id="starChip" title="별사탕"><span>🍬<span class="lbl"> 별사탕</span></span><b id="starNum">0</b></div>
   <div class="chip" id="energyChip" hidden title="에너지"><span>⚡<span class="lbl"> 에너지</span></span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/10</span></div>
   <div class="chip" id="toppingChip" hidden>🍕 토핑 <b id="toppingNum">0</b>/5</div>
@@ -1268,6 +1268,9 @@ const CAMP = { c: new THREE.Vector3(-190, VY + 1, -250), r: 44 };
 const campD = (x, z) => Math.hypot(x - CAMP.c.x, z - CAMP.c.z);
 const WINT = { c: new THREE.Vector3(-200, VY + 1, -385), r: 58 };
 WINT.a = new THREE.Vector3(WINT.c.x - 100, WINT.c.y, WINT.c.z + 4); WINT.ar = 50; WINT.b = new THREE.Vector3(WINT.c.x + 96, WINT.c.y, WINT.c.z - 4); WINT.br = 42;
+// 드로잉 전시장 자리 (캠핑장 맞은편, 동쪽 들판)
+const GAL = { c: new THREE.Vector3(190, VY + 1, -250), hx: 21, hz: 15, H: 7.5 };
+const galD = (x, z) => Math.max(0, Math.max(Math.abs(x - GAL.c.x) - GAL.hx, Math.abs(z - GAL.c.z) - GAL.hz));
 const wintD = (x, z) => Math.min(Math.hypot(x - WINT.c.x, z - WINT.c.z), Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16);
 const inSchool = (x, z, pad = 0) => Math.hypot(x - WINT.b.x, z - WINT.b.z) < WINT.br + pad;
 const inAnnex = (x, z, pad = 0) => Math.hypot(x - WINT.a.x, z - WINT.a.z) < WINT.ar + pad;
@@ -1275,7 +1278,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
 {
   const gg = new THREE.PlaneGeometry(1600, 1600, 120, 120); gg.rotateX(-Math.PI / 2);
   const pa = gg.attributes.position;
-  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
   gg.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({ color: 0xe9d6bd, roughness: 1, emissive: 0x3a2010, emissiveIntensity: .3 });
   groundMat.onBeforeCompile = sh => {
@@ -1307,7 +1310,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const houses = [];
   for (let x = -480; x <= 480; x += 26) for (let z = -720; z <= 260; z += 24) {
     const d = Math.min(Math.hypot(x, z), Math.hypot(x, z + 320));
-    const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76) continue;
+    const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76 || galD(x, z) < 26) continue;
     houses.push({ x: x + R(-6, 6), z: z + R(-6, 6), w: R(5, 9), d: R(5, 8), h: R(4, 8), r: pick([0, Math.PI / 2]) + R(-.15, .15) });
   }
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), wallMat, houses.length);
@@ -1337,7 +1340,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const treeGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0);
   const NT = 900; const trees = new THREE.InstancedMesh(treeGeo, M.pine, NT * 2);
   for (let i = 0; i < NT; i++) {
-    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
+    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
     o.rotation.set(0, R(0, 6), 0);
     o.position.set(x, y, z); o.scale.set(s, h, s); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
     o.position.set(x, y + h * .45, z); o.scale.set(s * .7, h * .7, s * .7); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
@@ -2389,6 +2392,7 @@ function zoneOf(pos) {
   if (P.surf && P.surf.zone === 'winter') return 'winter';
   if (P.surf && P.surf.zone === 'candy') return 'candy';
   if (P.surf && P.surf.zone === 'snowIsland') return 'snowIsland';
+  if (P.surf && P.surf.zone === 'gallery') return 'gallery';
   if (campD(pos.x, pos.z) < 70 && pos.y < -40) return 'camp';
   if (Math.hypot(pos.x, pos.z) < 60) return 'hub';
   if (P.surf && P.surf.zone === 'dock' && P.onGround) return 'dock';
@@ -2396,7 +2400,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { gallery: '🖼 드로잉 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2552,6 +2556,7 @@ const SPACES = [
   { go: 'camp', ic: '🏕️', nm: '별빛 캠핑장', c1: '#3c3a7a', c2: '#141233' },
   { go: 'school', ic: '🧱', nm: '눈블럭 만들기 학교', c1: '#5d8fb8', c2: '#1d3a5a' },
   { go: 'maze', ic: '❄️', nm: '눈꽃 미로', c1: '#7fb4e6', c2: '#26507e' },
+  { go: 'gallery', ic: '🖼️', nm: '드로잉 전시장', c1: '#c08a3a', c2: '#5a3410' },
 ];
 function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
 SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = sp.nm + '(으)로 바로 가기'; b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
@@ -3264,34 +3269,58 @@ $('#chatInput').addEventListener('keydown', e => { if (e.key === 'Escape') { e.p
 if (isTouch) document.body.classList.add('touch');
 
 // 같은 산타월드를 연 사람들: claude.ai에서는 room 기능, 그 밖(santa-world.vercel.app 등)에서는 가입 없는 P2P(WebRTC, Nostr 신호)로 연결
+// 누구나 입장 · 인원 제한 없음: P2P는 한 방에 모두가 서로 직접 연결(메시)이라 한 방은 ROOM_CAP명까지만 같이 보여요.
+// 방이 차면 늦게 온 사람이 자동으로 다음 광장(2번, 3번 …)으로 옮겨 가서, 전체 입장 인원은 사실상 무제한이에요.
+const ROOM_CAP = 16, ROOM_MAX_SHARD = 200;
 function makeP2PRoom(T) {
   const qs = new URLSearchParams(location.search), cfg = { appId: 'santa-world-xmas-2026' };
   const relay = qs.get('relay'); if (relay && /^wss?:\/\//.test(relay)) cfg.relayConfig = { urls: [relay] };
-  const r = T.joinRoom(cfg, 'plaza-' + (qs.get('room') || '1').replace(/[^\w-]/g, '').slice(0, 20), { onJoinError: d => console.warn('함께하기 연결 실패', d && d.error), handshakeTimeoutMs: 20000 });
-  const aP = r.makeAction('p'), aC = r.makeAction('c'), sendP = (d, t) => aP.send(d, t ? { target: t } : undefined), sendC = d => aC.send(d);
-  let me = null; const chatCbs = [], peerCbs = [], known = new Map();
+  const cap = Math.max(1, Math.min(40, +qs.get('cap') || ROOM_CAP));
+  const base = 'plaza-' + (qs.get('room') || '1').replace(/[^\w-]/g, '').slice(0, 20);
+  let shard = 1;
+  let me = null, r = null, aP = null, aC = null, jt = 0, gen = 0; const chatCbs = [], peerCbs = [], known = new Map();
   const fire = ch => peerCbs.forEach(f => { try { f(ch); } catch (e) { console.warn(e); } });
-  r.onPeerJoin = id => { known.set(id, null); if (me) sendP(me, id).catch(() => {}); onlineCount(); };
-  r.onPeerLeave = id => { known.delete(id); fire({ peers: [], left: [{ peer: id }] }); onlineCount(); };
-  aP.onMessage = (d, { peerId: id }) => { if (!d || typeof d !== 'object') return; known.set(id, d); fire({ peers: [{ peer: id, isMe: false, kind: 'viewer', presence: d }], left: [] }); };
-  aC.onMessage = (d, { peerId: id }) => { if (!d || typeof d !== 'object') return; chatCbs.forEach(f => { try { f({ peer: id, data: d, sameTab: false }); } catch (e) { console.warn(e); } }); };
-  addEventListener('pagehide', () => { try { r.leave(); } catch (e) {} });
+  const withJt = pr => Object.assign({}, pr, { jt });
+  const sendP = (d, t) => aP.send(withJt(d), t ? { target: t } : undefined);
+  function join() {
+    const my = ++gen; jt = Date.now(); known.clear();
+    r = T.joinRoom(cfg, shard === 1 ? base : base + '-' + shard, { onJoinError: d => console.warn('함께하기 연결 실패', d && d.error), handshakeTimeoutMs: 20000 });
+    aP = r.makeAction('p'); aC = r.makeAction('c');
+    r.onPeerJoin = id => { if (my !== gen) return; known.set(id, null); if (me) sendP(me, id).catch(() => {}); onlineCount(); };
+    r.onPeerLeave = id => { if (my !== gen) return; known.delete(id); fire({ peers: [], left: [{ peer: id }] }); onlineCount(); };
+    aP.onMessage = (d, { peerId: id }) => { if (my !== gen || !d || typeof d !== 'object') return; known.set(id, d); fire({ peers: [{ peer: id, isMe: false, kind: 'viewer', presence: d }], left: [] }); };
+    aC.onMessage = (d, { peerId: id }) => { if (my !== gen || !d || typeof d !== 'object') return; chatCbs.forEach(f => { try { f({ peer: id, data: d, sameTab: false }); } catch (e) { console.warn(e); } }); };
+    onlineCount();
+  }
+  // 나보다 먼저 온 사람이 이미 cap명이면 다음 광장으로 (먼저 온 사람은 절대 밀려나지 않아요)
+  function crowded() {
+    let older = 0; known.forEach((d, id) => { if (!d) return; const o = +d.jt || 0; if (o < jt || (o === jt && id < T.selfId)) older++; });
+    return older >= cap;
+  }
+  function hop(next) {
+    const ids = [...known.keys()]; try { r.leave(); } catch (e) {} if (ids.length) fire({ peers: [], left: ids.map(peer => ({ peer })) });
+    shard = next; join();
+    if (me) setTimeout(() => { if (known.size) sendP(me).catch(() => {}); }, 300);
+  }
+  setInterval(() => { if (shard < ROOM_MAX_SHARD && Date.now() - jt > 6000 && crowded()) { hop(shard + 1); toast(`광장이 꽉 차서 ${shard}번 광장으로 옮겨 왔어요`); } }, 3000);
+  join(); addEventListener('pagehide', () => { try { r.leave(); } catch (e) {} });
   return {
-    p2p: true, count: () => known.size + 1,
+    p2p: true, cap, count: () => known.size + 1, shard: () => shard,
+    goShard: n => { n = Math.max(1, Math.min(ROOM_MAX_SHARD, n | 0)); if (n !== shard) hop(n); },
     presence: pr => { me = pr; return known.size ? sendP(pr) : Promise.resolve(); },
-    emit: (topic, d) => known.size ? sendC(d) : Promise.resolve(),
+    emit: (topic, d) => known.size ? aC.send(d) : Promise.resolve(),
     on: (topic, cb) => { chatCbs.push(cb); },
     onPeers: cb => { peerCbs.push(cb); },
   };
 }
-function onlineCount() { const n = room && room.count ? room.count() : 0, c = $('#onlineChip'); if (!c) return; c.hidden = !n; $('#onlineNum').textContent = n; }
+function onlineCount() { const n = room && room.count ? room.count() : 0, c = $('#onlineChip'); if (!c) return; c.hidden = !n; $('#onlineNum').textContent = n; const sh = room && room.shard ? room.shard() : 1, sl = $('#onlineShard'); if (sl) sl.textContent = sh > 1 ? sh + '번 광장 · ' : ''; c.title = room && room.cap ? `지금 ${sh}번 광장에 같이 있는 사람 (한 광장 최대 ${room.cap}명, 꽉 차면 다음 광장이 자동으로 열려요)` : '지금 산타월드에 같이 있는 사람'; }
 let room = null; const peers = new Map(); let lastPres = 0, lastPresKey = '';
 function peerAvatar(pr) {
   let e = peers.get(pr.peer); const ps = pr.presence || {};
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeLabel(String(ps.nm || '친구').slice(0, 10), '', 3.2); tag.position.set(0, 2.5, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.a.visible = ps.md === 'walk'; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); return e;
+  e.walk = ps.md === 'walk'; e.a.visible = e.walk && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
@@ -3306,7 +3335,9 @@ function pushPresence(force) {
   room.onPeers(ch => { ch.peers.forEach(pr => { if (!pr.isMe && pr.kind === 'viewer') peerAvatar(pr); }); ch.left.forEach(pr => { const e = peers.get(pr.peer); if (e) { charmSet(e.a, -1); scene.remove(e.a); disposeAvatar(e.a); peers.delete(pr.peer); } }); }, () => {});
   pushPresence(true);
 })();
-tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
+// 멀리 있는 친구는 그리지 않아요 (사람이 많아도 휴대폰이 버벅이지 않게)
+const PEER_VIEW = 180;
+tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = e.walk && !far; if (far) { e.a.position.copy(e.to); return; } } avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
 
 /* ---------- 효과음 (WebAudio 합성) ---------- */
 let AC = null, master = null, soundOn = false, musicT = 0;
@@ -3399,7 +3430,7 @@ function updatePlayer(dt) {
   let nx = P.pos.x + mv.x * speed * dt, nz = P.pos.z + mv.z * speed * dt;
   if (SK.on && onIce(P.pos.x, P.pos.z)) { SK.v.x += mv.x * 15 * dt; SK.v.z += mv.z * 15 * dt; const fr = Math.max(0, 1 - dt * (ml > .05 ? .5 : .35)); SK.v.multiplyScalar(fr); const sv = SK.v.length(); if (sv > 14) SK.v.multiplyScalar(14 / sv); nx = P.pos.x + SK.v.x * dt; nz = P.pos.z + SK.v.z * dt; if (!onIce(nx, nz)) { SK.v.multiplyScalar(-.3); nx = P.pos.x; nz = P.pos.z; } if (sv > .5) { const tg = Math.atan2(SK.v.x, SK.v.z); let d = tg - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 6); } }
   else SK.v.set(0, 0, 0);
-  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z);
+  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y);
   if (!blk(nx, nz)) { P.pos.x = nx; P.pos.z = nz; }
   else if (!blk(nx, P.pos.z)) P.pos.x = nx; else if (!blk(P.pos.x, nz)) P.pos.z = nz;
   if (ml > .05) { const target = Math.atan2(mv.x, mv.z); let d = target - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 12); }
@@ -3414,7 +3445,7 @@ function updatePlayer(dt) {
   for (const s of surfaces) if (s.kind === 'disc' && s.clampR && Math.abs(P.pos.y - s.top) < 1.5) { const dx = P.pos.x - s.c.x, dz = P.pos.z - s.c.z, d = Math.hypot(dx, dz); if (d > s.clampR && d < s.clampR + 6 && !surfaces.some(o => o !== s && o.kind === 'disc' && o.zone && o.zone === s.zone && Math.hypot(P.pos.x - o.c.x, P.pos.z - o.c.z) < o.clampR)) { P.pos.x = s.c.x + dx / d * s.clampR; P.pos.z = s.c.z + dz / d * s.clampR; } }
   if (PZ.active && P.pos.y < PZ.c.y - 24 && Math.hypot(P.pos.x - PZ.c.x, P.pos.z - PZ.c.z) < 90) { toast('앗, 피자에서 떨어졌어요! 다시 첫 피자로'); P.pos.copy(PZ.start); P.vy = 0; }
   else if (P.pos.y < CANDYP.c.y - 30 && P.pos.distanceTo(CANDYP.c) < 90) { toast('구름 아래로 퐁! 다시 점핑장으로'); SPAWNS.candy(); }
-  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
+  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
   // 점프맵 진행
   if (P.onGround && P.surf && P.surf.kind === 'box') { const idx = P.surf.ref.i + 1; if (idx > P.best) { P.best = idx; if (P.surf.ref.golden) toast(`황금 선물상자 ${idx}/18`); } }
   if (P.onGround && P.surf && P.surf.zone === 'dock' && P.best >= NSTEP - 1 && !P.jumpDone) { P.jumpDone = true; toast('점프맵 완주! 공중 승강장 도착'); starAdd(5, '점프맵 정상 도착'); }
@@ -4805,6 +4836,128 @@ function mzPortalBuild() { const C = WINT.c, cy = C.y; const dir = new THREE.Vec
 }
 { const mzPT = () => { if (WINT.spawn) mzPortalBuild(); else setTimeout(mzPT, 500); }; mzPT(); }
 window.__mz = { MZ, mazeEnter, mzWin, mzQuit, mzGen, mazeBlocked };
+// =====================================================================
+// 🖼 드로잉 전시장 — hsj 의 디지털 드로잉을 액자에 걸어 전시 (작품 목록: gallery/artworks.json)
+//   작품 데이터 { id(1000~), title, desc, image, price } → NFT 연동(window.SantaNFT)이 있으면 바로 소장하기
+// =====================================================================
+const GALW = [];                 // 벽 충돌 상자 {x,z,hx,hz}
+const GALART = [];               // 걸린 작품 {art, pos, n(벽 바깥 방향), mesh}
+window.GALLERY = { artworks: [], GALART };
+function galBlocked(x, z, y) {
+  if (y > GAL.c.y + GAL.H || y < GAL.c.y - 3 || galD(x, z) > 2) return false;
+  const r = .45; for (const w of GALW) if (Math.abs(x - w.x) < w.hx + r && Math.abs(z - w.z) < w.hz + r) return true; return false;
+}
+const galRoot = new THREE.Group(); scene.add(galRoot);
+const galSlots = [];             // 액자 자리 (작품이 들어갈 순서대로)
+{ const C = GAL.c, cy = C.y, hx = GAL.hx, hz = GAL.hz, H = GAL.H, T = .6, door = 4.2;
+  // 나무 바닥
+  const woodT = canvasTex(512, 512, g => { for (let i = 0; i < 8; i++) { const l = 120 + (i * 37) % 30; g.fillStyle = `rgb(${l + 40},${l - 5},${l - 50})`; g.fillRect(0, i * 64, 512, 64); g.fillStyle = 'rgba(60,30,10,.35)'; g.fillRect(0, i * 64, 512, 3); for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(80,40,15,${Math.random() * .12})`; g.fillRect(Math.random() * 512, i * 64 + Math.random() * 60, 60 + Math.random() * 120, 2); } g.fillStyle = 'rgba(60,30,10,.35)'; g.fillRect(((i * 197) % 512), i * 64, 3, 64); } });
+  woodT.wrapS = woodT.wrapT = THREE.RepeatWrapping; woodT.repeat.set(5, 4);
+  const floor = add(galRoot, new THREE.PlaneGeometry(hx * 2, hz * 2), new THREE.MeshStandardMaterial({ map: woodT, roughness: .7, emissive: 0x3a2412, emissiveIntensity: .45 }), C.x, cy + .03, C.z); floor.rotation.x = -Math.PI / 2;
+  // 바깥 눈 마당 (입구 앞)
+  const yard = add(galRoot, new THREE.PlaneGeometry(hx * 2 + 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1f5ff, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .25 }), C.x, cy + .02, C.z + hz + 8); yard.rotation.x = -Math.PI / 2;
+  surfaces.push({ kind: 'obox', zone: 'gallery', c: new THREE.Vector3(C.x, cy, C.z + 6), t: new THREE.Vector3(1, 0, 0), hl: hx + 8, hw: hz + 10 });
+  // 벽 (크림색, 밤에도 은은히 보이게)
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xf6ecdc, roughness: .95, emissive: 0x6a5240, emissiveIntensity: .55 });
+  const trimM = new THREE.MeshStandardMaterial({ color: 0x7a4a2a, roughness: .7, emissive: 0x2a1408, emissiveIntensity: .4 });
+  const wall = (x, z, sx, sz) => { add(galRoot, new THREE.BoxGeometry(sx, H, sz), wallM, x, cy + H / 2, z); add(galRoot, new THREE.BoxGeometry(sx + .12, .35, sz + .12), trimM, x, cy + H + .1, z); add(galRoot, new THREE.BoxGeometry(sx + .06, .3, sz + .06), trimM, x, cy + .15, z); GALW.push({ x, z, hx: sx / 2, hz: sz / 2 }); };
+  wall(C.x, C.z - hz, hx * 2 + T, T);                                  // 뒷벽
+  wall(C.x - hx, C.z, T, hz * 2); wall(C.x + hx, C.z, T, hz * 2);      // 옆벽
+  const fw = hx - door; wall(C.x - door - fw / 2, C.z + hz, fw, T); wall(C.x + door + fw / 2, C.z + hz, fw, T); // 앞벽(가운데 입구)
+  wall(C.x, C.z + 1.5, 12, T);                                         // 가운데 칸막이
+  // 입구 위 간판 + 금빛 아치
+  const arch = add(galRoot, new THREE.TorusGeometry(door, .35, 12, 40, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf2c86a, metalness: .6, roughness: .35, emissive: 0x8a5a10, emissiveIntensity: .6 }), C.x, cy + H - door * .2, C.z + hz + .4);
+  const lb = makeLabel('🖼 드로잉 전시장', 'hsj 의 디지털 드로잉', 12); lb.position.set(C.x, cy + H + 3.2, C.z + hz + 1); galRoot.add(lb); GAL.label = lb;
+  // 지붕 대신 들보 + 꼬마전구
+  const beams = []; for (let k = -2; k <= 2; k++) { add(galRoot, new THREE.BoxGeometry(hx * 2, .35, .35), trimM, C.x, cy + H + .2, C.z + k * hz * .45); for (let i = 0; i < 26; i++) { const u = i / 25; beams.push(new THREE.Vector3(C.x - hx + u * hx * 2, cy + H - .1 - Math.sin(u * Math.PI * 4) * .25, C.z + k * hz * .45)); } }
+  galRoot.add(lightPoints(beams, 'warm', 1.1));
+  // 가운데 벤치 2개
+  const benchM = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: .8, emissive: 0x2a1408, emissiveIntensity: .3 });
+  [-9, 9].forEach(dx => { add(galRoot, new THREE.BoxGeometry(4.2, .25, 1.1), benchM, C.x + dx, cy + .6, C.z + 6.5); [-1.7, 1.7].forEach(lx => add(galRoot, new THREE.BoxGeometry(.25, .55, .9), benchM, C.x + dx + lx, cy + .28, C.z + 6.5)); });
+  // 액자 자리: 뒷벽 5 → 옆벽 3+3 → 칸막이 2+2 → 앞벽 안쪽 2+2 (최대 19점)
+  const S = (x, z, nx, nz) => galSlots.push({ p: new THREE.Vector3(x, cy + 3.3, z), n: new THREE.Vector3(nx, 0, nz) });
+  const inset = T / 2 + .2;
+  [-15.2, -7.6, 0, 7.6, 15.2].forEach(dx => S(C.x + dx, C.z - hz + inset, 0, 1));
+  [-9, 0, 9].forEach(dz => S(C.x - hx + inset, C.z + dz, 1, 0)); [-9, 0, 9].forEach(dz => S(C.x + hx - inset, C.z + dz, -1, 0));
+  [-3, 3].forEach(dx => S(C.x + dx, C.z + 1.5 - inset, 0, -1)); [-3, 3].forEach(dx => S(C.x + dx, C.z + 1.5 + inset, 0, 1));
+  [-15.5, -9.5, 9.5, 15.5].forEach(dx => S(C.x + dx, C.z + hz - inset, 0, -1));
+  GAL.spawn = new THREE.Vector3(C.x, cy, C.z + hz + 7); GAL.yaw = 0;
+}
+// 작품 명판 (제목 · 가격)
+function galPlaqueTex(a) {
+  return canvasTex(512, 160, g => { g.fillStyle = '#fbf3e2'; rr(g, 4, 4, 504, 152, 18); g.fill(); g.strokeStyle = '#c99a45'; g.lineWidth = 6; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#4a2a14'; g.font = '40px Jua, "Gowun Dodum", sans-serif';
+    let t = String(a.title || '무제'); while (g.measureText(t).width > 470 && t.length > 2) t = t.slice(0, -2) + '…'; g.fillText(t, 256, 56);
+    g.font = '30px "Gowun Dodum", Jua, sans-serif'; g.fillStyle = '#9a6a2a'; g.fillText(a.price ? `💎 ${a.price} ${a.currency || ''}`.trim() : '🖌 ' + (a.artist || GALLERY.artist || 'hsj'), 256, 112); });
+}
+const galFrameM = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: .7, roughness: .3, emissive: 0x6a4208, emissiveIntensity: .55 });
+const galGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { const r = g.createRadialGradient(128, 110, 10, 128, 128, 128); r.addColorStop(0, 'rgba(255,225,160,.55)'); r.addColorStop(1, 'rgba(255,225,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+const galLoader = new THREE.TextureLoader();
+function galHang(art, slot) {
+  const g = new THREE.Group(); g.position.copy(slot.p); g.lookAt(slot.p.clone().add(slot.n)); galRoot.add(g);
+  const it = { art, pos: slot.p.clone(), n: slot.n.clone(), g }; GALART.push(it);
+  const place = (aspect) => {
+    const maxW = 4.4, maxH = 3.4; let w = maxW, h = w / aspect; if (h > maxH) { h = maxH; w = h * aspect; }
+    g.clear();
+    const fr = .22; [[0, h / 2 + fr / 2, w + fr * 2, fr], [0, -h / 2 - fr / 2, w + fr * 2, fr], [-w / 2 - fr / 2, 0, fr, h], [w / 2 + fr / 2, 0, fr, h]].forEach(([x, y, sx, sy]) => add(g, new THREE.BoxGeometry(sx, sy, .24), galFrameM, x, y, .1));
+    it.mesh = add(g, new THREE.PlaneGeometry(w, h), it.mat, 0, 0, .08);
+    const pl = add(g, new THREE.PlaneGeometry(2.3, .72), new THREE.MeshBasicMaterial({ map: galPlaqueTex(art), transparent: true, color: 0xb8b8b8, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), 0, -h / 2 - .78, .02); it.plaque = pl;
+    // 위에서 비추는 조명 (작은 등 + 빛 원뿔)
+    add(g, new THREE.CylinderGeometry(.12, .2, .35, 10), galFrameM, 0, h / 2 + .75, .45).rotation.x = .7;
+    const halo = add(g, new THREE.PlaneGeometry(w + 2.4, h + 2.6), galGlowM, 0, .35, -.12); halo.renderOrder = -1;
+  };
+  it.mat = new THREE.MeshBasicMaterial({ color: 0xbdbdbd, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  place(1);
+  galLoader.load(art.image, tex => { tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; it.mat.map = tex; it.mat.needsUpdate = true; it.img = tex.image; place(tex.image.width / tex.image.height || 1); },
+    undefined, () => console.warn('전시 그림을 못 불러왔어요:', art.image));
+}
+async function galLoad() {
+  let data = null; try { const r = await fetch('gallery/artworks.json', { cache: 'no-cache' }); if (r.ok) data = await r.json(); } catch (e) { console.warn('작품 목록을 못 불러왔어요', e); }
+  const list = (data && Array.isArray(data.artworks) ? data.artworks : []).filter(a => a && a.image).map((a, i) => ({ id: Number.isFinite(+a.id) ? +a.id : 1000 + i, title: String(a.title || '무제').slice(0, 40), desc: String(a.desc || '').slice(0, 300), image: String(a.image), price: a.price != null ? String(a.price) : '', currency: a.currency ? String(a.currency) : '', artist: String(a.artist || (data && data.artist) || 'hsj') }));
+  GALLERY.artist = data && data.artist; GALLERY.artworks = list;
+  if (data && data.title && GAL.label) { GAL.label.userData.sub = String(data.title).slice(0, 30); drawLabel(GAL.label); }
+  if (list.length > galSlots.length) console.warn(`전시장 액자는 ${galSlots.length}개라 ${list.length - galSlots.length}점은 걸리지 않았어요`);
+  list.slice(0, galSlots.length).forEach((a, i) => { galHang(a, galSlots[i]); if (window.SantaNFT && SantaNFT.register) try { SantaNFT.register({ id: a.id, kind: 'drawing', title: a.title, desc: a.desc, image: a.image, price: a.price }); } catch (e) { console.warn(e); } });
+}
+galLoad();
+SPAWNS.gallery = () => teleport(GAL.spawn, GAL.yaw);
+// 다가가면 "작품 크게 보기" 버튼, 누르면 큰 그림 + 소장하기
+const galBtn = document.createElement('button'); galBtn.id = 'galBtn'; galBtn.className = 'btn primary'; galBtn.hidden = true; document.body.appendChild(galBtn);
+const galDlg = document.createElement('div'); galDlg.id = 'galDlg'; galDlg.hidden = true;
+galDlg.innerHTML = '<div class="gd"><button class="gx" id="galX" aria-label="닫기">✕</button><img id="galImg" alt=""><h2 id="galT"></h2><p class="ga" id="galA"></p><p id="galD"></p><p class="gp" id="galP"></p><p class="go" id="galOwn" hidden>✨ 내가 소장 중인 작품이에요</p><div class="row"><button class="btn primary" id="galBuy">💎 NFT로 소장하기</button><button class="btn" id="galClose">닫기</button></div></div>';
+document.body.appendChild(galDlg);
+{ const st = document.createElement('style'); st.textContent = `
+#galBtn{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);font-size:17px;padding:11px 20px;max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.touch #galBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 250px);font-size:15px;padding:9px 16px}
+#galDlg{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.72);padding:16px;box-sizing:border-box}
+#galDlg[hidden]{display:none}
+#galDlg .gd{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:18px 18px 16px;border-radius:22px;background:linear-gradient(180deg,#fffaf0,#f4e6cc);border:3px solid #d9a441;box-shadow:0 0 40px rgba(242,196,107,.5);color:#3a1c0e;text-align:center;font-family:var(--display)}
+#galDlg img{display:block;max-width:100%;max-height:58vh;margin:0 auto 10px;border:8px solid #d9a441;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.3);background:#fff}
+#galDlg h2{margin:4px 0;font-size:22px;color:#8a3a12}#galDlg p{margin:4px 0;font-size:15px;line-height:1.5}
+#galDlg .ga{color:#9a6a2a}#galDlg .gp{font-size:18px;color:#b3202a}#galDlg .go{color:#2a7d4f;font-size:16px}
+#galDlg .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}#galDlg .row .btn{font-size:17px;padding:11px 18px}
+#galDlg .gx{position:absolute;right:10px;top:8px;border:0;background:none;font-size:22px;color:#8a5a2a}
+.selfieOn #galBtn{display:none!important}`; document.head.appendChild(st); }
+let galNear = null, galCur = null;
+async function galOpen(it) {
+  const a = it.art; galCur = it; $('#galImg').src = a.image; $('#galImg').alt = a.title; $('#galT').textContent = a.title; $('#galA').textContent = '🖌 ' + a.artist; $('#galD').textContent = a.desc;
+  $('#galP').textContent = a.price ? `가격 ${a.price} ${a.currency}`.trim() : '판매 준비 중이에요'; $('#galOwn').hidden = true; galDlg.hidden = false; galBtn.hidden = true;
+  if (window.SantaNFT && SantaNFT.owns) try { const own = await SantaNFT.owns(a.id); if (galCur === it) { $('#galOwn').hidden = !own; $('#galBuy').hidden = !!own; } } catch (e) {}
+}
+function galClose() { galDlg.hidden = true; galCur = null; $('#galBuy').hidden = false; canvas.focus(); }
+$('#galX').addEventListener('click', galClose); $('#galClose').addEventListener('click', galClose);
+galDlg.addEventListener('click', e => { if (e.target === galDlg) galClose(); });
+$('#galBuy').addEventListener('click', () => { const it = galCur; if (!it) return; if (window.SantaNFT && SantaNFT.open) { galClose(); SantaNFT.open(it.art.id); } else toast('작품 소장(NFT) 기능은 곧 열려요!'); });
+galBtn.addEventListener('click', e => { e.stopPropagation(); if (galNear) galOpen(galNear); });
+addEventListener('keydown', e => { if (!galDlg.hidden && e.code === 'Escape') { e.stopImmediatePropagation(); galClose(); return; } if (e.code !== 'KeyE' || !galNear || actionKind || P.mode !== 'walk' || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.stopImmediatePropagation(); galOpen(galNear); }, true);
+tickers.push((t, dt) => {
+  const vis = camera.position.distanceTo(GAL.c) < 260; if (galRoot.visible !== vis) galRoot.visible = vis;
+  galNear = null;
+  if (vis && P.mode === 'walk' && galD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - GAL.c.y) < 2) { let bd = 6.5; for (const it of GALART) { const dx = P.pos.x - it.pos.x, dz = P.pos.z - it.pos.z, d = Math.hypot(dx, dz), front = dx * it.n.x + dz * it.n.z; if (front > .3 && d < bd) { bd = d; galNear = it; } } }
+  const show = !!galNear && galDlg.hidden; if (galBtn.hidden === show) galBtn.hidden = !show;
+  if (show) { const s = (isTouch ? '' : 'E · ') + `🖼 「${galNear.art.title}」 크게 보기`; if (galBtn.textContent !== s) galBtn.textContent = s; }
+});
+window.__gal = { GAL, GALART, galOpen, galLoad, galBlocked };
 // =====================================================================
 // v1.6 한 입씩 먹기 (화면 톡 · 클릭 · E) · 산타 모자 끝 굿즈 달랑달랑
 // =====================================================================

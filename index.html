@@ -306,7 +306,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <div class="hud" id="tr">
   <button class="btn primary" id="rideBtn" data-ic="🎢" aria-label="라이드 바로 타기">라이드 바로 타기</button>
   <button class="btn" id="myTreeBtn" data-ic="🎄" aria-label="내 트리">🎄 내 트리</button>
-  <button class="btn" id="nftBtn" data-ic="🪙" aria-label="NFT 굿즈샵">🪙 NFT</button>
+  <button class="btn" id="nftBtn" data-ic="🖼️" aria-label="눈꽃미술관 바로 가기">❄ 눈꽃미술관</button>
   <button class="btn red" id="fsBtn" data-ic="⤢" aria-label="전체 화면" hidden>전체 화면</button>
   <button class="btn" id="menuBtn" data-ic="⚙️" aria-label="설정" aria-expanded="false">⚙ 설정</button>
   <div id="vol" role="group" aria-label="음악·소리 크기"><button id="volMute" aria-label="소리 끄기">🔊</button><input type="range" id="volRange" min="0" max="100" step="1" value="70" aria-label="음악·소리 크기"><b id="volNum">70</b></div>
@@ -2419,7 +2419,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃전시장', gallery: '🖼 드로잉 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '🖼 드로잉 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2571,7 +2571,7 @@ $('#menuBtn').addEventListener('click', () => { const m = $('#menu'); m.hidden =
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
   { go: 'hub', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
   { go: 'spa', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
-  { go: 'snowgal', ic: '🖼️', nm: '눈꽃전시', full: '눈꽃전시장', c1: '#e3f4ff', c2: '#6aa8d8' },
+  { go: 'snowgal', ic: '🖼️', nm: '미술관', full: '눈꽃미술관', c1: '#e3f4ff', c2: '#6aa8d8' },
   { go: 'hall', ic: '🎁', nm: '라운지', full: '대기 라운지', c1: '#ffc9cf', c2: '#c8434f' },
   { go: 'dock', ic: '🛷', nm: '승강장', full: '공중 승강장', c1: '#c9dcff', c2: '#4a72b8' },
   { go: 'candy', ic: '🍭', nm: '솜사탕', full: '솜사탕 점핑장', c1: '#ffd0ec', c2: '#c0569a' },
@@ -2581,7 +2581,7 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'maze', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
   { go: 'gallery', ic: '🖍️', nm: '드로잉', full: '드로잉 전시장', c1: '#ffe6bd', c2: '#c08a3a' },
 ];
-function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
+function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'bus' && window.busExit) busExit('space'); if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
 SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
 function dockTick(zone) { const d = $('#spaceDock'); const show = P.mode === 'walk'; if (d.hidden === show) d.hidden = !show; if (!show) return; d.querySelectorAll('.space').forEach(b => b.classList.toggle('here', b.dataset.go === zone)); }
 document.querySelectorAll('[data-snow]').forEach(b => b.addEventListener('click', () => { snowSystems.forEach(u => u.uDensity.value = +b.dataset.snow); document.querySelectorAll('[data-snow]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
@@ -3453,7 +3453,7 @@ function updatePlayer(dt) {
   let nx = P.pos.x + mv.x * speed * dt, nz = P.pos.z + mv.z * speed * dt;
   if (SK.on && onIce(P.pos.x, P.pos.z)) { SK.v.x += mv.x * 15 * dt; SK.v.z += mv.z * 15 * dt; const fr = Math.max(0, 1 - dt * (ml > .05 ? .5 : .35)); SK.v.multiplyScalar(fr); const sv = SK.v.length(); if (sv > 14) SK.v.multiplyScalar(14 / sv); nx = P.pos.x + SK.v.x * dt; nz = P.pos.z + SK.v.z * dt; if (!onIce(nx, nz)) { SK.v.multiplyScalar(-.3); nx = P.pos.x; nz = P.pos.z; } if (sv > .5) { const tg = Math.atan2(SK.v.x, SK.v.z); let d = tg - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 6); } }
   else SK.v.set(0, 0, 0);
-  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y);
+  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y) || propBlocked(x, z, P.pos.y);
   if (!blk(nx, nz)) { P.pos.x = nx; P.pos.z = nz; }
   else if (!blk(nx, P.pos.z)) P.pos.x = nx; else if (!blk(P.pos.x, nz)) P.pos.z = nz;
   if (ml > .05) { const target = Math.atan2(mv.x, mv.z); let d = target - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 12); }
@@ -3581,7 +3581,7 @@ let hudT = 0;
 function updateHud(dt) {
   hudT -= dt; if (bubbleTimer > 0) { bubbleTimer -= dt; if (bubbleTimer <= 0) $('#bubble').hidden = true; }
   if (hudT > 0) return; hudT = .25;
-  const z = P.mode === 'ride' ? 'ride' : zoneOf(P.pos); $('#zoneName').textContent = ZONE_NAMES[z]; dockTick(z);
+  const z = P.mode === 'ride' ? 'ride' : P.mode === 'bus' ? 'bus' : zoneOf(P.pos); $('#zoneName').textContent = ZONE_NAMES[z]; dockTick(z);
   const cd = Math.max(0, Math.ceil(ride.countdown)); const mm = Math.floor(cd / 60), ss = String(cd % 60).padStart(2, '0');
   const riders = Math.min(15, ride.filled + (ride.withPlayer ? 1 : 0));
   const q = ride.state === 'stopped' ? `썰매 정차 중 · 탑승 ${riders}/15` : ride.state === 'running' ? `썰매 운행 중 · 탑승 ${riders}/15` : ride.state === 'boarding' ? '곧 출발합니다' : `다음 썰매 출발 ${mm}:${ss} · 탑승 ${riders}/15`;
@@ -4501,6 +4501,7 @@ whenS2(() => {
 
 // ---------- 가게 패널: 새 상호작용이 먼저 ----------
 function shopNear() {
+  if (P.mode === 'bus') return window.busShop ? busShop() : null;
   if (P.mode !== 'walk' || wishOpen) return null;
   if (MOUNT.on) { const o = MOUNT.a; return { id: 'mount', title: `${o.K.em} ${o.name} 타는 중`, btns: () => [['⬇ 내리기', () => dismount()]] }; }
   const ap = petAsking(); if (ap) return { id: 'ask' + ap.name, title: `${ap.K.em} ${ap.name}: "태워줄까?"`, btns: () => [[`${ap.K.em} 응, 태워 줘!`, () => mount(ap)], ['괜찮아', () => { ap.state = 'wander'; ap.cool = 25; ap.rig.play('Idle', .3); shopDirty = true; }]] };
@@ -4511,6 +4512,7 @@ function shopNear() {
     return { id: 'school', title: `눈블럭 만들기 학교 · ${SB2_COL[SB2.color][0]}`, btns: () => hold ? [[t ? `⬜ 앞에 쌓기 (${t.h + 1}층) · B` : '⬜ 마당 칸을 바라봐요', () => sbPlace()], ['🎨 색 바꾸기 · C', () => sbColor()], ['✋ 내려놓기', () => dropItem()]]
       : [['🧊 눈블럭 만들기 · B', () => sbMake()], ['⛏ 앞 블럭 빼기 · X', () => sbRemove()], ['🎨 색 바꾸기 · C', () => sbColor()], ['🧹 모두 치우기', () => sbClear()]] }; }
   if (P.surf && P.surf.zone === 'winter' && hateDist() < 4.5) return { id: 'hate', title: '미움을 버리는 쓰레기통', btns: () => [['✍ 미운 마음 적기', () => openHate()]] };
+  { const bs = window.busShop && busShop(); if (bs) return bs; }
   return shopNear0();
 }
 
@@ -5338,7 +5340,7 @@ const sgGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { co
   [-1, 1].forEach(s => add(sgRoot, new THREE.CylinderGeometry(.5, .6, Hh - 1.2, 14), iceM, C.x + s * (door / 2 + .4), cy + (Hh - 1.2) / 2, C.z + hz + .2));
   const flakes = [];
   [[0, Hh + 3.2, hz + .4, 4.2], [-hx + 2, Hh + 2.2, hz + .2, 2.6], [hx - 2, Hh + 2.2, hz + .2, 2.6], [-hx * .5, Hh + 1.9, hz + .2, 2], [hx * .5, Hh + 1.9, hz + .2, 2], [-hx + 2, Hh + 2.2, -hz, 2.6], [hx - 2, Hh + 2.2, -hz, 2.6], [0, Hh + 2.4, -hz, 3.2]].forEach(([x, y, z, s]) => { const f = add(sgRoot, new THREE.PlaneGeometry(s, s), mzFlakeMat, C.x + x, cy + y, C.z + z); f.userData.spin = R(.15, .4); flakes.push(f); });
-  const lb = makeLabel('❄ 눈꽃전시장', 'NFT 그림 전시', 12); lb.position.set(C.x, cy + Hh + 6.4, C.z + hz + 1); sgRoot.add(lb); SG.label = lb;
+  const lb = makeLabel('❄ 눈꽃미술관', '이번주 전시 · 딸기젤리고양이 작가 그림전시', 14); lb.position.set(C.x, cy + Hh + 6.4, C.z + hz + 1); sgRoot.add(lb); SG.label = lb;
   // 지붕 대신 눈꽃 줄전구
   const beams = []; for (let k = -2; k <= 2; k++) for (let i = 0; i < 30; i++) { const u = i / 29; beams.push(new THREE.Vector3(C.x - hx + u * hx * 2, cy + Hh + .3 - Math.sin(u * Math.PI) * 1.4 - Math.sin(u * Math.PI * 6) * .15, C.z + k * hz * .42)); }
   sgRoot.add(lightPoints(beams, 'icy', 1.0));
@@ -5356,9 +5358,243 @@ const sgGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { co
     // 전시장 마당 밖으로 떨어지지 않게
     if (P.mode === 'walk' && P.surf && P.surf.zone === 'snowgal') { const lx = SG.hx + 7.5, lz0 = SG.c.z - SG.hz - 3.5, lz1 = SG.c.z + SG.hz + 15.5; P.pos.x = Math.min(SG.c.x + lx, Math.max(SG.c.x - lx, P.pos.x)); P.pos.z = Math.min(lz1, Math.max(lz0, P.pos.z)); } });
 }
-SPAWNS.snowgal = () => teleport(SG.spawn, SG.yaw, () => { if (!sgRoot.userData.hi) { sgRoot.userData.hi = 1; setTimeout(() => say('눈꽃으로 지은 전시장이란다. 그림 앞에 다가가 크게 보고, 마음에 들면 NFT로 소장해 보렴!', 5.5), 600); } });
+SPAWNS.snowgal = () => teleport(SG.spawn, SG.yaw, () => { if (!sgRoot.userData.hi) { sgRoot.userData.hi = 1; setTimeout(() => say('눈꽃미술관에 온 걸 환영한단다! 이번주는 딸기젤리고양이 작가의 그림 전시야. 그림 앞에 다가가 크게 보렴!', 6), 600); } });
 window.__spa = { SPA, SG, SPA_POOLS, spaPoolAt, spaSit, spaPray, loveOpenDlg, sgSlots, PRAY };
 galLoad();
+// =====================================================================
+// v2.0 ❄ 눈꽃미술관 입구 딸기고양이 조형물 · 곳곳의 크리스마스 트리 · 캠핑장 눈꽃하트 이글루
+//      · 눈꽃버스 정류장(캠핑장·눈꽃미술관) + 별사탕 1개로 타는 하늘 나는 눈꽃버스
+//   모델은 업로드 GLB(Tripo 3면 시트)에서 한 면만 뽑아 줄인 것: models/strawcat·xtree·igloo1·igloo2·busstop·snowbus.glb
+//   처음 화면을 늦추지 않게 입장 뒤에 따로 불러와요 (xWhen 으로 다 불러오면 자리에 놓여요)
+// =====================================================================
+const XMODELS = {}, XWAIT = {};
+function xWhen(k, fn) { if (XMODELS[k]) fn(XMODELS[k]); else (XWAIT[k] = XWAIT[k] || []).push(fn); }
+const X_LIST = [['strawcat', 'models/strawcat.glb'], ['xtree', 'models/xtree.glb'], ['snowbus', 'models/snowbus.glb'], ['busstop', 'models/busstop.glb'], ['igloo1', 'models/igloo1.glb'], ['igloo2', 'models/igloo2.glb']];
+let xLoading = false;
+function xLoad() {
+  if (xLoading || !THREE.GLTFLoader) return; xLoading = true;
+  const loader = new THREE.GLTFLoader(); if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
+  X_LIST.forEach(([k, url]) => loader.load(url, g => {
+    g.scene.traverse(m => { if (!m.isMesh) return; const mt = m.material; mt.metalness = 0; mt.roughness = .8; mt.emissive = new THREE.Color(0xffffff); mt.emissiveMap = mt.map; mt.emissiveIntensity = k === 'xtree' ? .34 : k === 'strawcat' ? .3 : .26; if (envTex) { mt.envMap = envTex; mt.envMapIntensity = .5; } });
+    const b = new THREE.Box3().setFromObject(g.scene); g.scene.userData.h = b.max.y - b.min.y; XMODELS[k] = g.scene;
+    (XWAIT[k] || []).splice(0).forEach(f => { try { f(g.scene); } catch (e) { console.error(e); } });
+  }, undefined, e => console.warn('모델을 불러오지 못했어요', url, e)));
+}
+// 모델을 원하는 높이(h, m)로 세워요. 모델 바닥 = 그룹 y
+function xPlace(k, h, x, y, z, ry = 0, parent = scene, after) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  xWhen(k, src => { const o = src.clone(true); o.scale.setScalar(h / src.userData.h); g.add(o); if (after) after(g, o); }); return g;
+}
+const PROP_BLK = [];   // 부딪히는 둥근 기둥 { x, z, r, y }
+function propBlocked(x, z, y) {
+  for (const b of PROP_BLK) if (y > b.y - 1 && y < b.y + 4 && Math.hypot(x - b.x, z - b.z) < b.r) return true;
+  return busBlocked(x, z, y);
+}
+const RR = (a, b) => a + (b - a) * Math.random();
+const xFaceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+
+// ---------- 🎄 크리스마스 트리 곳곳에 ----------
+const XTREES = [];
+{
+  const C = CAMP.c, cy = CAMP.c.y;
+  const T = (x, y, z, h = 6.5) => { XTREES.push(xPlace('xtree', h, x, y, z, RR(0, 6.28))); PROP_BLK.push({ x, z, r: h * .17, y }); };
+  // HUB 광장 가장자리
+  [[-21, -12], [21, -12], [-21, 12]].forEach(([x, z]) => T(x, HUB_TOP, z, 5.5));
+  // 별빛 캠핑장 (입구 포털 양옆 + 가장자리)
+  [1.3, 1.84, 3.02, 4.62, 5.4].forEach(a => T(C.x + Math.cos(a) * 38, cy, C.z + Math.sin(a) * 38, 7));
+  // 눈꽃미술관 마당 양끝
+  [-1, 1].forEach(s => T(SG.c.x + s * 21.5, SG.c.y, SG.c.z + SG.hz + 3.2, 7));
+  // 드로잉 전시장 입구 양옆
+  [-1, 1].forEach(s => T(GAL.c.x + s * (GAL.hx + 3.5), GAL.c.y, GAL.c.z + GAL.hz + 3, 7));
+}
+function xTreesLate() {   // 스폰 위치가 정해진 뒤에 놓는 트리 (겨울 놀이터 · 하트탕)
+  const sideOf = (sp, c) => { const d = new THREE.Vector3(c.x - sp.x, 0, c.z - sp.z).normalize(); return { d, s: new THREE.Vector3(-d.z, 0, d.x) }; };
+  if (WINT.spawn) { const { d, s } = sideOf(WINT.spawn, WINT.c); [-1, 1].forEach(k => { const p = WINT.spawn.clone().addScaledVector(s, k * 7).addScaledVector(d, -2); XTREES.push(xPlace('xtree', 6.5, p.x, WINT.c.y, p.z, RR(0, 6.28))); PROP_BLK.push({ x: p.x, z: p.z, r: 1.1, y: WINT.c.y }); }); }
+  if (SPA.spawn) { const { d, s } = sideOf(SPA.spawn, SPA.c); [-1, 1].forEach(k => { const p = SPA.spawn.clone().addScaledVector(s, k * 6.5).addScaledVector(d, -3); XTREES.push(xPlace('xtree', 6, p.x, SPA.spawn.y, p.z, RR(0, 6.28))); PROP_BLK.push({ x: p.x, z: p.z, r: 1, y: SPA.spawn.y }); }); }
+}
+xTreesLate();
+
+// ---------- ❄ 캠핑장 눈꽃하트 이글루 ----------
+const IGLOOS = [];
+{
+  const C = CAMP.c, cy = C.y;
+  [1.05, 2.7, 3.38, 4.3, 4.98, 5.72].forEach((a, i) => {
+    const x = C.x + Math.cos(a) * 33, z = C.z + Math.sin(a) * 33, ry = xFaceTo(x, z, C.x, C.z);
+    const g = xPlace(i % 2 ? 'igloo2' : 'igloo1', 4.6, x, cy, z, ry, scene, (gg) => {
+      // 문 안쪽 따뜻한 불빛
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc27a, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
+      gl.scale.setScalar(3.4); gl.position.set(0, 1.3, 2.2); gg.add(gl); gg.userData.glow = gl; });
+    IGLOOS.push(g); PROP_BLK.push({ x, z, r: 3.2, y: cy });
+  });
+  tickers.push(t => IGLOOS.forEach((g, i) => { const gl = g.userData.glow; if (gl) gl.material.opacity = .45 + Math.sin(t * 2 + i * 1.7) * .08 + Math.sin(t * 7.3 + i) * .03; }));
+}
+
+// ---------- 🍓 눈꽃미술관 입구: 딸기고양이 조형물 + 이번주 전시 안내판 ----------
+const STRAWCAT = { g: null, hop: 0 };
+{
+  const C = SG.c, cy = C.y, fz = C.z + SG.hz;
+  const ped = new THREE.Group(); ped.position.set(C.x + 7.5, cy, fz + 4.6); sgRoot.add(ped);
+  const pm = new THREE.MeshStandardMaterial({ color: 0xffe3ec, roughness: .5, emissive: 0xff9ab8, emissiveIntensity: .22 });
+  add(ped, new THREE.CylinderGeometry(1.7, 1.9, .7, 32), pm, 0, .35, 0);
+  add(ped, new THREE.TorusGeometry(1.75, .09, 8, 40), new THREE.MeshStandardMaterial({ color: 0xff5c8a, emissive: 0xff3c6a, emissiveIntensity: .6 }), 0, .7, 0).rotation.x = Math.PI / 2;
+  const pl = makeLabel('🍓 딸기젤리고양이', '작가의 픽셀 조형물', 4.6); pl.position.set(0, 6.4, 0); ped.add(pl);
+  STRAWCAT.g = xPlace('strawcat', 4.6, 0, .7, 0, 0, ped); STRAWCAT.p = ped.position;
+  PROP_BLK.push({ x: ped.position.x, z: ped.position.z, r: 2.1, y: cy });
+  tickers.push((t, dt) => { const g = STRAWCAT.g; if (!g || !sgRoot.visible) return; STRAWCAT.hop = Math.max(0, STRAWCAT.hop - dt);
+    const h = STRAWCAT.hop > 0 ? Math.abs(Math.sin((1.2 - STRAWCAT.hop) * Math.PI * 2.5)) * .9 : 0; g.position.y = .7 + h; g.rotation.z = Math.sin(t * 1.4) * .035; g.rotation.y = Math.sin(t * .5) * .12; });
+  // 이번주 전시 안내판 (이젤)
+  const easel = new THREE.Group(); easel.position.set(C.x - 8, cy, fz + 4.6); sgRoot.add(easel);
+  const wood = new THREE.MeshStandardMaterial({ color: 0xc89a64, roughness: .8, emissive: 0x3a2410, emissiveIntensity: .3 });
+  [[-1, 1], [1, 1]].forEach(([sx]) => { const l = add(easel, new THREE.BoxGeometry(.14, 4.6, .14), wood, sx * 1.05, 2.2, -.1); l.rotation.z = -sx * .08; });
+  const back = add(easel, new THREE.BoxGeometry(.14, 4.4, .14), wood, 0, 2.1, -.75); back.rotation.x = -.32;
+  add(easel, new THREE.BoxGeometry(2.7, .14, .3), wood, 0, 1.15, .02);
+  const tex = canvasTex(768, 1024, g => posterDraw(g, null));
+  function posterDraw(g, img) {
+    const W = 768, H = 1024; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff6f9'); bg.addColorStop(1, '#ffe0ea'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#ff6f98'; g.lineWidth = 14; g.strokeRect(14, 14, W - 28, H - 28); g.strokeStyle = '#ffd0de'; g.lineWidth = 4; g.strokeRect(36, 36, W - 72, H - 72);
+    g.textAlign = 'center'; g.fillStyle = '#ff4f80'; g.font = 'bold 54px "Noto Sans KR", sans-serif'; g.fillText('❄ 눈꽃미술관 ❄', W / 2, 112);
+    g.fillStyle = '#fff'; rr(g, W / 2 - 150, 140, 300, 66, 33); g.fill(); g.fillStyle = '#e0306a'; g.font = 'bold 40px "Noto Sans KR", sans-serif'; g.fillText('이번주 전시', W / 2, 187);
+    if (img) { const iw = 560, ih = 480, s = Math.max(iw / img.width, ih / img.height), sw = iw / s, sh = ih / s; g.save(); rr(g, (W - iw) / 2, 236, iw, ih, 26); g.clip(); g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, (W - iw) / 2, 236, iw, ih); g.restore(); }
+    else { g.fillStyle = '#ffc2d4'; rr(g, (W - 560) / 2, 236, 560, 480, 26); g.fill(); g.fillStyle = '#fff'; g.font = '160px sans-serif'; g.fillText('🍓', W / 2, 540); }
+    g.fillStyle = '#5a2a3a'; g.font = 'bold 60px "Noto Sans KR", sans-serif'; g.fillText('딸기젤리고양이 작가', W / 2, 810);
+    g.font = 'bold 66px "Noto Sans KR", sans-serif'; g.fillStyle = '#ff4f80'; g.fillText('그림전시', W / 2, 892);
+    g.fillStyle = '#9a6a78'; g.font = '32px "Noto Sans KR", sans-serif'; g.fillText('그림 앞에 다가가면 크게 볼 수 있어요', W / 2, 960);
+  }
+  const board = add(easel, new THREE.PlaneGeometry(2.4, 3.2), new THREE.MeshStandardMaterial({ map: tex, roughness: .7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .45 }), 0, 2.8, .14);
+  board.rotation.x = -.08; SG.poster = board;
+  const im = new Image(); im.onload = () => { const g = tex.userData.canvas.getContext('2d'); posterDraw(g, im); tex.needsUpdate = true; }; im.src = 'gallery/art/strawberry-cat-01.jpg';
+  PROP_BLK.push({ x: easel.position.x, z: easel.position.z, r: 1.4, y: cy });
+}
+ACT_EXTRA.catHi = '🍓 딸기고양이에게 인사하기';
+ACT_FN.catHi = () => { STRAWCAT.hop = 1.2; heartBurst(STRAWCAT.p.clone().add(new THREE.Vector3(0, 4.5, 0))); sfx('gift'); avPlay(player, 'Wave'); P.animLock = 1.4; P.animName = 'Wave';
+  say(pick(['냐옹~ 딸기젤리고양이 그림전에 온 걸 환영해!', '안에 들어가면 내 그림이 잔뜩 걸려 있다냥!', '마음에 드는 그림 앞에서 꼭 크게 봐 줘냥~']), 4, '딸기고양이'); };
+ACT_PROBES.push(() => STRAWCAT.p && P.onGround && P.surf && P.surf.zone === 'snowgal' && Math.hypot(P.pos.x - STRAWCAT.p.x, P.pos.z - STRAWCAT.p.z) < 3.9 ? 'catHi' : null);
+
+// ---------- 🚏 눈꽃버스 정류장 + 🚌 하늘 나는 눈꽃버스 ----------
+//   모든 사람에게 같은 시간표(Date.now)로 움직여요: 캠핑장에서 20초 기다림 → 45초 비행 → 눈꽃미술관 12초 → 40초 비행(광장 하늘 한 바퀴) → 캠핑장
+const BUS = { g: null, inner: null, riding: false, flew: false, yaw: 0, lastSt: '', said: {}, cam: 9.5, T: [20, 45, 12, 40], fare: 1 };
+BUS.cycle = BUS.T.reduce((a, b) => a + b, 0);
+const BUS_STOPS = [];
+{
+  const C = CAMP.c, cy = C.y, a = .673, out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), tan = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+  const at = (r, side = 0, y = 0) => new THREE.Vector3(C.x + out.x * r + tan.x * side, cy + y, C.z + out.z * r + tan.z * side);
+  const park = at(33), sign = at(31.5, 4.4);
+  BUS_STOPS.push({ id: 'camp', name: '별빛 캠핑장 정류장', park, yaw: xFaceTo(park.x, park.z, C.x, C.z), sign, off: at(27, 5), offYaw: xFaceTo(0, 0, -out.x, -out.z) + Math.PI });
+  const S = SG.c, sy = S.y, fz = S.z + SG.hz;
+  const mp = new THREE.Vector3(S.x + 14, sy, fz + 12.5), ms = new THREE.Vector3(S.x + 13.5, sy, fz + 8.6);
+  BUS_STOPS.push({ id: 'snowgal', name: '눈꽃미술관 정류장', park: mp, yaw: -Math.PI / 2, sign: ms, off: new THREE.Vector3(S.x + 9, sy, fz + 8.5), offYaw: 0 });
+  BUS_STOPS.forEach(st => {
+    xPlace('busstop', 4.4, st.sign.x, st.sign.y, st.sign.z, st.yaw + Math.PI / 2, st.id === 'snowgal' ? sgRoot : scene);
+    PROP_BLK.push({ x: st.sign.x, z: st.sign.z, r: .7, y: st.sign.y });
+    const lb = makeLabel('🚏 눈꽃버스 정류장', '눈꽃버스를 기다려요', 6.4); lb.position.copy(st.sign).add(new THREE.Vector3(0, 6.3, 0)); (st.id === 'snowgal' ? sgRoot : scene).add(lb); st.label = lb;
+    // 기다리는 자리 표시 (눈꽃 동그라미)
+    const ring = add(st.id === 'snowgal' ? sgRoot : scene, new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .55, depthWrite: false }), st.sign.x, st.sign.y + .06, st.sign.z); ring.rotation.x = -Math.PI / 2;
+    const fl = add(st.id === 'snowgal' ? sgRoot : scene, new THREE.PlaneGeometry(1.9, 1.9), mzFlakeMat, st.sign.x, st.sign.y + .07, st.sign.z); fl.rotation.x = -Math.PI / 2;
+  });
+  // 비행길 (캣멀롬 곡선). 0: 캠핑장 → 겨울 놀이터 → 눈꽃 미로 → 눈꽃하트탕 → 드로잉 전시장 → 눈꽃미술관, 1: 미술관 → 광장 하늘 한 바퀴 → 캠핑장
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), cs = BUS_STOPS[0], ms0 = BUS_STOPS[1], W = WINT.c, M = MZ.c || V(W.x, W.y, W.z - 132), Sp = SPA.c, G = GAL.c;
+  const legA = [cs.park.clone(), at(33, 0, 4), at(40, 0, 9), at(56, 0, 15), V(C.x + 60, cy + 20, C.z - 50), V(W.x + 30, cy + 22, W.z + 20), V(W.x - 20, cy + 18, W.z - 30), V(M.x - 25, cy + 24, M.z), V(M.x + 30, cy + 26, M.z - 10),
+    V(M.x + 140, cy + 30, M.z + 10), V(Sp.x - 60, cy + 22, Sp.z - 40), V(Sp.x, cy + 13, Sp.z - 32), V(Sp.x + 34, cy + 12, Sp.z), V(G.x, cy + 13, G.z - 8), V(G.x + 40, cy + 12, G.z + 40), V(mp.x + 34, cy + 7, mp.z + 2), V(mp.x + 14, cy + 1.6, mp.z), mp.clone()];
+  const legB = [mp.clone(), V(mp.x - 12, sy + 3, mp.z), V(mp.x - 34, sy + 12, mp.z + 6), V(110, -30, -90), V(60, 6, -10), V(44, 18, 32), V(0, 22, 54), V(-44, 18, 30), V(-56, 6, -20), V(-100, -24, -120), at(78, 0, 18), at(56, 0, 9), at(42, 0, 3), at(36, 0, .8), cs.park.clone()];
+  BUS.legs = [legA, legB].map(pts => { const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); c.arcLengthDivisions = 600; c.updateArcLengths(); return c; });
+  BUS.g = new THREE.Group(); BUS.g.rotation.order = 'YXZ'; scene.add(BUS.g); BUS.g.visible = false;
+  BUS.inner = new THREE.Group(); BUS.inner.rotation.y = Math.PI / 2; BUS.g.add(BUS.inner);   // 모델 앞(-x) → +z
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xaee4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(9, 4, 1); glow.position.y = .2; BUS.g.add(glow); BUS.glow = glow;
+  xWhen('snowbus', src => { const o = src.clone(true); o.scale.setScalar(5.4 / src.userData.h); BUS.inner.add(o); BUS.g.visible = true; BUS.model = o; });
+  setTimeout(() => { if (BUS.model) return; const g = new THREE.Group(); add(g, new THREE.BoxGeometry(8, 4, 3.8), new THREE.MeshStandardMaterial({ color: 0xf4f9ff, emissive: 0x6080a0, emissiveIntensity: .3 }), 0, 2.6, 0); BUS.inner.add(g); BUS.g.visible = true; BUS.model = g; }, 25000);
+}
+function busClock() { if (window.__busT != null) return window.__busT; return ((Date.now() / 1000) % BUS.cycle + BUS.cycle) % BUS.cycle; }
+function busState(tt = busClock()) {
+  const [a, b, c, d] = BUS.T;
+  if (tt < a) return { st: 'park', at: 'camp', left: a - tt };
+  if (tt < a + b) return { st: 'fly', leg: 0, u: (tt - a) / b };
+  if (tt < a + b + c) return { st: 'park', at: 'snowgal', left: a + b + c - tt };
+  return { st: 'fly', leg: 1, u: (tt - a - b - c) / d };
+}
+function busEta(id) { const tt = busClock(), [a, b, c] = BUS.T; const arr = id === 'camp' ? 0 : a + b; let w = arr - tt; while (w < 0) w += BUS.cycle; return Math.ceil(w); }
+const busStop = id => BUS_STOPS.find(s => s.id === id);
+function busHorn() { if (!soundOn || !AC) return; const t = AC.currentTime; bell(NOTES[2], t, .22, .5); bell(NOTES[4], t + .18, .22, .7); }
+function busBlocked(x, z, y) {
+  const st = BUS.cur; if (!st || st.st !== 'park' || !BUS.g.visible) return false; const p = BUS.g.position; if (y < p.y - 1 || y > p.y + 5) return false;
+  const dx = x - p.x, dz = z - p.z, f = dx * Math.sin(BUS.yaw) + dz * Math.cos(BUS.yaw), l = dx * Math.cos(BUS.yaw) - dz * Math.sin(BUS.yaw);
+  return Math.abs(f) < 4.4 && Math.abs(l) < 2.3;
+}
+const BUS_SIGHTS = [
+  [0, () => WINT.c, 70, '아래를 봐요! 하트 빙판이 있는 겨울 놀이터예요.'],
+  [0, () => MZ.c, 60, '눈꽃 미로 위를 날아가요~ 출구가 보이나요?'],
+  [0, () => SPA.c, 55, '하트 모양 노천탕, 눈꽃하트탕이에요. 따끈따끈~'],
+  [0, () => GAL.c, 45, '드로잉 전시장 위를 지나가요.'],
+  [0, () => busStop('snowgal').park, 60, '곧 눈꽃미술관 정류장이에요! 이번주 전시는 딸기젤리고양이 작가 그림전시예요.'],
+  [1, () => new THREE.Vector3(0, 10, 0), 70, '산타월드 광장 하늘을 한 바퀴~ 커다란 트리가 보이죠?'],
+  [1, () => busStop('camp').park, 75, '곧 별빛 캠핑장 정류장이에요. 내릴 준비~'],
+];
+const _bt = new THREE.Vector3();
+tickers.push((t, dt) => {
+  if (!BUS.legs) return; const st = busState(); BUS.cur = st; const g = BUS.g;
+  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); BUS.yaw = S.yaw; g.rotation.set(0, S.yaw, 0); g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; }
+  else {
+    const c = BUS.legs[st.leg], e = st.u - Math.sin(st.u * Math.PI * 2) / (Math.PI * 2);
+    c.getPointAt(e, g.position); c.getTangentAt(Math.min(.999, Math.max(.001, e)), _bt);
+    const hl = Math.hypot(_bt.x, _bt.z); if (hl > .2) { let d = Math.atan2(_bt.x, _bt.z) - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * 2.2); BUS.bank = Math.max(-.35, Math.min(.35, (BUS.bank || 0) * .9 + d * .25)); }
+    const fly = Math.min(1, st.u * 12, (1 - st.u) * 12);
+    g.position.y += Math.sin(t * 3) * .25 * fly; g.rotation.set(-Math.asin(Math.max(-1, Math.min(1, _bt.y))) * .55, BUS.yaw, -(BUS.bank || 0) * fly);
+    BUS.glow.material.opacity = .5 * fly;
+    if (g.visible && Math.random() < dt * 30 * fly) { const back = new THREE.Vector3(-Math.sin(BUS.yaw), 0, -Math.cos(BUS.yaw)); emitDust(g.position.clone().addScaledVector(back, 4.2).add(new THREE.Vector3(RR(-1.5, 1.5), RR(.4, 2.5), RR(-1.5, 1.5))), new THREE.Vector3(RR(-.4, .4), RR(-.6, .2), RR(-.4, .4)), 2.2, .5); }
+  }
+  const key = st.st + (st.at || st.leg);
+  if (key !== BUS.lastSt) {   // 도착·출발할 때 빵빵
+    const near = BUS_STOPS.some(s => s.park.distanceTo(P.pos) < 60) || BUS.riding; if (BUS.lastSt && near) busHorn();
+    if (BUS.riding) {
+      if (st.st === 'fly') { BUS.flew = true; BUS.said = {}; say(st.leg === 0 ? '눈꽃버스 출발합니다! 꽉 잡으세요~ 하늘로 슝!' : '다시 출발! 광장 하늘을 지나 캠핑장으로 가요~', 4, '눈꽃버스'); }
+      else if (st.at === 'snowgal') say('눈꽃미술관 정류장이에요! 내리려면 "여기서 내리기", 계속 타면 캠핑장까지 가요.', 5, '눈꽃버스');
+      else if (st.at === 'camp' && BUS.flew) busExit('end');
+    }
+    BUS.lastSt = key; shopDirty = true;
+  }
+  if (BUS.riding) {
+    P.pos.copy(g.position).add(new THREE.Vector3(0, 2.4, 0)); P.facing = BUS.yaw; P.vy = 0; P.surf = null;
+    if (st.st === 'fly') BUS_SIGHTS.forEach((s, i) => { if (s[0] !== st.leg || BUS.said[i]) return; const p = s[1](); if (p && Math.hypot(g.position.x - p.x, g.position.z - p.z) < s[2]) { BUS.said[i] = 1; say(s[3], 4.5, '눈꽃버스'); } });
+  }
+  // 정류장 알림판: 도착까지 몇 초
+  if ((BUS.lblT = (BUS.lblT || 0) - dt) <= 0) { BUS.lblT = .5;
+    BUS_STOPS.forEach(s => { const here = st.st === 'park' && st.at === s.id; const sub = here ? `🚌 도착! ${Math.ceil(st.left)}초 뒤 출발 · 🍬${BUS.fare}` : `도착까지 ${busEta(s.id)}초 · 🍬${BUS.fare}로 타요`; if (s.label.userData.sub !== sub && s.label.parent && (s.id !== 'snowgal' || sgRoot.visible)) { s.label.userData.sub = sub; drawLabel(s.label); } }); }
+});
+function busShop() {
+  const st = BUS.cur || busState();
+  if (P.mode === 'bus') {
+    if (st.st === 'park' && st.at === 'snowgal' && BUS.flew) return { id: 'busIn', title: `🚌 눈꽃미술관 정류장 · ${Math.ceil(st.left)}초 뒤 출발`, btns: () => [['🖼 여기서 내리기', () => busExit('stop')], ['🚌 계속 타고 캠핑장으로', () => toast('좋아요! 광장 하늘을 지나 캠핑장까지 같이 가요')]] };
+    if (st.st === 'park') return { id: 'busIn', title: `🚌 눈꽃버스 · ${Math.ceil(st.left)}초 뒤 출발`, btns: () => [['⬇ 내리기', () => busExit('stop')]] };
+    return { id: 'busIn', title: `🚌 눈꽃버스 · 다음 정류장: ${st.leg === 0 ? '눈꽃미술관' : '별빛 캠핑장'}`, btns: () => [['👀 화면을 끌어서 창밖 구경해요', () => toast('화면을 끌면 빙글 둘러볼 수 있어요')]] };
+  }
+  if (!P.onGround) return null;
+  for (const s of BUS_STOPS) {
+    const here = st.st === 'park' && st.at === s.id; const d = Math.hypot(P.pos.x - s.sign.x, P.pos.z - s.sign.z), db = here ? Math.hypot(P.pos.x - BUS.g.position.x, P.pos.z - BUS.g.position.z) : 99;
+    if (Math.abs(P.pos.y - s.sign.y) > 3 || (d > 6 && db > 7)) continue;
+    if (here) return { id: 'bus' + s.id, p: s.sign, title: `🚌 눈꽃버스 도착! ${Math.ceil(st.left)}초 뒤 출발`, btns: () => [[`🚌 타기 · 🍬${BUS.fare}`, () => busBoard()]] };
+    return { id: 'bus' + s.id, p: s.sign, title: `🚏 ${s.name} · 여기서 기다려요`, btns: () => [[`⏳ 눈꽃버스 도착까지 ${busEta(s.id)}초`, () => toast('정류장에서 조금만 기다려요! 버스가 오면 탈 수 있어요')]] };
+  }
+  return null;
+}
+function busBoard() {
+  const st = BUS.cur || busState(); if (P.mode !== 'walk' || st.st !== 'park') return;
+  if (!starSpend(BUS.fare, '눈꽃버스 타기')) return;
+  if (MOUNT.on) dismount(true); if (SK.on) skateOff(); dropItem(); if (seatOn) standUp();
+  P.mode = 'bus'; BUS.riding = true; BUS.flew = false; BUS.said = {}; player.visible = false; actionKind = null; $('#act').hidden = true;
+  BUS.cam = camDist; camDist = 16; camPitch = .36; camYaw = BUS.yaw + Math.PI; sfx('portal'); busHorn(); shopDirty = true;
+  say(st.at === 'camp' ? '눈꽃버스에 탄 걸 환영해요! 하늘을 날아 눈꽃미술관까지 가요~' : '눈꽃버스에 탄 걸 환영해요! 광장 하늘을 한 바퀴 돌아 캠핑장으로 가요~', 5, '눈꽃버스');
+}
+function busExit(why) {
+  if (P.mode !== 'bus') return; const st = BUS.cur || busState();
+  P.mode = 'walk'; BUS.riding = false; player.visible = true; camDist = BUS.cam || 9.5; P.vy = 0; shopDirty = true;
+  if (why === 'space') return;
+  const s = busStop(st.st === 'park' ? st.at : 'camp'); P.pos.copy(s.off); P.onGround = true; P.facing = s.offYaw; camYaw = s.offYaw + Math.PI;
+  if (st.st !== 'park') { teleport(s.off.clone(), camYaw); }
+  if (why === 'end') { say('별빛 캠핑장에 도착했어요! 또 타러 와요~ 빵빵!', 4.5, '눈꽃버스'); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; }
+  else if (s.id === 'snowgal') say('눈꽃미술관에 도착! 입구의 딸기고양이에게도 인사해 보렴.', 4.5);
+}
+window.busShop = busShop; window.busExit = busExit;
+window.__bus = { BUS, BUS_STOPS, busState, busBoard, busExit, busEta, XMODELS, XTREES, IGLOOS, STRAWCAT, PROP_BLK };
+xLoad();
 // =====================================================================
 // v1.6 한 입씩 먹기 (화면 톡 · 클릭 · E) · 산타 모자 끝 굿즈 달랑달랑
 // =====================================================================
@@ -5497,7 +5733,7 @@ window.__nftHook = {
   snap() { composer.render(); return renderer.domElement; },
   toast, modal(on) { wishOpen = on; if (!on) canvas.focus(); },
 };
-$('#nftBtn').addEventListener('click', () => window.SantaNFT && SantaNFT.home('goods'));
+$('#nftBtn').addEventListener('click', () => goSpace('snowgal'));
 $('#goodsNft').addEventListener('click', () => { $('#goodsDlg').hidden = true; wishOpen = false; if (window.SantaNFT) SantaNFT.home('goods'); });
 // NFT로 산 굿즈는 별사탕 없이도 모자 끝에 달 수 있어요
 window.addEventListener('santanft:owned', e => { const i = e.detail && e.detail.id; if (!(i >= 0 && i < KEYS.length)) return; if (!owned.includes(i)) { owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} } else { owned.splice(owned.indexOf(i), 1); owned.push(i); } bagShow(); say(`${KEYS[i][0]} NFT를 가졌구나! 모자 끝에도 달아 줬단다, 호호호.`, 4); shopDirty = true; });

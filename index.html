@@ -374,6 +374,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
     <ol>
       <li>HUB 광장에서 <b>산타 할아버지</b>가 손을 흔들며 맞이해요.</li>
       <li>정면 <b>화환 포털</b>로 들어가면 스노우글로브 대기 라운지예요. <b>선물상자 점프맵</b>과 <b>소원 우체통</b>이 있어요.</li>
+      <li>라운지 동쪽 끝 <b>하트 전망대</b>에서 아래를 내려다보면 <b>눈꽃하트탕</b>이 보여요. 따듯한 하트탕에 앉아 기도하고, 나무 우체통에 사랑 편지를 넣어 보세요.</li>
       <li><b>공중 포털 승강장</b>에서 산타가 끄는 15인 썰매에 타요.</li>
       <li>점프맵 꼭대기의 <b>가장 커다란 선물상자</b> 안에서 셀카를 찍을 수 있어요.</li>
       <li>라이드 중 <b>인어의 바다</b>에서 천천히 헤엄치며 인어 친구와 인사하고 놀아요. 썰매 뒤로 별가루가 흩날려요.</li>
@@ -1135,6 +1136,9 @@ function add(parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
 const LIGHT_PALETTES = {
   warm: [[2.4, 1.45, .55]],
   mixed: [[2.4, 1.45, .55], [2.4, .5, .4], [.6, 2.0, .7], [2.2, 2.0, 1.6], [2.4, 1.1, .35]],
+  pink: [[2.4, 1.0, 1.4], [2.2, 2.0, 2.4]],
+  warmPink: [[2.4, 1.45, .55], [2.4, .8, 1.1]],
+  icy: [[1.6, 2.0, 2.6], [2.4, 2.4, 2.6], [1.2, 1.7, 2.6]],
 };
 function lightPoints(positions, palette = 'warm', size = .5) {
   const n = positions.length; const p = new Float32Array(n * 3), c = new Float32Array(n * 3);
@@ -1271,6 +1275,11 @@ WINT.a = new THREE.Vector3(WINT.c.x - 100, WINT.c.y, WINT.c.z + 4); WINT.ar = 50
 // 드로잉 전시장 자리 (캠핑장 맞은편, 동쪽 들판)
 const GAL = { c: new THREE.Vector3(190, VY + 1, -250), hx: 21, hz: 15, H: 7.5 };
 const galD = (x, z) => Math.max(0, Math.max(Math.abs(x - GAL.c.x) - GAL.hx, Math.abs(z - GAL.c.z) - GAL.hz));
+// 눈꽃하트탕 (대기 라운지 동쪽 아래 땅) · 눈꽃전시장 (그 남쪽 들판)
+const SPA = { c: new THREE.Vector3(140, VY + 1, -326), r: 29 };
+const spaD = (x, z) => Math.hypot(x - SPA.c.x, z - SPA.c.z);
+const SG = { c: new THREE.Vector3(200, VY + 1, -160), hx: 17, hz: 12, H: 7 };
+const sgD = (x, z) => Math.max(0, Math.max(Math.abs(x - SG.c.x) - SG.hx, Math.abs(z - SG.c.z) - SG.hz));
 const wintD = (x, z) => Math.min(Math.hypot(x - WINT.c.x, z - WINT.c.z), Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16);
 const inSchool = (x, z, pad = 0) => Math.hypot(x - WINT.b.x, z - WINT.b.z) < WINT.br + pad;
 const inAnnex = (x, z, pad = 0) => Math.hypot(x - WINT.a.x, z - WINT.a.z) < WINT.ar + pad;
@@ -1278,7 +1287,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
 {
   const gg = new THREE.PlaneGeometry(1600, 1600, 120, 120); gg.rotateX(-Math.PI / 2);
   const pa = gg.attributes.position;
-  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
   gg.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({ color: 0xe9d6bd, roughness: 1, emissive: 0x3a2010, emissiveIntensity: .3 });
   groundMat.onBeforeCompile = sh => {
@@ -1310,7 +1319,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const houses = [];
   for (let x = -480; x <= 480; x += 26) for (let z = -720; z <= 260; z += 24) {
     const d = Math.min(Math.hypot(x, z), Math.hypot(x, z + 320));
-    const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76 || galD(x, z) < 26) continue;
+    const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76 || galD(x, z) < 26 || spaD(x, z) < SPA.r + 12 || sgD(x, z) < 26) continue;
     houses.push({ x: x + R(-6, 6), z: z + R(-6, 6), w: R(5, 9), d: R(5, 8), h: R(4, 8), r: pick([0, Math.PI / 2]) + R(-.15, .15) });
   }
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), wallMat, houses.length);
@@ -1340,7 +1349,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const treeGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0);
   const NT = 900; const trees = new THREE.InstancedMesh(treeGeo, M.pine, NT * 2);
   for (let i = 0; i < NT; i++) {
-    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
+    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
     o.rotation.set(0, R(0, 6), 0);
     o.position.set(x, y, z); o.scale.set(s, h, s); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
     o.position.set(x, y + h * .45, z); o.scale.set(s * .7, h * .7, s * .7); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
@@ -1718,7 +1727,8 @@ let D, T, S, dockTop, walkway, beamPos, hall_;
   hall.add(dome); timeUniforms.push(dome.material.uniforms.uTime);
   // 가장자리 미니 숲 & 가로등
   const tg = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0); const nT = 70; const trees = new THREE.InstancedMesh(tg, M.pine, nT); const o = new THREE.Object3D();
-  for (let i = 0; i < nT; i++) { const a = R(0, 6.28), r = R(46, 57); if (Math.abs(Math.sin(a)) < .2 && Math.cos(a) > 0) { /* keep */ } o.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); const s = R(1.6, 3), h = R(5, 10); o.scale.set(s, h, s); o.rotation.set(0, R(0, 6), 0); o.updateMatrix(); trees.setMatrixAt(i, o.matrix); }
+  for (let i = 0; i < nT; i++) { let a = R(0, 6.28); const r = R(46, 57); if (Math.abs(Math.sin(a)) < .11 && Math.cos(a) > 0) a += Math.sin(a) < 0 ? -.3 : .3;  // 동쪽 눈꽃하트탕 전망대 길은 비워 둬요
+    if (Math.abs(Math.sin(a)) < .2 && Math.cos(a) > 0) { /* keep */ } o.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); const s = R(1.6, 3), h = R(5, 10); o.scale.set(s, h, s); o.rotation.set(0, R(0, 6), 0); o.updateMatrix(); trees.setMatrixAt(i, o.matrix); }
   hall.add(trees);
   const tlp = []; for (let i = 0; i < 400; i++) { const a = R(0, 6.28), r = R(46, 57); tlp.push(new THREE.Vector3(Math.cos(a) * r, R(1, 8), Math.sin(a) * r)); } hall.add(lightPoints(tlp, 'mixed', .5));
   const lampGeo = new THREE.CylinderGeometry(.1, .14, 4.2, 8), lampHead = new THREE.SphereGeometry(.35, 14, 10);
@@ -2378,6 +2388,7 @@ function groundAt(x, z, y) {
     else if (s.kind === 'box') { const b = s.ref, p = b.g.parent.localToWorld(tmpA.copy(b.g.position)); inside = Math.abs(x - p.x) <= b.hw + .25 && Math.abs(z - p.z) <= b.hd + .25; top = p.y + b.hh; }
     else if (s.kind === 'sgrid') { const hh = sgTop(x, z); inside = hh != null; top = hh; }
     else if (s.kind === 'obox') { const dx = x - s.c.x, dz = z - s.c.z; const f = dx * s.t.x + dz * s.t.z, l = dx * -s.t.z + dz * s.t.x; inside = Math.abs(f) <= s.hl && Math.abs(l) <= s.hw; top = s.c.y; }
+    else if (s.kind === 'fn') { const tt = s.at(x, z); inside = tt != null; top = tt; }
     if (inside && top <= y + .45 && top > best) { best = top; surf = s; }
   }
   return { top: best, surf };
@@ -2393,6 +2404,8 @@ function zoneOf(pos) {
   if (P.surf && P.surf.zone === 'candy') return 'candy';
   if (P.surf && P.surf.zone === 'snowIsland') return 'snowIsland';
   if (P.surf && P.surf.zone === 'gallery') return 'gallery';
+  if (P.surf && P.surf.zone === 'spa') return 'spa';
+  if (P.surf && P.surf.zone === 'snowgal') return 'snowgal';
   if (campD(pos.x, pos.z) < 70 && pos.y < -40) return 'camp';
   if (Math.hypot(pos.x, pos.z) < 60) return 'hub';
   if (P.surf && P.surf.zone === 'dock' && P.onGround) return 'dock';
@@ -2400,7 +2413,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { gallery: '🖼 드로잉 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃전시장', gallery: '🖼 드로잉 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2491,6 +2504,7 @@ function doJump() {
   else if (P.jumps < 2) { P.vy = 9.5; P.jumps = 2; sfx('jump'); }
 }
 let actionKind = null;
+const ACT_EXTRA = {}, ACT_FN = {}, ACT_PROBES = [];   // 새 구역 상호작용 (글자 · 실행 · 찾기)
 function doAction() {
   if (P.mode !== 'walk' || !actionKind) return;
   if (actionKind === 'board') boardPlayer(false);
@@ -2504,6 +2518,7 @@ function doAction() {
   if (actionKind === 'sit' && actionKind.c) {}
   if ((actionKind === 'sit' || actionKind === 'lie') && actionChair) sitDown(actionChair);
   if (actionKind === 'smBuild') smStart(actionSpot);
+  if (ACT_FN[actionKind]) ACT_FN[actionKind]();
   if (actionKind === 'smDeco' && actionSnow) snowEdit(actionSnow, false);
   if (actionKind === 'smView' && actionSnow) snowView(actionSnow);
 }
@@ -2557,6 +2572,8 @@ const SPACES = [
   { go: 'school', ic: '🧱', nm: '눈블럭 만들기 학교', c1: '#5d8fb8', c2: '#1d3a5a' },
   { go: 'maze', ic: '❄️', nm: '눈꽃 미로', c1: '#7fb4e6', c2: '#26507e' },
   { go: 'gallery', ic: '🖼️', nm: '드로잉 전시장', c1: '#c08a3a', c2: '#5a3410' },
+  { go: 'spa', ic: '♨️', nm: '눈꽃하트탕', c1: '#e8709c', c2: '#6a1f3f' },
+  { go: 'snowgal', ic: '🎨', nm: '눈꽃전시장', c1: '#8fc8ee', c2: '#2a5a8a' },
 ];
 function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
 SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = sp.nm + '(으)로 바로 가기'; b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
@@ -2579,7 +2596,7 @@ function musicTick(dt) {
   let want = 'ride';
   if (wishOpen) want = 'wish';
   else if (roll || (typeof MZ !== 'undefined' && MZ.on)) want = 'snow';
-  else { const cp = camera.position; if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; }
+  else { const cp = camera.position; if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaWish()) want = 'wish'; }
   const np = $('#nowPlaying'); np.hidden = !musicOn || P.mode === 'intro';
   if (musicOn && musicShown !== want) { musicShown = want; np.textContent = '♪ ' + BGM_NAMES[want]; }
   for (const [k, tr] of Object.entries(tracks)) {
@@ -3061,7 +3078,7 @@ function sitDown(c) {
   else say('모닥불이 따뜻하구나. 옆 친구와 이야기를 나눠 보렴! (Enter로 말하기)', 4.5);
 }
 function standUp() {
-  if (!seatOn) return; const c = seatOn; seatOn = null; compStand(); P.mode = 'walk'; P.pos.copy(c.pos).addScaledVector(new THREE.Vector3(Math.sin(c.ry), 0, Math.cos(c.ry)), c.kind === 'lie' ? 1.6 : 1.1); P.pos.y = CAMP.c.y; P.vy = 0;
+  if (!seatOn) return; const c = seatOn; seatOn = null; compStand(); P.mode = 'walk'; if (c.spa) P.pos.copy(c.pos); else { P.pos.copy(c.pos).addScaledVector(new THREE.Vector3(Math.sin(c.ry), 0, Math.cos(c.ry)), c.kind === 'lie' ? 1.6 : 1.1); P.pos.y = CAMP.c.y; } P.vy = 0;
   player.rotation.x = 0; player.userData.seatedPose = false; elfSeat(player, false); avPlay(player, 'Idle', .2); $('#restBtn').hidden = true; camPitch = .32; camDist = 9.5;
 }
 function elfSeat(g, on) { const w = g.userData.body; if (g.userData.rig && w) w.position.y = on ? -.14 * ELF_H + .05 : 0; }
@@ -3430,7 +3447,7 @@ function updatePlayer(dt) {
   let nx = P.pos.x + mv.x * speed * dt, nz = P.pos.z + mv.z * speed * dt;
   if (SK.on && onIce(P.pos.x, P.pos.z)) { SK.v.x += mv.x * 15 * dt; SK.v.z += mv.z * 15 * dt; const fr = Math.max(0, 1 - dt * (ml > .05 ? .5 : .35)); SK.v.multiplyScalar(fr); const sv = SK.v.length(); if (sv > 14) SK.v.multiplyScalar(14 / sv); nx = P.pos.x + SK.v.x * dt; nz = P.pos.z + SK.v.z * dt; if (!onIce(nx, nz)) { SK.v.multiplyScalar(-.3); nx = P.pos.x; nz = P.pos.z; } if (sv > .5) { const tg = Math.atan2(SK.v.x, SK.v.z); let d = tg - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 6); } }
   else SK.v.set(0, 0, 0);
-  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y);
+  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y);
   if (!blk(nx, nz)) { P.pos.x = nx; P.pos.z = nz; }
   else if (!blk(nx, P.pos.z)) P.pos.x = nx; else if (!blk(P.pos.x, nz)) P.pos.z = nz;
   if (ml > .05) { const target = Math.atan2(mv.x, mv.z); let d = target - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 12); }
@@ -3442,10 +3459,10 @@ function updatePlayer(dt) {
   P.pos.y = ny;
   if (P.onGround && P.surf && P.surf.bounce) { P.vy = P.surf.bounce; P.onGround = false; P.jumps = 1; candyBoing(P.surf); }
   // 바닥 가장자리 제한
-  for (const s of surfaces) if (s.kind === 'disc' && s.clampR && Math.abs(P.pos.y - s.top) < 1.5) { const dx = P.pos.x - s.c.x, dz = P.pos.z - s.c.z, d = Math.hypot(dx, dz); if (d > s.clampR && d < s.clampR + 6 && !surfaces.some(o => o !== s && o.kind === 'disc' && o.zone && o.zone === s.zone && Math.hypot(P.pos.x - o.c.x, P.pos.z - o.c.z) < o.clampR)) { P.pos.x = s.c.x + dx / d * s.clampR; P.pos.z = s.c.z + dz / d * s.clampR; } }
+  for (const s of surfaces) if ((s.kind === 'disc' || s.kind === 'fn') && s.clampR && Math.abs(P.pos.y - s.top) < 1.5) { const dx = P.pos.x - s.c.x, dz = P.pos.z - s.c.z, d = Math.hypot(dx, dz); if (d > s.clampR && d < s.clampR + 6 && !surfaces.some(o => o !== s && o.kind === 'disc' && o.zone && o.zone === s.zone && Math.hypot(P.pos.x - o.c.x, P.pos.z - o.c.z) < o.clampR)) { P.pos.x = s.c.x + dx / d * s.clampR; P.pos.z = s.c.z + dz / d * s.clampR; } }
   if (PZ.active && P.pos.y < PZ.c.y - 24 && Math.hypot(P.pos.x - PZ.c.x, P.pos.z - PZ.c.z) < 90) { toast('앗, 피자에서 떨어졌어요! 다시 첫 피자로'); P.pos.copy(PZ.start); P.vy = 0; }
   else if (P.pos.y < CANDYP.c.y - 30 && P.pos.distanceTo(CANDYP.c) < 90) { toast('구름 아래로 퐁! 다시 점핑장으로'); SPAWNS.candy(); }
-  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
+  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12) && (spaD(P.pos.x, P.pos.z) > SPA.r + 12 || P.pos.y < SPA.c.y - 12) && (sgD(P.pos.x, P.pos.z) > 40 || P.pos.y < SG.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
   // 점프맵 진행
   if (P.onGround && P.surf && P.surf.kind === 'box') { const idx = P.surf.ref.i + 1; if (idx > P.best) { P.best = idx; if (P.surf.ref.golden) toast(`황금 선물상자 ${idx}/18`); } }
   if (P.onGround && P.surf && P.surf.zone === 'dock' && P.best >= NSTEP - 1 && !P.jumpDone) { P.jumpDone = true; toast('점프맵 완주! 공중 승강장 도착'); starAdd(5, '점프맵 정상 도착'); }
@@ -3467,6 +3484,7 @@ function updatePlayer(dt) {
   else if (P.onGround && Math.abs(P.pos.y - HUB_TOP) < 1 && Math.hypot(P.pos.x - HTREE.x, P.pos.z - HTREE.z) < 7.8) actionKind = heartDraft ? 'heartHang' : 'heart';
   else if (P.onGround && P.surf && P.surf.zone === 'camp' && (actionFire = fireNear()) ) actionKind = 'wood';
   else if (P.onGround && P.surf && P.surf.zone === 'camp') { let best = null, bd = 1.9; CHAIRS.forEach(c => { if (c.npc) return; const d = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z); if (d < bd) { bd = d; best = c; } }); actionChair = best; if (best) actionKind = best.kind; }
+  if (!actionKind) for (const f of ACT_PROBES) { const k = f(); if (k) { actionKind = k; break; } }
   if (!actionKind) snowAction();
   if (portalCooldown <= 0 && P.onGround && P.surf && P.surf.zone === 'hall' && Math.hypot(P.pos.x - CAMP.under.x, P.pos.z - CAMP.under.z) < 2.3) { portalCooldown = 2; sfx('portal'); say('승강장 아래로 내려왔더니 별빛 캠핑장이구나! 모닥불 곁에서 쉬어 가렴.', 4.5); teleport(CAMP.spawn, 0); }
   if (portalCooldown <= 0 && P.onGround && P.surf && P.surf.zone === 'candy' && Math.hypot(P.pos.x - CANDYP.back.x, P.pos.z - CANDYP.back.z) < 1.9) { portalCooldown = 2; sfx('portal'); teleport(new THREE.Vector3(-14, HUB_TOP, 15), Math.PI * 1.2); }
@@ -3474,7 +3492,7 @@ function updatePlayer(dt) {
   if (portalCooldown <= 0 && P.onGround && Math.hypot(P.pos.x - CAMP.portal.x, P.pos.z - CAMP.portal.z) < 1.8 && P.pos.y < 3) { portalCooldown = 2; sfx('portal'); say('별빛 캠핑장으로 내려간다! 모닥불 곁에서 쉬어 가렴.', 4); teleport(CAMP.spawn, 0); }
   if (portalCooldown <= 0 && P.onGround && P.surf && P.surf.zone === 'camp' && Math.hypot(P.pos.x - CAMP.back.x, P.pos.z - CAMP.back.z) < 1.8) { portalCooldown = 2; sfx('portal'); teleport(new THREE.Vector3(12, HUB_TOP, 8), Math.PI * .75); }
   const act = $('#act'); act.hidden = !actionKind || wishOpen; const pre = isTouch ? '' : 'E · ';
-  const ACT_TXT = { board: '산타 썰매 탑승하기', wish: '새해 소원 쓰기', selfie: '선물상자 셀카 찍기', build: '여기에 눈사람 세우기', heart: '하트에 글쓰기', heartHang: '하트를 트리에 매달기', wood: '모닥불에 장작 넣기', sit: '캠핑 의자에 앉기', lie: '누워서 별 보기', smBuild: '여기서 다같이 눈사람 만들기', smDeco: '내 눈사람 다시 꾸미기', smView: '눈사람 구경하기' }; if (actionKind) act.textContent = pre + ACT_TXT[actionKind];
+  const ACT_TXT = { board: '산타 썰매 탑승하기', wish: '새해 소원 쓰기', selfie: '선물상자 셀카 찍기', build: '여기에 눈사람 세우기', heart: '하트에 글쓰기', heartHang: '하트를 트리에 매달기', wood: '모닥불에 장작 넣기', sit: '캠핑 의자에 앉기', lie: '누워서 별 보기', smBuild: '여기서 다같이 눈사람 만들기', smDeco: '내 눈사람 다시 꾸미기', smView: '눈사람 구경하기' }; if (actionKind) act.textContent = pre + (ACT_TXT[actionKind] || ACT_EXTRA[actionKind] || '');
 }
 function updateCamera(dt) {
   if (window.__camO) { camera.position.copy(window.__camO.p); camera.lookAt(window.__camO.t); return; }
@@ -3587,7 +3605,7 @@ function frame(now) {
   camVec.copy(camera.position); snowSystems.forEach(u => u.uCam.value.copy(camVec));
   timeUniforms.forEach(u => u.value = t);
   tickers.forEach(fn => fn(t, dt));
-  updateCharacters(dt, t); eatArm(); updateRoll(dt);
+  updateCharacters(dt, t); eatArm(); spaArm(); updateRoll(dt);
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);
@@ -4893,18 +4911,18 @@ function galPlaqueTex(a) {
 const galFrameM = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: .7, roughness: .3, emissive: 0x6a4208, emissiveIntensity: .55 });
 const galGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { const r = g.createRadialGradient(128, 110, 10, 128, 128, 128); r.addColorStop(0, 'rgba(255,225,160,.55)'); r.addColorStop(1, 'rgba(255,225,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const galLoader = new THREE.TextureLoader();
-function galHang(art, slot) {
-  const g = new THREE.Group(); g.position.copy(slot.p); g.lookAt(slot.p.clone().add(slot.n)); galRoot.add(g);
+function galHang(art, slot, root = galRoot, frameM = galFrameM, glowM = galGlowM) {
+  const g = new THREE.Group(); g.position.copy(slot.p); g.lookAt(slot.p.clone().add(slot.n)); root.add(g);
   const it = { art, pos: slot.p.clone(), n: slot.n.clone(), g }; GALART.push(it);
   const place = (aspect) => {
     const maxW = 4.4, maxH = 3.4; let w = maxW, h = w / aspect; if (h > maxH) { h = maxH; w = h * aspect; }
     g.clear();
-    const fr = .22; [[0, h / 2 + fr / 2, w + fr * 2, fr], [0, -h / 2 - fr / 2, w + fr * 2, fr], [-w / 2 - fr / 2, 0, fr, h], [w / 2 + fr / 2, 0, fr, h]].forEach(([x, y, sx, sy]) => add(g, new THREE.BoxGeometry(sx, sy, .24), galFrameM, x, y, .1));
+    const fr = .22; [[0, h / 2 + fr / 2, w + fr * 2, fr], [0, -h / 2 - fr / 2, w + fr * 2, fr], [-w / 2 - fr / 2, 0, fr, h], [w / 2 + fr / 2, 0, fr, h]].forEach(([x, y, sx, sy]) => add(g, new THREE.BoxGeometry(sx, sy, .24), frameM, x, y, .1));
     it.mesh = add(g, new THREE.PlaneGeometry(w, h), it.mat, 0, 0, .08);
     const pl = add(g, new THREE.PlaneGeometry(2.3, .72), new THREE.MeshBasicMaterial({ map: galPlaqueTex(art), transparent: true, color: 0xb8b8b8, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), 0, -h / 2 - .78, .02); it.plaque = pl;
     // 위에서 비추는 조명 (작은 등 + 빛 원뿔)
-    add(g, new THREE.CylinderGeometry(.12, .2, .35, 10), galFrameM, 0, h / 2 + .75, .45).rotation.x = .7;
-    const halo = add(g, new THREE.PlaneGeometry(w + 2.4, h + 2.6), galGlowM, 0, .35, -.12); halo.renderOrder = -1;
+    add(g, new THREE.CylinderGeometry(.12, .2, .35, 10), frameM, 0, h / 2 + .75, .45).rotation.x = .7;
+    const halo = add(g, new THREE.PlaneGeometry(w + 2.4, h + 2.6), glowM, 0, .35, -.12); halo.renderOrder = -1;
   };
   it.mat = new THREE.MeshBasicMaterial({ color: 0xbdbdbd, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
   place(1);
@@ -4913,13 +4931,16 @@ function galHang(art, slot) {
 }
 async function galLoad() {
   let data = null; try { const r = await fetch('gallery/artworks.json', { cache: 'no-cache' }); if (r.ok) data = await r.json(); } catch (e) { console.warn('작품 목록을 못 불러왔어요', e); }
-  const list = (data && Array.isArray(data.artworks) ? data.artworks : []).filter(a => a && a.image).map((a, i) => ({ id: Number.isFinite(+a.id) ? +a.id : 1000 + i, title: String(a.title || '무제').slice(0, 40), desc: String(a.desc || '').slice(0, 300), image: String(a.image), price: a.price != null ? String(a.price) : '', currency: a.currency ? String(a.currency) : '', artist: String(a.artist || (data && data.artist) || 'hsj') }));
+  const list = (data && Array.isArray(data.artworks) ? data.artworks : []).filter(a => a && a.image).map((a, i) => ({ id: Number.isFinite(+a.id) ? +a.id : 1000 + i, title: String(a.title || '무제').slice(0, 40), desc: String(a.desc || '').slice(0, 300), image: String(a.image), price: a.price != null ? String(a.price) : '', currency: a.currency ? String(a.currency) : '', artist: String(a.artist || (data && data.artist) || 'hsj'), hall: String(a.hall || '') }));
   GALLERY.artist = data && data.artist; GALLERY.artworks = list;
   if (data && data.title && GAL.label) { GAL.label.userData.sub = String(data.title).slice(0, 30); drawLabel(GAL.label); }
   if (list.length > galSlots.length) console.warn(`전시장 액자는 ${galSlots.length}개라 ${list.length - galSlots.length}점은 걸리지 않았어요`);
-  list.slice(0, galSlots.length).forEach((a, i) => { galHang(a, galSlots[i]); if (window.SantaNFT && SantaNFT.register) try { SantaNFT.register({ id: a.id, kind: 'drawing', title: a.title, desc: a.desc, image: a.image, price: a.price }); } catch (e) { console.warn(e); } });
+  list.forEach(a => { if (window.SantaNFT && SantaNFT.register) try { SantaNFT.register({ id: a.id, kind: 'drawing', title: a.title, desc: a.desc, image: a.image, price: a.price }); } catch (e) { console.warn(e); } });
+  // hall 이 '눈꽃'이면 눈꽃전시장에만, '드로잉'이면 드로잉 전시장에만, 비워 두면 두 곳 모두에 걸려요
+  const isSnow = a => /눈꽃|snow/i.test(a.hall), isWood = a => /드로잉|wood|draw/i.test(a.hall);
+  list.filter(a => !isSnow(a)).slice(0, galSlots.length).forEach((a, i) => galHang(a, galSlots[i]));
+  list.filter(a => !isWood(a)).slice(0, sgSlots.length).forEach((a, i) => galHang(a, sgSlots[i], sgRoot, sgFrameM, sgGlowM));
 }
-galLoad();
 SPAWNS.gallery = () => teleport(GAL.spawn, GAL.yaw);
 // 다가가면 "작품 크게 보기" 버튼, 누르면 큰 그림 + 소장하기
 const galBtn = document.createElement('button'); galBtn.id = 'galBtn'; galBtn.className = 'btn primary'; galBtn.hidden = true; document.body.appendChild(galBtn);
@@ -4953,11 +4974,375 @@ addEventListener('keydown', e => { if (!galDlg.hidden && e.code === 'Escape') { 
 tickers.push((t, dt) => {
   const vis = camera.position.distanceTo(GAL.c) < 260; if (galRoot.visible !== vis) galRoot.visible = vis;
   galNear = null;
-  if (vis && P.mode === 'walk' && galD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - GAL.c.y) < 2) { let bd = 6.5; for (const it of GALART) { const dx = P.pos.x - it.pos.x, dz = P.pos.z - it.pos.z, d = Math.hypot(dx, dz), front = dx * it.n.x + dz * it.n.z; if (front > .3 && d < bd) { bd = d; galNear = it; } } }
+  if (P.mode === 'walk' && ((vis && galD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - GAL.c.y) < 2) || (sgD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - SG.c.y) < 2))) { let bd = 6.5; for (const it of GALART) { const dx = P.pos.x - it.pos.x, dz = P.pos.z - it.pos.z, d = Math.hypot(dx, dz), front = dx * it.n.x + dz * it.n.z; if (front > .3 && d < bd) { bd = d; galNear = it; } } }
   const show = !!galNear && galDlg.hidden; if (galBtn.hidden === show) galBtn.hidden = !show;
   if (show) { const s = (isTouch ? '' : 'E · ') + `🖼 「${galNear.art.title}」 크게 보기`; if (galBtn.textContent !== s) galBtn.textContent = s; }
 });
 window.__gal = { GAL, GALART, galOpen, galLoad, galBlocked };
+// =====================================================================
+// ♨️ 눈꽃하트탕 — 대기 라운지에서 내려다보이는 하트 모양 눈 노천탕 (큰·중간·작은 하트 3개)
+//   눈꽃 미로처럼 하얗고 반짝이는 둥근 눈 테두리 + 맑은 하늘빛 물(앉으면 목까지) + 김
+//   나무 하트 알림판 · 나무 모양 사랑 편지 우체통 · 탕에 앉아 기도하기 · BGM 소원 쓰기(bgm4)
+// =====================================================================
+const SPA_TEXT = '하트 모양 눈꽃 온천탕의 따듯한 물에 앉아 있으면 마음이 따듯해져서 사랑이 이루어질거야～스르륵 사랑이 이루어지는 눈꽃하트탕에서 사랑하는 사람에게 편지를 써보렴。 나무 모양의 우체통에 넣어서 보관해 두고 노천탕에서 사랑하는 사람을 생각하며 기도해보렴。';
+const SPA_FWD = new THREE.Vector3(1, 0, 0), SPA_RT = new THREE.Vector3(0, 0, 1);   // 라운지에서 내려다볼 때 '먼 쪽'(+x) · '오른쪽'(+z)
+const spaW = (f, r, y = SPA.c.y) => new THREE.Vector3(SPA.c.x + SPA_FWD.x * f + SPA_RT.x * r, y, SPA.c.z + SPA_FWD.z * f + SPA_RT.z * r);
+const SPA_RIM_H = .55, SPA_RO = 1.3, SPA_RI = 1.1, SPA_FLOOR = -.36, SPA_WATER = .17;   // 앉으면(목 높이 ≈ 바닥+.53) 물이 목까지
+function spaProfile(d) {   // 하트 가장자리에서 떨어진 거리(바깥 +) → 높이
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  if (d >= 0) return SPA_RIM_H * (1 - ss(0, SPA_RO, d));
+  return SPA_RIM_H + (SPA_FLOOR - SPA_RIM_H) * ss(0, SPA_RI, -d);
+}
+// 하트 외곽선 (끝이 둥글게 다듬은), 하트 크기 W(폭, m) · 위(볼록한 쪽)는 SPA_FWD
+function spaHeartOutline(W, n = 128) {
+  let pts = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; const x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); pts.push([x / 32, (y + 2.5) / 32]); }
+  for (let it = 0; it < 6; it++) pts = pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; return [p[0] * .5 + (a[0] + b[0]) * .25, p[1] * .5 + (a[1] + b[1]) * .25]; });
+  pts = pts.map(p => [p[0] * W, p[1] * W]);
+  let area = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  const sg = area > 0 ? 1 : -1, nr = pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; return [sg * ty / l, -sg * tx / l]; });
+  let nn = nr; for (let it = 0; it < 4; it++) nn = nn.map((p, i) => { const a = nn[(i + n - 1) % n], b = nn[(i + 1) % n]; const x = p[0] * 2 + a[0] + b[0], y = p[1] * 2 + a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+  return { pts, nr: nn, n };
+}
+const SPA_POOLS = [
+  { nm: '큰 하트탕', W: 16, f: 3, r: 0 },
+  { nm: '중간 하트탕', W: 11, f: -5, r: -17.5 },
+  { nm: '작은 하트탕', W: 9.5, f: -14, r: 6 },
+];
+SPA_POOLS.forEach(p => { p.o = spaHeartOutline(p.W); p.c = spaW(p.f, p.r); p.rad = p.W * .62 + SPA_RO; });
+// 하트 로컬 좌표(가로 u = 오른쪽, 세로 v = 먼 쪽) ↔ 월드
+const spaLocal = (p, x, z) => { const dx = x - p.c.x, dz = z - p.c.z; return [dx * SPA_RT.x + dz * SPA_RT.z, dx * SPA_FWD.x + dz * SPA_FWD.z]; };
+const spaWorld = (p, u, v, y) => new THREE.Vector3(p.c.x + SPA_RT.x * u + SPA_FWD.x * v, y, p.c.z + SPA_RT.z * u + SPA_FWD.z * v);
+function spaSdf(p, x, z) {   // 하트 가장자리까지 거리 (안쪽이면 −)
+  const [u, v] = spaLocal(p, x, z), P2 = p.o.pts, n = p.o.n; let md = 1e9, inside = false;
+  for (let i = 0, j = n - 1; i < n; j = i++) { const a = P2[j], b = P2[i];
+    if ((b[1] > v) !== (a[1] > v) && u < (a[0] - b[0]) * (v - b[1]) / (a[1] - b[1]) + b[0]) inside = !inside;
+    const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((u - a[0]) * ex + (v - a[1]) * ey) / (ex * ex + ey * ey))); const d = Math.hypot(u - a[0] - ex * t, v - a[1] - ey * t); if (d < md) md = d; }
+  return inside ? -md : md;
+}
+function spaPoolAt(x, z) { for (const p of SPA_POOLS) { if (Math.hypot(x - p.c.x, z - p.c.z) > p.rad) continue; const d = spaSdf(p, x, z); if (d < SPA_RO) return { p, d }; } return null; }
+const spaRoot = new THREE.Group(); scene.add(spaRoot);
+const SPA_SURF = { kind: 'fn', c: new THREE.Vector3(SPA.c.x, 0, SPA.c.z), top: SPA.c.y, clampR: SPA.r - 1.5, zone: 'spa',
+  at: (x, z) => { if (spaD(x, z) > SPA.r) return null; const q = spaPoolAt(x, z); return SPA.c.y + (q ? spaProfile(q.d) : 0); } };
+surfaces.push(SPA_SURF);
+const spaWaterMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uGlow: { value: 0 } },
+  vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+  fragmentShader: `uniform float uT; uniform float uGlow; varying vec3 vW;
+    void main(){ vec3 V = normalize(cameraPosition - vW);
+      float r1 = sin(vW.x*1.7 + uT*1.3) * sin(vW.z*1.9 - uT*1.1), r2 = sin((vW.x+vW.z)*3.1 - uT*2.0)*.5;
+      vec3 N = normalize(vec3((r1+r2)*.08, 1.0, (r1-r2)*.08));
+      float fr = pow(1.0 - max(0.0, dot(N, V)), 3.0);
+      float caus = pow(abs(sin(vW.x*2.3 + r1*2.0 + uT*.7) * sin(vW.z*2.1 - r2*2.0 - uT*.6)), 6.0);
+      float spark = pow(max(0.0, sin(vW.x*5.0 + uT*1.6) * sin(vW.z*4.3 - uT*1.3)), 90.0);
+      vec3 shallow = vec3(.26, .78, .88), deep = vec3(.05, .44, .62);
+      vec3 col = mix(shallow, deep, .45 + .35*fr) + caus*vec3(.16,.24,.26) + spark*.5 + uGlow*vec3(.55,.18,.32);
+      gl_FragColor = vec4(col * (1.0 - fr*.35), .42 + fr*.22); }` });
+const spaFloorMat = new THREE.MeshStandardMaterial({ color: 0x9fdcea, roughness: .35, emissive: 0x3f8fae, emissiveIntensity: .3 });
+function spaFan(p, d, y, mat) {   // 하트 모양 판 (가장자리에서 d만큼 떨어진 선)
+  const n = p.o.n, pos = [p.c.x, y, p.c.z], idx = [];
+  for (let i = 0; i < n; i++) { const [u, v] = p.o.pts[i], [nu, nv] = p.o.nr[i]; const w = spaWorld(p, u + nu * d, v + nv * d, y); pos.push(w.x, w.y, w.z); }
+  for (let i = 0; i < n; i++) idx.push(0, 1 + (i + 1) % n, 1 + i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); if (g.attributes.normal.getY(0) < 0) { g.setIndex(idx.map((v, k) => k % 3 === 1 ? idx[k + 1] : k % 3 === 2 ? idx[k - 1] : v)); g.computeVertexNormals(); }
+  spaRoot.add(m); return m;
+}
+const spaSteam = [];
+{
+  const C = SPA.c, cy = C.y, snowM = fluffSnowMat();
+  // 눈 마당 (하트 구멍 뚫린 둥근 바닥)
+  const sh = new THREE.Shape(); sh.absarc(0, 0, SPA.r, 0, Math.PI * 2, false);
+  SPA_POOLS.forEach(p => { const hole = new THREE.Path(); for (let i = 0; i < p.o.n; i++) { const [u, v] = p.o.pts[i], [nu, nv] = p.o.nr[i]; const w = spaWorld(p, u + nu * SPA_RO * .55, v + nv * SPA_RO * .55, 0); i ? hole.lineTo(w.x - C.x, -(w.z - C.z)) : hole.moveTo(w.x - C.x, -(w.z - C.z)); } hole.closePath(); sh.holes.push(hole); });
+  const yard = add(spaRoot, new THREE.ShapeGeometry(sh, 48), new THREE.MeshStandardMaterial({ color: 0xe2e9f4, roughness: .95, emissive: 0x7088b0, emissiveIntensity: .22 }), C.x, cy + .01, C.z); yard.rotation.x = -Math.PI / 2;
+  // 마당 둘레: 둥근 눈 둔덕 + 반짝이
+  const mound = pillowGeo(1, 1, 1, .9, .7, 2.1, 20, 12); const spk = [], spa = [];
+  for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; if (Math.cos(a) < -.86 && Math.abs(Math.sin(a)) < .5) continue;   // 라운지 쪽(서쪽)은 입구로 비워 둬요
+    const s = R(1.6, 2.6), m = add(spaRoot, mound, snowM, C.x + Math.cos(a) * (SPA.r + .6), cy + s * .3, C.z + Math.sin(a) * (SPA.r + .6), s * 1.6, s, s * 1.3); m.rotation.y = -a; }
+  // 하트탕 3개
+  SPA_POOLS.forEach((p, pi) => {
+    const n = p.o.n, D = []; for (let j = 0; j <= 16; j++) { const t = j / 16; D.push(SPA_RO - t * (SPA_RO + SPA_RI + .25)); }
+    const pos = [], idx = [], m = D.length;
+    for (let i = 0; i < n; i++) { const [u, v] = p.o.pts[i], [nu, nv] = p.o.nr[i]; for (let j = 0; j < m; j++) { const w = spaWorld(p, u + nu * D[j], v + nv * D[j], cy + spaProfile(D[j])); pos.push(w.x, w.y, w.z); } }
+    for (let i = 0; i < n; i++) { const i2 = (i + 1) % n; for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = i2 * m + j, c = i2 * m + j + 1, d = i * m + j + 1; idx.push(a, b, d, b, c, d); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    { const nrm = g.attributes.normal; let up = 0; for (let k = 0; k < nrm.count; k += 7) up += nrm.getY(k); if (up < 0) { const ix = g.index.array; for (let k = 0; k < ix.length; k += 3) { const t = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = t; } g.computeVertexNormals(); } }
+    const uv = new Float32Array(pos.length / 3 * 2); for (let k = 0; k < pos.length / 3; k++) { uv[k * 2] = pos[k * 3] * .35; uv[k * 2 + 1] = pos[k * 3 + 2] * .35; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    { const col = new Float32Array(pos.length); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const d = D[j], k = (i * m + j) * 3; const c = d >= 0 ? [1 - .1 * Math.min(1, d / SPA_RO), 1 - .07 * Math.min(1, d / SPA_RO), 1] : [1 - .3 * Math.min(1, -d / SPA_RI), 1 - .1 * Math.min(1, -d / SPA_RI), 1]; col[k] = c[0]; col[k + 1] = c[1]; col[k + 2] = c[2]; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+    const rim = new THREE.Mesh(g, SPA.rimM || (SPA.rimM = Object.assign(snowM.clone(), { vertexColors: true }))); spaRoot.add(rim);
+    for (let k = 1; k <= 2; k++) { const s2 = new THREE.Mesh(g, mzShellMat(k, 2)); s2.renderOrder = 1; spaRoot.add(s2); }
+    spaFan(p, -SPA_RI - .2, cy + SPA_FLOOR + .005, spaFloorMat);
+    let dW = 0; for (let d = 0; d > -SPA_RI; d -= .01) if (spaProfile(d) <= SPA_WATER) { dW = d; break; }
+    p.water = spaFan(p, dW + .12, cy + SPA_WATER, spaWaterMat); p.water.renderOrder = 2;
+    p.waterY = cy + SPA_WATER; p.floorY = cy + SPA_FLOOR;
+    // 테두리 위 반짝이
+    for (let k = 0; k < p.W * 9; k++) { const i = Math.floor(Math.random() * n), d = R(-.35, .75), [u, v] = p.o.pts[i], [nu, nv] = p.o.nr[i]; const w = spaWorld(p, u + nu * d, v + nv * d, cy + spaProfile(d) + .04); spk.push(w.x, w.y, w.z); spa.push(Math.random()); }
+    // 김 (모락모락)
+    for (let k = 0; k < Math.round(p.W * 1.3); k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })); spaRoot.add(sp); spaSteam.push({ sp, p, t: Math.random() * 4, u: 0, v: 0 }); }
+    // 눈꽃 결정 장식 (테두리에 꽂힌 큰 눈꽃)
+    [.12, .38, .62, .88].forEach((tt, q) => { if ((q + pi) % 2) return; const i = Math.floor(tt * n), [u, v] = p.o.pts[i], [nu, nv] = p.o.nr[i]; const w = spaWorld(p, u + nu * .2, v + nv * .2, cy + SPA_RIM_H + .7); const fl = add(spaRoot, new THREE.PlaneGeometry(1.5, 1.5), mzFlakeMat, w.x, w.y, w.z); fl.userData.spin = R(.3, .7); spaSteam.flakes = (spaSteam.flakes || []).concat(fl); });
+    // 하트 둘레 작은 불빛
+    const lp = []; for (let i = 0; i < n; i += 3) { const [u, v] = p.o.pts[i], [nu, nv] = p.o.nr[i]; lp.push(spaWorld(p, u + nu * .15, v + nv * .15, cy + SPA_RIM_H + .1)); }
+    spaRoot.add(lightPoints(lp, [2.4, 1.2, 1.5], .55));
+  });
+  const spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.Float32BufferAttribute(spk, 3)); spG.setAttribute('aP', new THREE.Float32BufferAttribute(spa, 1));
+  const spP = new THREE.Points(spG, mzSparkMat); spP.frustumCulled = false; spaRoot.add(spP);
+  // 나무 하트 알림판
+  const sp0 = spaW(12, 14), board = new THREE.Group(); board.position.copy(sp0); board.lookAt(spaW(-16, 0, sp0.y)); spaRoot.add(board); SPA.sign = sp0;
+  const woodM = new THREE.MeshStandardMaterial({ color: 0x8a4320, roughness: .78, emissive: 0x2a0d04, emissiveIntensity: .35 });
+  add(board, new THREE.CylinderGeometry(.28, .36, 3.2, 12), woodM, 0, 1.6, -.15);
+  const hs = new THREE.Shape(), hw = 4.6; { const o = spaHeartOutline(1, 96); o.pts.forEach(([x, y], i) => i ? hs.lineTo(x * hw, y * hw) : hs.moveTo(x * hw, y * hw)); }
+  const ex = add(board, new THREE.ExtrudeGeometry(hs, { depth: .28, bevelEnabled: true, bevelThickness: .14, bevelSize: .16, bevelSegments: 4, curveSegments: 24 }), woodM, 0, 4.85, -.2);
+  const fg = new THREE.ShapeGeometry(hs, 24), bb = new THREE.Box3().setFromBufferAttribute(fg.attributes.position);
+  { const pa = fg.attributes.position, uva = fg.attributes.uv; for (let k = 0; k < pa.count; k++) uva.setXY(k, (pa.getX(k) - bb.min.x) / (bb.max.x - bb.min.x), (pa.getY(k) - bb.min.y) / (bb.max.y - bb.min.y)); }
+  const signTex = canvasTex(1024, 1024 * (bb.max.y - bb.min.y) / (bb.max.x - bb.min.x), g => spaDrawSign(g, hs, bb));
+  const face = add(board, fg, new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false, color: 0xd8d8d8 }), 0, 4.85, .3); face.scale.setScalar(.93); face.position.y += (bb.min.y + bb.max.y) * .035;
+  board.add(lightPoints(spaHeartOutline(1, 60).pts.map(([x, y]) => new THREE.Vector3(x * hw * 1.04, 4.85 + y * hw * 1.04, .35)), 'warmPink', .5));
+  add(board, pillowGeo(2.2, .9, 1.6, .9, .7, 3), snowM, 0, .2, -.1);
+  // 나무 모양 사랑 편지 우체통
+  const mp = spaW(4, 19.5); SPA.mail = mp; const mb = new THREE.Group(); mb.position.copy(mp); mb.lookAt(spaW(-10, 4, mp.y)); spaRoot.add(mb);
+  const barkM = new THREE.MeshStandardMaterial({ color: 0x6e3a1c, roughness: .85, emissive: 0x1a0904, emissiveIntensity: .3 }), leafM = new THREE.MeshStandardMaterial({ color: 0x9a5a2c, roughness: .7, emissive: 0x2a1206, emissiveIntensity: .35, flatShading: true });
+  add(mb, new THREE.CylinderGeometry(.42, .55, 1.7, 14), barkM, 0, .85, 0);
+  add(mb, new THREE.BoxGeometry(.62, .12, .1), new THREE.MeshBasicMaterial({ color: 0x1a0a04 }), 0, 1.25, .44);
+  add(mb, new THREE.BoxGeometry(.74, .05, .05), M.gold, 0, 1.33, .47);
+  [[1.55, 1.0, 1.9], [2.35, .78, 1.6], [3.0, .55, 1.3]].forEach(([y, r, hh]) => { add(mb, new THREE.ConeGeometry(r * 1.9, hh, 9), leafM, 0, y + hh * .2, 0); add(mb, new THREE.ConeGeometry(r * 1.55, hh * .45, 9), snowM, 0, y + hh * .5, 0); });
+  { const s = new THREE.Shape(); spaHeartOutline(1, 48).pts.forEach(([x, y], i) => i ? s.lineTo(x * .9, y * .9) : s.moveTo(x * .9, y * .9)); add(mb, new THREE.ExtrudeGeometry(s, { depth: .12, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0xe0405a, emissive: 0xb01a3a, emissiveIntensity: .8, roughness: .4 }), 0, 4.05, -.06); }
+  mb.add(lightPoints([[0, 1.9, 1.7], [-1.2, 2.0, 1.05], [1.2, 2.0, 1.05], [0, 2.75, 1.35], [-.9, 2.7, .85], [.9, 2.7, .85], [0, 3.4, 1]].map(a => new THREE.Vector3(...a)), 'mixed', .7));
+  SPA.mailLb = makeLabel('💌 사랑 편지 우체통', '나무 우체통에 편지 보관하기', 6.5); SPA.mailLb.position.copy(mp).add(new THREE.Vector3(0, 5.3, 0)); spaRoot.add(SPA.mailLb);
+  const lb = makeLabel('♨ 눈꽃하트탕', '따듯한 물에 앉아 기도해 보렴', 11); lb.position.copy(sp0).add(new THREE.Vector3(0, 9.3, 0)); spaRoot.add(lb);
+  // 라운지로 돌아가는 하트 포털 + 도착 자리
+  SPA.back = spaW(-25, -12); const bp = makeWreath(2.8, .5, [0xff8ab4, 0xb02a5a, 0xffe0ee], { density: .7 }); bp.position.copy(SPA.back).add(new THREE.Vector3(0, 3.3, 0)); bp.lookAt(spaW(0, -12, bp.position.y)); spaRoot.add(bp);
+  const bl = makeLabel('대기 라운지 ↑', '다시 라운지로 올라가기', 6.5); bl.position.copy(SPA.back).add(new THREE.Vector3(0, 7.4, 0)); spaRoot.add(bl);
+  SPA.spawn = spaW(-24, -4); SPA.yaw = Math.atan2(-SPA_FWD.x, -SPA_FWD.z);
+}
+function spaDrawSign(g, hs, bb) {
+  const W = g.canvas.width, Hh = g.canvas.height, sx = W / (bb.max.x - bb.min.x), sy = Hh / (bb.max.y - bb.min.y);
+  const tx = x => (x - bb.min.x) * sx, ty = y => (bb.max.y - y) * sy;
+  g.save(); g.beginPath(); hs.getPoints(64).forEach((p, i) => i ? g.lineTo(tx(p.x), ty(p.y)) : g.moveTo(tx(p.x), ty(p.y))); g.closePath(); g.clip();
+  const gr = g.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#e2a877'); gr.addColorStop(1, '#b7703f'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+  g.globalAlpha = .18; g.strokeStyle = '#6a3412'; for (let i = 0; i < 46; i++) { g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * Hh; g.moveTo(0, y); g.bezierCurveTo(W * .3, y + R(-20, 20), W * .7, y + R(-20, 20), W, y + R(-10, 10)); g.stroke(); } g.globalAlpha = 1;
+  g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 118px Jua, "Gowun Dodum", sans-serif'; g.fillStyle = '#fff6ea'; g.strokeStyle = '#5a2208'; g.lineWidth = 12; g.lineJoin = 'round';
+  const tyT = Hh * .2; g.strokeText('눈꽃하트탕', W / 2, tyT); g.fillText('눈꽃하트탕', W / 2, tyT);
+  g.font = '52px sans-serif'; g.fillText('❄ ♨ ❤', W / 2, tyT + 96);
+  // 하트 폭에 맞춰 줄 바꿈
+  const widthAt = py => { const y = bb.max.y - py / sy; const pts = hs.getPoints(96); const xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a.y > y) !== (b.y > y)) xs.push(a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)); } if (xs.length < 2) return 0; return (Math.max(...xs) - Math.min(...xs)) * sx; };
+  const fs = 40; g.font = `${fs}px "Gowun Dodum", Jua, sans-serif`; g.fillStyle = '#3a1606';
+  const words = SPA_TEXT.split(' '); let y = tyT + 175, line = '';
+  const flush = () => { g.fillText(line, W / 2, y); y += fs * 1.38; line = ''; };
+  for (const w of words) { const test = line ? line + ' ' + w : w; const avail = Math.min(widthAt(y - fs * .5), widthAt(y + fs * .5)) - 70; if (g.measureText(test).width > avail && line) { flush(); line = w; } else line = test; }
+  if (line) flush();
+}
+// ---------- 사랑 편지 (내 기기에만 보관, 다른 사람에게 안 보여요) ----------
+const LOVE_KEY = 'santaworld.loveLetters.v1';
+let loveLetters = []; try { loveLetters = JSON.parse(localStorage.getItem(LOVE_KEY) || '[]'); if (!Array.isArray(loveLetters)) loveLetters = []; } catch (e) {}
+const loveSave = () => { try { localStorage.setItem(LOVE_KEY, JSON.stringify(loveLetters)); } catch (e) { toast('편지를 저장하지 못했어요 (저장 공간 확인)'); } spaMailLabel(); };
+function spaMailLabel() { if (!SPA.mailLb) return; SPA.mailLb.userData.sub = loveLetters.length ? `내 편지 ${loveLetters.length}통 보관 중` : '나무 우체통에 편지 보관하기'; drawLabel(SPA.mailLb); }
+spaMailLabel();
+const loveDlg = document.createElement('div'); loveDlg.id = 'loveDlg'; loveDlg.hidden = true;
+loveDlg.innerHTML = `<div class="ld"><button class="gx" id="loveX" aria-label="닫기">✕</button>
+  <div class="tabs"><button class="on" data-t="write">💌 편지 쓰기</button><button data-t="box">📮 내 편지함 <span id="loveN"></span></button></div>
+  <div id="loveWrite"><p class="hint">사랑하는 사람에게 마음을 전해 보렴. 편지는 이 기기에만 보관되고 다른 사람에게는 보이지 않아요.</p>
+    <label>받는 사람<input id="loveTo" maxlength="20" placeholder="예) 사랑하는 우리 엄마"></label>
+    <label>편지<textarea id="loveBody" maxlength="500" rows="7" placeholder="하고 싶은 말을 적어 보렴…"></textarea></label>
+    <div class="cnt"><span id="loveCnt">0</span>/500</div>
+    <div class="row"><button class="btn primary" id="loveSend">🌳 나무 우체통에 넣기</button></div></div>
+  <div id="loveBox" hidden><div id="loveList"></div></div></div>`;
+document.body.appendChild(loveDlg);
+const signDlg = document.createElement('div'); signDlg.id = 'signDlg'; signDlg.hidden = true;
+signDlg.innerHTML = `<div class="sd"><button class="gx" id="signX" aria-label="닫기">✕</button><h2>❄ 눈꽃하트탕 ❤</h2><p></p><button class="btn primary" id="signOk">알겠어요</button></div>`;
+signDlg.querySelector('p').textContent = SPA_TEXT; document.body.appendChild(signDlg);
+const prayBtn = document.createElement('button'); prayBtn.id = 'prayBtn'; prayBtn.className = 'btn primary'; prayBtn.hidden = true; prayBtn.textContent = '🙏 사랑하는 사람 생각하며 기도하기'; document.body.appendChild(prayBtn);
+{ const st = document.createElement('style'); st.textContent = `
+#loveDlg,#signDlg{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(30,10,24,.62);padding:14px;box-sizing:border-box}
+#loveDlg[hidden],#signDlg[hidden]{display:none}
+#loveDlg .ld,#signDlg .sd{position:relative;width:min(520px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:16px 18px;border-radius:24px;background:linear-gradient(180deg,#fff6f8,#fde3ea);border:3px solid #e88aa6;box-shadow:0 0 40px rgba(255,150,190,.5);color:#5a1a30;font-family:var(--display)}
+#loveDlg .gx,#signDlg .gx{position:absolute;right:10px;top:8px;border:0;background:none;font-size:22px;color:#a04a68;cursor:pointer}
+#loveDlg .tabs{display:flex;gap:8px;margin:0 30px 10px 0}#loveDlg .tabs button{flex:1;border:2px solid #e88aa6;background:#fff;color:#a03a5a;border-radius:14px;padding:8px;font:inherit;font-size:16px;cursor:pointer}
+#loveDlg .tabs button.on{background:#e8507a;color:#fff}
+#loveDlg .hint{font-size:14px;line-height:1.5;margin:2px 0 8px;color:#8a4a60}
+#loveDlg label{display:block;font-size:15px;margin:8px 0 2px}#loveDlg input,#loveDlg textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:2px solid #f0b0c4;border-radius:12px;padding:9px 11px;font:16px/1.55 "Gowun Dodum",sans-serif;background:#fffdfd;color:#3a1020;resize:vertical}
+#loveDlg .cnt{text-align:right;font-size:13px;color:#a06a80}#loveDlg .row{display:flex;justify-content:center;margin-top:8px}#loveDlg .row .btn{font-size:17px;padding:11px 20px}
+#loveList .lt{background:#fff;border:2px dashed #f0a0b8;border-radius:14px;padding:10px 12px;margin:8px 0}#loveList .lt h3{margin:0 0 4px;font-size:16px;color:#b02a5a}#loveList .lt p{margin:0;white-space:pre-wrap;font:15px/1.55 "Gowun Dodum",sans-serif}
+#loveList .lt .meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#a07080}#loveList .lt .meta button{border:0;background:#fde3ea;border-radius:10px;padding:4px 10px;color:#a03a5a;cursor:pointer;font:inherit}
+#loveList .empty{text-align:center;color:#a06a80;padding:20px 0}
+#signDlg .sd{text-align:center;background:linear-gradient(180deg,#f3d2b0,#dba272);border-color:#8a4320;color:#3a1606}#signDlg h2{margin:4px 0 8px;font-size:26px;color:#7a2a10}#signDlg p{font:17px/1.75 "Gowun Dodum",sans-serif;margin:0 0 12px;word-break:keep-all}
+#prayBtn{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);font-size:17px;padding:11px 20px;background:linear-gradient(180deg,#ff8ab4,#d43a6e)!important;border-color:#ffe0ee!important;max-width:calc(100vw - 30px);white-space:nowrap}
+body.touch #prayBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 200px);font-size:15px;padding:9px 16px}
+.selfieOn #prayBtn{display:none!important}`; document.head.appendChild(st); }
+let loveOpen = false;
+function loveTab(t) { loveDlg.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#loveWrite').hidden = t !== 'write'; $('#loveBox').hidden = t !== 'box'; if (t === 'box') loveRender(); }
+function loveRender() {
+  const L = $('#loveList'); L.innerHTML = ''; $('#loveN').textContent = loveLetters.length ? `(${loveLetters.length})` : '';
+  if (!loveLetters.length) { L.innerHTML = '<p class="empty">아직 보관한 편지가 없어요.<br>사랑하는 사람에게 첫 편지를 써 보렴 💌</p>'; return; }
+  loveLetters.slice().reverse().forEach(l => { const d = document.createElement('div'); d.className = 'lt'; const h = document.createElement('h3'); h.textContent = '💌 ' + (l.to || '사랑하는 사람') + '에게'; const p = document.createElement('p'); p.textContent = l.body;
+    const m = document.createElement('div'); m.className = 'meta'; const s = document.createElement('span'); s.textContent = new Date(l.t).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }); const del = document.createElement('button'); del.textContent = '꺼내서 버리기';
+    del.addEventListener('click', () => { if (del.dataset.ok) { loveLetters = loveLetters.filter(x => x !== l); loveSave(); loveRender(); } else { del.dataset.ok = 1; del.textContent = '정말 버릴까요? 한 번 더 누르기'; } });
+    m.append(s, del); d.append(h, p, m); L.appendChild(d); });
+}
+function loveOpenDlg(tab = 'write') { loveOpen = true; loveDlg.hidden = false; $('#act').hidden = true; loveTab(tab); $('#loveN').textContent = loveLetters.length ? `(${loveLetters.length})` : ''; if (tab === 'write' && !isTouch) setTimeout(() => $('#loveTo').focus(), 60); }
+function loveClose() { loveOpen = false; loveDlg.hidden = true; canvas.focus(); }
+$('#loveX').addEventListener('click', loveClose); loveDlg.addEventListener('click', e => { if (e.target === loveDlg) loveClose(); });
+loveDlg.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => loveTab(b.dataset.t)));
+$('#loveBody').addEventListener('input', e => { $('#loveCnt').textContent = e.target.value.length; });
+loveDlg.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Escape') loveClose(); });
+$('#loveSend').addEventListener('click', () => {
+  const to = $('#loveTo').value.trim().slice(0, 20), body = $('#loveBody').value.trim().slice(0, 500);
+  if (!body) { toast('편지 내용을 적어 주세요 💌'); $('#loveBody').focus(); return; }
+  loveLetters.push({ to, body, t: Date.now() }); if (loveLetters.length > 100) loveLetters.shift(); loveSave();
+  $('#loveTo').value = ''; $('#loveBody').value = ''; $('#loveCnt').textContent = '0'; loveClose(); spaPost(to);
+});
+function spaPost(to) {   // 편지 봉투가 나무 우체통 속으로 쏙
+  const env = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => { g.font = '100px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💌', 64, 70); }), transparent: true, depthWrite: false, fog: false }));
+  env.scale.setScalar(1.1); const a = P.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), b = SPA.mail.clone().add(new THREE.Vector3(0, 1.3, 0)); env.position.copy(a); scene.add(env);
+  SPA.fly = { env, a, b, t: 0 }; sfx('gift');
+  say(`${to ? to + '에게 쓴 ' : ''}편지를 나무 우체통에 소중히 보관했단다. 이제 따듯한 하트탕에 앉아 사랑하는 사람을 생각하며 기도해 보렴.`, 6);
+}
+$('#signX').addEventListener('click', () => { signDlg.hidden = true; canvas.focus(); }); $('#signOk').addEventListener('click', () => { signDlg.hidden = true; canvas.focus(); });
+signDlg.addEventListener('click', e => { if (e.target === signDlg) { signDlg.hidden = true; canvas.focus(); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !signDlg.hidden) { signDlg.hidden = true; e.stopImmediatePropagation(); } }, true);
+// ---------- 하트탕에 앉기 · 기도하기 ----------
+const PRAY = { t: 0, k: 0 };
+function josa(w, a, b) { const c = w.charCodeAt(w.length - 1); const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 > 0 : false; return w + (has ? a : b); }
+function spaSit() {
+  const q = spaPoolAt(P.pos.x, P.pos.z); if (!q || q.d > -.4) return;
+  seatOn = { kind: 'spaSit', spa: true, pool: q.p, pos: new THREE.Vector3(P.pos.x, q.p.floorY, P.pos.z), ry: P.facing };
+  P.mode = 'sit'; P.vy = 0; P.pos.copy(seatOn.pos); player.userData.seatedPose = true; elfSeat(player, true); avPlay(player, 'Sit', .25);
+  $('#restBtn').hidden = false; $('#act').hidden = true; prayBtn.hidden = false; camPitch = .38; camDist = 7.5; sfx('jump');
+  spaSplash(q.p, P.pos); say('아~ 따끈따끈하구나. 마음까지 따듯해지지? 사랑하는 사람을 떠올리며 🙏 기도해 보렴.', 5);
+}
+function spaPray() {
+  if (!seatOn || !seatOn.spa || PRAY.t > 0) return; PRAY.t = 4.2; prayBtn.disabled = true;
+  const last = loveLetters[loveLetters.length - 1], who = last && last.to ? last.to : '사랑하는 사람', obj = josa(who, '을', '를');
+  sfx('portal'); heartBurst(P.pos.clone().add(new THREE.Vector3(0, .4, 0))); spaWaterMat.uniforms.uGlow.value = 1;
+  say(`${obj} 생각하며 기도하는 중… 스르륵~ 사랑이 이루어질 거란다.`, 4.5);
+  setTimeout(() => { prayBtn.disabled = false; toast(`💗 ${obj} 생각하며 기도했어요`); }, 4200);
+}
+prayBtn.addEventListener('click', e => { e.stopPropagation(); spaPray(); canvas.focus(); });
+addEventListener('keydown', e => { if (e.code === 'KeyE' && seatOn && seatOn.spa && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.stopImmediatePropagation(); e.preventDefault(); spaPray(); } }, true);
+function spaSplash(p, at) { for (let k = 0; k < 10; k++) { const s = spaSteam[Math.floor(Math.random() * spaSteam.length)]; if (s) s.t = 0; } emitDust && emitDust(new THREE.Vector3(at.x, p.waterY + .05, at.z), new THREE.Vector3(0, 1.8, 0), 10, 1.6); }
+// 기도 자세: 두 손을 가슴 앞에 모으고 고개를 살짝 숙여요
+function spaArm() {
+  const k = PRAY.k; if (k <= .001 || P.mode !== 'sit') return; player.updateMatrixWorld(true);
+  [['upperArm.L', 'hand.L', .035], ['upperArm.R', 'hand.R', -.035]].forEach(([an, hn, x]) => {
+    const ua = plBone(an), hd = plBone(hn); if (!ua || !hd || !ua.parent) return;
+    const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(_a3.set(x, .72, .44)).sub(s).normalize();
+    _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, k);
+    ua.parent.getWorldQuaternion(_qb).invert(); ua.quaternion.premultiply(ua.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qc).premultiply(_qb); ua.updateMatrixWorld(true); });
+  const hb = plBone('head'); if (hb) { hb.parent.getWorldQuaternion(_qb).invert(); _qa.setFromAxisAngle(_a1.set(1, 0, 0).applyQuaternion(player.quaternion), .3 * k); hb.quaternion.premultiply(hb.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qa).premultiply(_qb); hb.updateMatrixWorld(true); }
+}
+// 상호작용 안내 (E · 버튼)
+ACT_EXTRA.loveMail = '💌 사랑 편지 쓰기'; ACT_EXTRA.spaSign = '❤ 눈꽃하트탕 알림판 읽기'; ACT_EXTRA.spaSit = '♨ 하트탕에 앉기';
+ACT_FN.loveMail = () => loveOpenDlg(); ACT_FN.spaSign = () => { signDlg.hidden = false; $('#act').hidden = true; }; ACT_FN.spaSit = spaSit;
+ACT_PROBES.push(() => {
+  if (!P.surf || P.surf.zone !== 'spa' || loveOpen || !signDlg.hidden) return null;
+  if (Math.hypot(P.pos.x - SPA.mail.x, P.pos.z - SPA.mail.z) < 2.8) return 'loveMail';
+  if (Math.hypot(P.pos.x - SPA.sign.x, P.pos.z - SPA.sign.z) < 3.4) return 'spaSign';
+  const q = spaPoolAt(P.pos.x, P.pos.z); if (q && q.d < -.4) return 'spaSit';
+  return null;
+});
+function spaWish() { if (loveOpen) return true; const cp = camera.position; return P.mode !== 'ride' && cp.y < -30 && (spaD(cp.x, cp.z) < SPA.r + 16 || sgD(cp.x, cp.z) < 12); }
+SPAWNS.spa = () => teleport(SPA.spawn, SPA.yaw, () => { if (!spaRoot.userData.hi) { spaRoot.userData.hi = 1; setTimeout(() => say('여기는 눈꽃하트탕이란다. 따듯한 하트탕에 앉아 사랑하는 사람을 생각해 보렴. 나무 우체통에 편지도 넣을 수 있지!', 6), 600); } });
+// 대기 라운지 동쪽 끝: 유리 돔 밖으로 나가는 나무 길 + 하트 전망대 → 아래로 눈꽃하트탕이 내려다보여요
+{ const dir = new THREE.Vector3(SPA.c.x - H.x, 0, SPA.c.z - H.z).normalize(), ang = Math.atan2(dir.z, dir.x), y0 = H.y + HUB_TOP;
+  const at = (r, s = 0) => new THREE.Vector3(H.x + dir.x * r - dir.z * s, y0, H.z + dir.z * r + dir.x * s);
+  const g = new THREE.Group(); g.position.copy(at(0)); g.rotation.y = -ang; scene.add(g);   // g 안에서는 +x 가 하트탕 쪽
+  const deckM = new THREE.MeshStandardMaterial({ color: 0xd2a77c, roughness: .8, emissive: 0x3a2010, emissiveIntensity: .3 });
+  add(g, new THREE.BoxGeometry(30, .3, 3.6), deckM, 64, -.15, 0);
+  for (let x = 50; x <= 78; x += 2) add(g, new THREE.BoxGeometry(.12, .02, 3.5), M.woodDark, x, .01, 0);
+  const W = 12, o = spaHeartOutline(1, 96), hs = new THREE.Shape(); o.pts.forEach(([x, y], i) => i ? hs.lineTo(y * W, -x * W) : hs.moveTo(y * W, -x * W));
+  const cx = 84; const plat = add(g, new THREE.ExtrudeGeometry(hs, { depth: .3, bevelEnabled: true, bevelSize: .2, bevelThickness: .08, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0xcdeeff, transparent: true, opacity: .2, depthWrite: false, roughness: .1, metalness: .2, emissive: 0x6fb6ff, emissiveIntensity: .25 }), cx, -.4, 0); plat.rotation.x = -Math.PI / 2; plat.renderOrder = 3;   // 투명한 얼음 바닥: 발 아래로 하트탕이 보여요
+  const snowM = fluffSnowMat(), post = pillowGeo(.7, 1.1, .7, .7, .6, 4), rail = [];
+  o.pts.forEach(([x, y], i) => { const px = cx + y * W * .96, pz = x * W * .96; if (px < cx - W * .42 && Math.abs(pz) < 2.2) return; if (i % 6 === 0) add(g, post, snowM, px, .55, pz); rail.push(new THREE.Vector3(px, 1.15, pz)); });
+  [-1, 1].forEach(s => { for (let x = 50.5; x < cx - W * .44; x += 3) { add(g, post, snowM, x, .55, s * 1.75); rail.push(new THREE.Vector3(x, 1.15, s * 1.75)); } });
+  g.add(lightPoints(rail, 'pink', .6));
+  // 가운데 하트 구멍: 밟으면 아래 하트탕으로 슝
+  const hh = new THREE.Shape(); o.pts.forEach(([x, y], i) => i ? hh.lineTo(y * 2.4, -x * 2.4) : hh.moveTo(y * 2.4, -x * 2.4));
+  const hole = add(g, new THREE.ShapeGeometry(hh), new THREE.MeshBasicMaterial({ color: 0x9fe4ff, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }), cx + .6, .06, 0); hole.rotation.x = -Math.PI / 2;
+  SPA.view = at(cx + .6);
+  { const fr = []; o.pts.forEach(([x, y]) => fr.push(new THREE.Vector3(cx + y * W * .99, .02, x * W * .99))); const fg = new THREE.BufferGeometry().setFromPoints(fr.concat([fr[0]])); g.add(new THREE.Line(fg, new THREE.LineBasicMaterial({ color: 0xe8f6ff }))); }
+  const lb = makeLabel('♨ 눈꽃하트탕 전망대', '아래를 내려다보렴 · 하트를 밟으면 내려가요', 7); lb.position.copy(at(cx + 4)).add(new THREE.Vector3(0, 5.6, 0)); scene.add(lb);
+  const lb2 = makeLabel('♨ 눈꽃하트탕 →', '하트 전망대로 가는 길', 6.5); lb2.position.copy(at(FLOOR_R - 4, 3)).add(new THREE.Vector3(0, 3.4, 0)); scene.add(lb2);
+  // 걸을 수 있는 자리 (라운지와 같은 구역으로 이어 붙여요)
+  for (let r = 52; r <= cx - 4; r += 2.5) surfaces.push({ kind: 'disc', c: at(r).setY(H.y), r: 1.9, top: HUB_TOP, clampR: 1.6, zone: 'hall' });
+  surfaces.push({ kind: 'disc', c: at(cx - .5).setY(H.y), r: 4.4, top: HUB_TOP, clampR: 4.0, zone: 'hall' });
+  [-1, 1].forEach(s => surfaces.push({ kind: 'disc', c: at(cx + 2.2, s * 2.7).setY(H.y), r: 3.2, top: HUB_TOP, clampR: 2.8, zone: 'hall' }));
+  tickers.push(t => { hole.material.opacity = .4 + Math.sin(t * 2.4) * .15; }); }
+tickers.push((t, dt) => {
+  const vis = camera.position.distanceTo(SPA.c) < 330; if (spaRoot.visible !== vis) spaRoot.visible = vis;
+  if (portalCooldown <= 0 && P.mode === 'walk' && P.onGround && P.surf && P.surf.zone === 'hall' && Math.hypot(P.pos.x - SPA.view.x, P.pos.z - SPA.view.z) < 1.1) { portalCooldown = 2; sfx('portal'); say('하트 구멍 아래로 슝~ 눈꽃하트탕에 도착!', 3.5); SPAWNS.spa(); }
+  if (portalCooldown <= 0 && P.mode === 'walk' && P.onGround && P.surf === SPA_SURF && Math.hypot(P.pos.x - SPA.back.x, P.pos.z - SPA.back.z) < 1.8) { portalCooldown = 2; sfx('portal'); SPAWNS.hall(); }
+  // 앉아 있을 때 기도 버튼
+  const sit = !!(seatOn && seatOn.spa); if (prayBtn.hidden === sit) prayBtn.hidden = !sit;
+  if (PRAY.t > 0) PRAY.t -= dt; PRAY.k += ((PRAY.t > 0 && sit ? 1 : 0) - PRAY.k) * Math.min(1, dt * 5);
+  spaWaterMat.uniforms.uGlow.value *= Math.max(0, 1 - dt * .45);
+  if (sit && PRAY.t > 0 && Math.random() < dt * 1.5) heartBurst(P.pos.clone().add(new THREE.Vector3(0, -1.8, 0)));
+  if (SPA.fly) { const f = SPA.fly; f.t += dt / 1.1; const u = Math.min(1, f.t); f.env.position.lerpVectors(f.a, f.b, u).add(new THREE.Vector3(0, Math.sin(u * Math.PI) * 2.2, 0)); f.env.scale.setScalar(1.1 * (1 - u * .6)); if (u >= 1) { scene.remove(f.env); f.env.material.map.dispose(); f.env.material.dispose(); SPA.fly = null; heartBurst(SPA.mail.clone().add(new THREE.Vector3(0, 1, 0))); } }
+  if (!vis) return;
+  spaWaterMat.uniforms.uT.value = t;
+  if (spaSteam.flakes) spaSteam.flakes.forEach(f => { f.rotation.y += dt * f.userData.spin; });
+  for (const s of spaSteam) { s.t += dt * .32; if (s.t >= 1) { s.t -= 1; const i = Math.floor(Math.random() * s.p.o.n), k = Math.random() * .7, [u, v] = s.p.o.pts[i]; s.u = u * k; s.v = v * k; }
+    const w = spaWorld(s.p, s.u + Math.sin(t + s.v) * .2, s.v, s.p.waterY + .2 + s.t * 2.6); s.sp.position.copy(w); s.sp.scale.setScalar(1.2 + s.t * 2.4); s.sp.material.opacity = Math.sin(s.t * Math.PI) * .16; }
+});
+
+// =====================================================================
+// ❄ 눈꽃전시장 — 눈과 눈꽃으로 지은 두 번째 전시장. 작품은 드로잉 전시장과 같은 gallery/artworks.json,
+//   액자 앞에서 크게 보기 → 💎 NFT로 소장하기 (window.SantaNFT)
+// =====================================================================
+const SGW = [];
+function sgBlocked(x, z, y) {
+  if (y > SG.c.y + SG.H || y < SG.c.y - 3 || sgD(x, z) > 2) return false;
+  const r = .45; for (const w of SGW) if (Math.abs(x - w.x) < w.hx + r && Math.abs(z - w.z) < w.hz + r) return true; return false;
+}
+const sgRoot = new THREE.Group(); scene.add(sgRoot);
+const sgSlots = [];
+const sgFrameM = new THREE.MeshStandardMaterial({ color: 0xeaf6ff, metalness: .55, roughness: .22, emissive: 0x5a8cc0, emissiveIntensity: .55 });
+const sgGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { const r = g.createRadialGradient(128, 110, 10, 128, 128, 128); r.addColorStop(0, 'rgba(170,220,255,.55)'); r.addColorStop(1, 'rgba(170,220,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+{ const C = SG.c, cy = C.y, hx = SG.hx, hz = SG.hz, Hh = SG.H, T = 1.3, door = 5;
+  const snowM = fluffSnowMat().clone(); snowM.color.set(0xf4f9ff); snowM.emissive.set(0xdce9ff); snowM.emissiveIntensity = .3;   // 눈꽃 미로처럼 하얗게
+  const iceT = canvasTex(512, 512, g => { g.fillStyle = '#dff1ff'; g.fillRect(0, 0, 512, 512); g.strokeStyle = 'rgba(120,180,230,.35)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.save(); g.translate(R(40, 470), R(40, 470)); g.rotate(R(0, 1)); const s = R(18, 44); for (let a = 0; a < 6; a++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -s); g.moveTo(0, -s * .55); g.lineTo(-s * .25, -s * .8); g.moveTo(0, -s * .55); g.lineTo(s * .25, -s * .8); g.stroke(); } g.restore(); } });
+  iceT.wrapS = iceT.wrapT = THREE.RepeatWrapping; iceT.repeat.set(4, 3);
+  const floor = add(sgRoot, new THREE.PlaneGeometry(hx * 2, hz * 2), new THREE.MeshStandardMaterial({ map: iceT, roughness: .18, metalness: .15, emissive: 0x7fb0dc, emissiveIntensity: .35 }), C.x, cy + .03, C.z); floor.rotation.x = -Math.PI / 2;
+  const yard = add(sgRoot, new THREE.PlaneGeometry(hx * 2 + 16, 16), new THREE.MeshStandardMaterial({ color: 0xf1f5ff, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .25 }), C.x, cy + .02, C.z + hz + 8); yard.rotation.x = -Math.PI / 2;
+  surfaces.push({ kind: 'obox', zone: 'snowgal', c: new THREE.Vector3(C.x, cy, C.z + 6), t: new THREE.Vector3(1, 0, 0), hl: hx + 8, hw: hz + 10 });
+  const spk = [], spa = [];
+  const wall = (x, z, sx, sz) => {   // 둥근 눈 벽돌을 이어 붙인 벽
+    const L = Math.max(sx, sz), nb = Math.max(1, Math.round(L / 4)); const along = sx > sz;
+    for (let i = 0; i < nb; i++) { const o = -L / 2 + (i + .5) * L / nb, bx = along ? x + o : x, bz = along ? z : z + o; const ln = L / nb + .5;
+      add(sgRoot, pillowGeo(along ? ln : T, Hh, along ? T : ln, .3, .35, i * 1.7 + x * .1 + z), snowM, bx, cy + Hh / 2, bz);
+      add(sgRoot, pillowGeo(along ? ln * .9 : T * 1.4, 1.1, along ? T * 1.4 : ln * .9, .8, .6, i + 2), snowM, bx, cy + Hh + .25, bz); }
+    for (let k = 0; k < L * 9; k++) { const o = R(-L / 2, L / 2), px = along ? x + o : x + (Math.random() < .5 ? -1 : 1) * (T / 2 + .02), pz = along ? z + (Math.random() < .5 ? -1 : 1) * (T / 2 + .02) : z + o; spk.push(px, cy + R(.3, Hh + .6), pz); spa.push(Math.random()); }
+    SGW.push({ x, z, hx: sx / 2, hz: sz / 2 }); };
+  wall(C.x, C.z - hz, hx * 2, T); wall(C.x - hx, C.z, T, hz * 2); wall(C.x + hx, C.z, T, hz * 2);
+  const fw = (hx * 2 - door) / 2; wall(C.x - door / 2 - fw / 2, C.z + hz, fw, T); wall(C.x + door / 2 + fw / 2, C.z + hz, fw, T);
+  wall(C.x, C.z - 1, 12, T);   // 가운데 칸막이
+  const spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.Float32BufferAttribute(spk, 3)); spG.setAttribute('aP', new THREE.Float32BufferAttribute(spa, 1));
+  const spP = new THREE.Points(spG, mzSparkMat); spP.frustumCulled = false; sgRoot.add(spP);
+  // 얼음 아치 입구 + 커다란 눈꽃 장식
+  const iceM = new THREE.MeshStandardMaterial({ color: 0xcdefff, metalness: .25, roughness: .12, emissive: 0x6fb6ff, emissiveIntensity: .6 });
+  add(sgRoot, new THREE.TorusGeometry(door / 2 + .4, .55, 14, 40, Math.PI), iceM, C.x, cy + Hh - 1.2, C.z + hz + .2);
+  [-1, 1].forEach(s => add(sgRoot, new THREE.CylinderGeometry(.5, .6, Hh - 1.2, 14), iceM, C.x + s * (door / 2 + .4), cy + (Hh - 1.2) / 2, C.z + hz + .2));
+  const flakes = [];
+  [[0, Hh + 3.2, hz + .4, 4.2], [-hx + 2, Hh + 2.2, hz + .2, 2.6], [hx - 2, Hh + 2.2, hz + .2, 2.6], [-hx * .5, Hh + 1.9, hz + .2, 2], [hx * .5, Hh + 1.9, hz + .2, 2], [-hx + 2, Hh + 2.2, -hz, 2.6], [hx - 2, Hh + 2.2, -hz, 2.6], [0, Hh + 2.4, -hz, 3.2]].forEach(([x, y, z, s]) => { const f = add(sgRoot, new THREE.PlaneGeometry(s, s), mzFlakeMat, C.x + x, cy + y, C.z + z); f.userData.spin = R(.15, .4); flakes.push(f); });
+  const lb = makeLabel('❄ 눈꽃전시장', 'NFT 그림 전시', 12); lb.position.set(C.x, cy + Hh + 6.4, C.z + hz + 1); sgRoot.add(lb); SG.label = lb;
+  // 지붕 대신 눈꽃 줄전구
+  const beams = []; for (let k = -2; k <= 2; k++) for (let i = 0; i < 30; i++) { const u = i / 29; beams.push(new THREE.Vector3(C.x - hx + u * hx * 2, cy + Hh + .3 - Math.sin(u * Math.PI) * 1.4 - Math.sin(u * Math.PI * 6) * .15, C.z + k * hz * .42)); }
+  sgRoot.add(lightPoints(beams, 'icy', 1.0));
+  // 눈 벤치
+  [-8, 8].forEach(dx => add(sgRoot, pillowGeo(4.2, .8, 1.3, .5, .5, dx), snowM, C.x + dx, cy + .4, C.z + 6.8));
+  // 액자 자리 (드로잉 전시장과 같은 순서: 뒷벽 5 → 옆벽 3씩 → 칸막이 앞뒤 2씩 → 입구 쪽 벽 4)
+  const S = (x, z, nx, nz) => sgSlots.push({ p: new THREE.Vector3(x, cy + 3.2, z), n: new THREE.Vector3(nx, 0, nz) });
+  const e = T / 2 + .08;
+  [-12, -6, 0, 6, 12].forEach(x => S(C.x + x, C.z - hz + e, 0, 1));
+  [-6.5, 0, 6.5].forEach(z => S(C.x - hx + e, C.z + z, 1, 0)); [-6.5, 0, 6.5].forEach(z => S(C.x + hx - e, C.z + z, -1, 0));
+  [-3, 3].forEach(x => S(C.x + x, C.z - 1 + e, 0, 1)); [-3, 3].forEach(x => S(C.x + x, C.z - 1 - e, 0, -1));
+  [-12.5, -6.5, 6.5, 12.5].forEach(x => S(C.x + x, C.z + hz - e, 0, -1));
+  SG.spawn = new THREE.Vector3(C.x, cy, C.z + hz + 7); SG.yaw = 0;
+  tickers.push((t, dt) => { const vis = camera.position.distanceTo(SG.c) < 280; if (sgRoot.visible !== vis) sgRoot.visible = vis; if (vis) flakes.forEach(f => { f.rotation.y += dt * f.userData.spin; });
+    // 전시장 마당 밖으로 떨어지지 않게
+    if (P.mode === 'walk' && P.surf && P.surf.zone === 'snowgal') { const lx = SG.hx + 7.5, lz0 = SG.c.z - SG.hz - 3.5, lz1 = SG.c.z + SG.hz + 15.5; P.pos.x = Math.min(SG.c.x + lx, Math.max(SG.c.x - lx, P.pos.x)); P.pos.z = Math.min(lz1, Math.max(lz0, P.pos.z)); } });
+}
+SPAWNS.snowgal = () => teleport(SG.spawn, SG.yaw, () => { if (!sgRoot.userData.hi) { sgRoot.userData.hi = 1; setTimeout(() => say('눈꽃으로 지은 전시장이란다. 그림 앞에 다가가 크게 보고, 마음에 들면 NFT로 소장해 보렴!', 5.5), 600); } });
+window.__spa = { SPA, SG, SPA_POOLS, spaPoolAt, spaSit, spaPray, loveOpenDlg, sgSlots, PRAY };
+galLoad();
 // =====================================================================
 // v1.6 한 입씩 먹기 (화면 톡 · 클릭 · E) · 산타 모자 끝 굿즈 달랑달랑
 // =====================================================================

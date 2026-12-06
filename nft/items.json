@@ -1,0 +1,16 @@
+{
+  "note": "산타월드 공식 NFT 상품 목록. 굿즈 0~999, 드로잉 전시장 1000~ (gallery/artworks.json 에서 자동으로 읽어요). 모두의 사진(1000000~)은 블록체인에 직접 저장돼요.",
+  "items": [
+    { "id": 0, "kind": "goods", "title": "산타월드 캐릭터 키링", "desc": "초록 니트를 입은 산타월드 캐릭터 키링", "image": "nft/img/0.jpg", "glb": "nft/files/0.glb" },
+    { "id": 1, "kind": "goods", "title": "캐릭터 키링 · 빨강", "desc": "빨간 니트 캐릭터 키링", "image": "nft/img/1.jpg", "glb": "nft/files/1.glb" },
+    { "id": 2, "kind": "goods", "title": "캐릭터 키링 · 크림", "desc": "크림 니트 캐릭터 키링", "image": "nft/img/2.jpg", "glb": "nft/files/2.glb" },
+    { "id": 3, "kind": "goods", "title": "목도리 캐릭터 인형", "desc": "포근한 목도리를 두른 캐릭터 인형", "image": "nft/img/3.jpg", "glb": "nft/files/3.glb" },
+    { "id": 4, "kind": "goods", "title": "털모자 눈사람 키링", "desc": "빨간 털모자를 쓴 눈사람 키링", "image": "nft/img/4.jpg", "glb": "nft/files/4.glb" },
+    { "id": 5, "kind": "goods", "title": "양동이 눈사람 키링", "desc": "파란 양동이 모자를 쓴 눈사람 키링", "image": "nft/img/5.jpg", "glb": "nft/files/5.glb" },
+    { "id": 6, "kind": "goods", "title": "인어 키링", "desc": "바다에서 온 인어 친구 키링", "image": "nft/img/6.jpg", "glb": "nft/files/6.glb" },
+    { "id": 7, "kind": "goods", "title": "미니 썰매 키링", "desc": "슝슝 달리는 산타 썰매", "image": "nft/img/7.jpg", "glb": "nft/files/7.glb" },
+    { "id": 8, "kind": "goods", "title": "호빵집 키링", "desc": "김이 모락모락 따끈 호빵 가게", "image": "nft/img/8.jpg", "glb": "nft/files/8.glb" },
+    { "id": 9, "kind": "goods", "title": "어묵 가게 키링", "desc": "따끈 어묵 가게", "image": "nft/img/9.jpg", "glb": "nft/files/9.glb" },
+    { "id": 10, "kind": "goods", "title": "말랑 하트 키링", "desc": "꾹 누르면 말랑한 하트", "image": "nft/img/10.jpg", "glb": "nft/files/10.glb" }
+  ]
+}

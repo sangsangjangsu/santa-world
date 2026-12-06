@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>산타월드 NFT 관리</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#0d2a1a;color:#ffeccc;line-height:1.55}
+main{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:24px;margin:6px 0}
+h2{font-size:18px;margin:0 0 8px;color:#ffd27a}
+section{background:rgba(255,255,255,.06);border:2px solid #d9a441;border-radius:16px;padding:16px;margin:14px 0}
+button{font:inherit;font-size:15px;padding:9px 16px;border-radius:12px;border:2px solid #e0b45c;background:#1f6b44;color:#ffe7b0;cursor:pointer}
+button.primary{background:linear-gradient(180deg,#fff0b8,#f2c86a 40%,#d39a32);color:#4a2408}
+button:disabled{opacity:.5;cursor:default}
+input{font:inherit;padding:7px 9px;border-radius:9px;border:2px solid #d9a441;background:#fff8ea;color:#3a1a08;box-sizing:border-box}
+input.w{width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid rgba(217,164,65,.3);text-align:left;vertical-align:middle}
+td img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+td input{width:110px}
+.st{min-height:1.4em;margin:8px 0;font-size:14px}
+.note{font-size:13px;opacity:.9}
+.warn{background:rgba(255,200,80,.12);border:1px dashed #d9a441;border-radius:10px;padding:10px;font-size:14px}
+a{color:#ffd27a}
+code{background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;word-break:break-all}
+ol li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<p class="note">산타월드 · 운영자 전용</p>
+<h1>🪙 산타월드 NFT 관리</h1>
+<div class="warn">
+  지금은 <b id="netName">테스트넷</b>이에요. 진짜 돈이 오가지 않아요.<br>
+  ⚠ 이 페이지는 <b>비밀번호(시드 문구)나 개인 키를 절대 묻지 않아요.</b> 모든 승인은 MetaMask 창에서만 해요. 누가 시드 문구를 물어보면 무조건 거절하세요.
+</div>
+
+<section>
+  <h2>0. 지갑 연결</h2>
+  <ol class="note">
+    <li>PC 크롬에 <a href="https://metamask.io/download/" target="_blank" rel="noopener">MetaMask</a>를 설치하고 지갑을 만들어요 (시드 문구는 종이에 적어 혼자만 보관).</li>
+    <li id="faucetLi">테스트용 ETH를 무료로 받아요: <a id="faucet" target="_blank" rel="noopener">무료 받는 곳</a> (내 지갑 주소를 붙여 넣기)</li>
+    <li>아래 버튼을 눌러 연결해요. 네트워크는 자동으로 바꿔 줘요.</li>
+  </ol>
+  <button class="primary" id="connect">🦊 지갑 연결</button>
+  <div class="st" id="acctSt"></div>
+</section>
+
+<section>
+  <h2>1. 판매 계약 올리기 (한 번만)</h2>
+  <p class="note">계약 = 블록체인 위의 자동 판매기예요. 한 번 올리면 누가 사든 돈은 아래 <b>받는 지갑</b>으로 바로 가고, 산 사람에게 NFT가 새로 발행돼요.</p>
+  <label class="note">판매 대금 받는 지갑 주소 (비우면 지금 연결한 지갑)</label>
+  <input class="w" id="payee" placeholder="0x...">
+  <label class="note">NFT 정보 파일 주소 앞부분 (그대로 두세요)</label>
+  <input class="w" id="base">
+  <p><button class="primary" id="deploy">📜 계약 올리기</button></p>
+  <div class="st" id="deploySt"></div>
+  <hr style="border-color:rgba(217,164,65,.3)">
+  <label class="note">이미 올린 계약이 있으면 주소를 넣고 [이 계약 쓰기]</label>
+  <div style="display:flex;gap:8px"><input class="w" id="useAddr" placeholder="0x..."><button id="use">이 계약 쓰기</button></div>
+  <div class="st" id="infoSt"></div>
+</section>
+
+<section>
+  <h2>2. 가격 정하기 (굿즈 · 드로잉 작품)</h2>
+  <p class="note">가격(ETH)을 적고 [한 번에 저장]을 누르면 지갑 승인 한 번으로 모두 바뀌어요. 0 이면 판매 안 함. 수량 0 = 제한 없음.</p>
+  <p><button id="fill">모두 0.0001 ETH로 채우기 (테스트용)</button></p>
+  <table><thead><tr><th></th><th>번호 · 이름</th><th>가격(ETH)</th><th>수량</th><th>지금</th></tr></thead><tbody id="rows"></tbody></table>
+  <p><button class="primary" id="save">💾 가격 한 번에 저장</button></p>
+  <div class="st" id="saveSt"></div>
+</section>
+
+<section>
+  <h2>3. 모두의 사진 관리 (신고 숨기기)</h2>
+  <p class="note">누구나 올린 사진 중 남의 작품·얼굴 도용 등 문제가 있으면 [숨기기]로 판매를 멈춰요.</p>
+  <div id="community" class="note">계약을 연결하면 보여요.</div>
+  <p class="note">수수료(사진 판매 금액 중 운영자 몫, %): <input id="fee" type="number" min="0" max="30" step="0.5" style="width:80px"> <button id="feeSave">수수료 저장</button></p>
+  <div class="st" id="comSt"></div>
+</section>
+
+<section>
+  <h2>계약을 올린 다음 할 일</h2>
+  <ol class="note">
+    <li>위에서 나온 <b>계약 주소</b>를 Claude에게 알려 주세요 → 사이트 설정에 넣어 모든 방문자에게 열어 드려요.</li>
+    <li>그 전에도 이 브라우저에서는 <a href="../../">산타월드</a>에서 바로 사 볼 수 있어요.</li>
+  </ol>
+</section>
+</main>
+
+<script src="../config.js"></script>
+<script src="../../lib/ethers-6.umd.min.js"></script>
+<script>
+(async () => {
+  const $ = s => document.querySelector(s); const CFG = window.SANTA_NFT_CONFIG, NET = CFG.network, E = window.ethers;
+  const LS_C = 'santaworld.nft.contract';
+  $('#netName').textContent = NET.name; $('#faucet').href = NET.faucet; if (!NET.testnet) $('#faucetLi').hidden = true;
+  $('#base').value = CFG.metaBase || (location.origin + '/api/nft-meta?id=');
+  const ART = await fetch('../contract/SantaWorldGoods.json').then(r => r.json());
+  const ITEMS = (await fetch('../items.json').then(r => r.json())).items;
+  try { const g = await fetch('../../gallery/artworks.json').then(r => r.ok ? r.json() : null); if (g) (g.artworks || []).forEach(a => ITEMS.push({ id: a.id, kind: 'drawing', title: a.title, image: a.image, price: a.price })); } catch (e) {}
+  const img = u => !u ? '' : /^(https?:|data:)/.test(u) ? u : '../../' + u;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const err = e => { const m = (e && (e.shortMessage || e.reason || e.message)) || String(e); return (e && (e.code === 4001 || e.code === 'ACTION_REJECTED')) ? '지갑에서 취소했어요.' : /insufficient funds/i.test(m) ? `지갑에 ${NET.currency}가 모자라요. 위의 무료 받는 곳에서 받아 오세요.` : /NotOwner/.test(m) ? '이 계약을 올린 지갑으로 연결해야 바꿀 수 있어요.' : '안 됐어요: ' + m.slice(0, 160); };
+  let signer = null, acct = '';
+  const addr = () => { const a = (localStorage.getItem(LS_C) || CFG.contract || '').trim(); return /^0x[0-9a-fA-F]{40}$/.test(a) ? a : ''; };
+  const roProv = new E.JsonRpcProvider(NET.rpc, NET.chainId, { staticNetwork: true });
+  const C = (s) => new E.Contract(addr(), ART.abi, s || roProv);
+
+  async function connect() {
+    if (!window.ethereum) { $('#acctSt').innerHTML = 'MetaMask가 없어요. 위 1번 링크에서 설치하고 새로고침해 주세요.'; throw new Error('no wallet'); }
+    await ethereum.request({ method: 'eth_requestAccounts' });
+    const want = '0x' + NET.chainId.toString(16);
+    if ((await ethereum.request({ method: 'eth_chainId' })).toLowerCase() !== want) {
+      try { await ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] }); }
+      catch (e) { if (e.code === 4902 || /Unrecognized|not been added/i.test(e.message || '')) await ethereum.request({ method: 'wallet_addEthereumChain', params: [{ chainId: want, chainName: NET.name, nativeCurrency: { name: NET.currency, symbol: NET.currency, decimals: 18 }, rpcUrls: [NET.rpc], blockExplorerUrls: [NET.explorer] }] }); else throw e; }
+    }
+    const p = new E.BrowserProvider(window.ethereum); signer = await p.getSigner(); acct = await signer.getAddress();
+    const bal = await p.getBalance(acct);
+    $('#acctSt').innerHTML = `✅ 연결됨: <code>${acct}</code> · 잔액 ${E.formatEther(bal)} ${NET.currency}`;
+    if (!$('#payee').value) $('#payee').placeholder = acct + ' (지금 지갑)';
+    return signer;
+  }
+  $('#connect').onclick = () => connect().catch(e => { $('#acctSt').textContent = err(e); });
+
+  $('#deploy').onclick = async () => {
+    const st = $('#deploySt');
+    try {
+      const s = signer || await connect();
+      const pay = $('#payee').value.trim() || acct; if (!E.isAddress(pay)) { st.textContent = '받는 지갑 주소가 올바르지 않아요.'; return; }
+      st.textContent = '🦊 MetaMask 창에서 승인해 주세요…';
+      const f = new E.ContractFactory(ART.abi, ART.bytecode, s);
+      const c = await f.deploy(pay, $('#base').value.trim());
+      st.innerHTML = `⛏ 블록체인에 올리는 중… <a target="_blank" rel="noopener" href="${NET.explorer}/tx/${c.deploymentTransaction().hash}">거래 보기</a>`;
+      await c.waitForDeployment(); const a = await c.getAddress();
+      localStorage.setItem(LS_C, a);
+      st.innerHTML = `🎉 계약을 올렸어요!<br>계약 주소: <code>${a}</code> <button id="cp">복사</button><br>이 주소를 Claude에게 알려 주세요. 이제 아래 2번에서 가격을 정해요.`;
+      $('#cp').onclick = () => navigator.clipboard.writeText(a);
+      info(); rows();
+    } catch (e) { st.textContent = err(e); }
+  };
+  $('#use').onclick = () => { const a = $('#useAddr').value.trim(); if (!E.isAddress(a)) { $('#infoSt').textContent = '주소가 올바르지 않아요.'; return; } localStorage.setItem(LS_C, a); info(); rows(); };
+
+  async function info() {
+    if (!addr()) { $('#infoSt').textContent = '아직 연결된 계약이 없어요.'; return; }
+    try { const c = C(); const [o, p, f, t, n] = await Promise.all([c.owner(), c.payee(), c.feeBps(), c.totalMinted(), c.communityCount()]);
+      $('#infoSt').innerHTML = `지금 쓰는 계약: <a target="_blank" rel="noopener" href="${NET.explorer}/address/${addr()}"><code>${addr()}</code></a>${CFG.contract && CFG.contract.toLowerCase() === addr().toLowerCase() ? ' (사이트에 등록됨 ✅)' : ' (이 브라우저에서만 · 아직 사이트에 등록 전)'}<br>관리자 <code>${o}</code><br>대금 받는 지갑 <code>${p}</code><br>발행된 NFT ${t}개 · 모두의 사진 ${n}개`;
+      $('#fee').value = Number(f) / 100; community(Number(n));
+    } catch (e) { $('#infoSt').textContent = '계약 정보를 못 읽었어요: ' + err(e); }
+  }
+  async function rows() {
+    const c = addr() ? C() : null;
+    $('#rows').innerHTML = ITEMS.map(it => `<tr><td><img alt="" src="${esc(img(it.image))}"></td><td>${it.id} · ${esc(it.title)}<br><span class="note">${it.kind === 'drawing' ? '드로잉' : '굿즈'}</span></td><td><input type="number" min="0" step="0.0001" data-p="${it.id}" value="${it.price && it.kind === 'drawing' ? esc(it.price) : ''}" placeholder="0.001"></td><td><input type="number" min="0" step="1" data-s="${it.id}" value="0" style="width:70px"></td><td class="note" data-now="${it.id}">…</td></tr>`).join('');
+    if (!c) { document.querySelectorAll('[data-now]').forEach(t => t.textContent = '-'); return; }
+    for (const it of ITEMS) { try { const r = await c.items(it.id); const t = document.querySelector(`[data-now="${it.id}"]`); t.textContent = r.price > 0n ? `${E.formatEther(r.price)} · 팔림 ${r.sold}${r.hidden ? ' · 숨김' : ''}` : '판매 안 함'; if (r.price > 0n) document.querySelector(`[data-p="${it.id}"]`).value = E.formatEther(r.price); if (r.left !== (1n << 64n) - 1n && r.price > 0n) document.querySelector(`[data-s="${it.id}"]`).value = String(r.left); } catch (e) {} }
+  }
+  $('#fill').onclick = () => document.querySelectorAll('[data-p]').forEach(i => { i.value = '0.0001'; });
+  $('#save').onclick = async () => {
+    const st = $('#saveSt');
+    try {
+      if (!addr()) { st.textContent = '먼저 1번에서 계약을 올리거나 연결해 주세요.'; return; }
+      const ids = [], prices = [], sup = [];
+      document.querySelectorAll('[data-p]').forEach(i => { const id = +i.dataset.p; const v = i.value.trim(); if (v === '') return; ids.push(id); prices.push(E.parseEther(v)); sup.push(BigInt(Math.max(0, Math.floor(+document.querySelector(`[data-s="${id}"]`).value || 0)))); });
+      if (!ids.length) { st.textContent = '가격을 하나 이상 적어 주세요.'; return; }
+      const s = signer || await connect(); st.textContent = '🦊 MetaMask 창에서 승인해 주세요…';
+      const tx = await C(s).setItems(ids, prices, sup); st.innerHTML = `⛏ 저장 중… <a target="_blank" rel="noopener" href="${NET.explorer}/tx/${tx.hash}">거래 보기</a>`;
+      await tx.wait(); st.textContent = `✅ ${ids.length}개 가격을 저장했어요. 이제 산타월드에서 살 수 있어요!`; rows();
+    } catch (e) { st.textContent = err(e); }
+  };
+  async function community(n) {
+    const box = $('#community'); if (!n) { box.textContent = '아직 올라온 사진이 없어요.'; return; }
+    const pg = await C().communityPage(Math.max(0, n - 60), 60);
+    let h = '<table><tbody>'; for (let k = pg[0].length - 1; k >= 0; k--) { const id = pg[0][k]; h += `<tr><td><img data-img="${id}" alt=""></td><td>${id} · ${esc(pg[6][k])}<br><span class="note">올린 사람 ${pg[1][k].slice(0, 8)}… · ${E.formatEther(pg[2][k])} ${NET.currency} · 팔림 ${pg[4][k]}</span></td><td><button data-h="${id}" data-v="${pg[5][k] ? 0 : 1}">${pg[5][k] ? '다시 보이기' : '🚫 숨기기'}</button></td></tr>`; }
+    box.innerHTML = h + '</tbody></table>';
+    box.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => { const st = $('#comSt'); try { const s = signer || await connect(); st.textContent = '🦊 MetaMask 창에서 승인해 주세요…'; const tx = await C(s).setHidden(b.dataset.h, b.dataset.v === '1'); await tx.wait(); st.textContent = '✅ 바꿨어요.'; info(); } catch (e) { st.textContent = err(e); } });
+    for (const im of box.querySelectorAll('[data-img]')) { try { im.src = await C().imageOf(im.dataset.img); } catch (e) {} }
+  }
+  $('#feeSave').onclick = async () => { const st = $('#comSt'); try { const s = signer || await connect(); const tx = await C(s).setFeeBps(Math.round(+$('#fee').value * 100)); st.textContent = '⛏ 저장 중…'; await tx.wait(); st.textContent = '✅ 수수료를 저장했어요.'; } catch (e) { st.textContent = err(e); } };
+  info(); rows();
+})();
+</script>
+</body>
+</html>

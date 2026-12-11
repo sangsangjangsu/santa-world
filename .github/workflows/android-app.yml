@@ -24,8 +24,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: echo "::notice::안드로이드 SDK 준비 완료"
+      - name: 안드로이드 SDK 확인(러너에 미리 깔려 있음)
+        run: |
+          echo "::notice::ANDROID_HOME=$ANDROID_HOME / $(ls $ANDROID_HOME/platforms 2>/dev/null | tr '\n' ' ')"
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
       - name: APK·AAB 빌드(서명 전)
         working-directory: android
         run: |

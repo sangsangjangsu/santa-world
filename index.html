@@ -6090,7 +6090,10 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 <!-- NFT(가상화폐) 기능: 지금은 꺼 둠 (2026-12-11 사용자 요청, 무료 앱으로 운영). 다시 켜려면 위 NFT_ON 을 true 로 -->
 <script>if (window.NFT_ON) { ['nft/config.js', 'nft/nft.js'].forEach(src => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.appendChild(sc); }); }</script>
 <script>
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+// itch.io 같은 다른 사이트 안에서 열릴 때는 오프라인 캐시(서비스워커)를 쓰지 않아요 (그 사이트의 다른 게임과 주소를 같이 써서)
+const ON_ITCH = /(^|\.)itch\.(zone|io)$/.test(location.hostname) || /(^|\.)hwcdn\.net$/.test(location.hostname);
+if (ON_ITCH && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (r.scope.startsWith(location.href.replace(/[^/]*$/, ''))) r.unregister(); })).catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !ON_ITCH) {
   // 새 버전이 배포되면 새 서비스워커가 자리를 잡는 순간 한 번만 자동 새로고침 (예전 화면이 남지 않게)
   const hadSW = !!navigator.serviceWorker.controller; let swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSW || swReloaded) return; swReloaded = true; location.reload(); });

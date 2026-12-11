@@ -5994,7 +5994,10 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 <script src="nft/nft.js" defer></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // 새 버전이 배포되면 새 서비스워커가 자리를 잡는 순간 한 번만 자동 새로고침 (예전 화면이 남지 않게)
+  const hadSW = !!navigator.serviceWorker.controller; let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSW || swReloaded) return; swReloaded = true; location.reload(); });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update && r.update()).catch(() => {}));
 }
 </script>
 </html>

@@ -19,8 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -29,7 +29,13 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease bundleRelease
+          set -o pipefail
+          if ! ./gradlew --no-daemon assembleRelease bundleRelease 2>&1 | tee ../gradle.log; then
+            # 실패 이유를 GitHub 화면의 알림(annotation)으로 남겨요.
+            grep -E "error|Error|FAILURE|What went wrong|>" ../gradle.log | tail -25 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          find app/build/outputs -name '*.apk' -o -name '*.aab'
           mkdir -p ../out
           VER=$(grep -m1 'versionName' app/build.gradle | sed 's/[^0-9.]//g')
           echo "VER=$VER" >> "$GITHUB_ENV"

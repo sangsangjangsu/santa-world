@@ -1,0 +1,46 @@
+name: 안드로이드 앱 만들기 (갤럭시 스토어·원스토어)
+
+# android/ 폴더가 바뀌어 main 에 올라가면 앱(APK·AAB)을 새로 만들어요.
+# 만든 파일은 서명 전 상태로 '임시(draft) 릴리스'에 올라가고,
+# 서명은 저장소 밖에 보관한 서명 키로 따로 해요(키를 공개 저장소에 두지 않기 위해).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-app.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: APK·AAB 빌드(서명 전)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          mkdir -p ../out
+          VER=$(grep -m1 'versionName' app/build.gradle | sed 's/[^0-9.]//g')
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "../out/santa-world-$VER-unsigned.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "../out/santa-world-$VER-unsigned.aab"
+          ls -la ../out
+      - name: 임시 릴리스에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-v${VER}-build${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" \
+            --title "안드로이드 앱 ${VER} (빌드 ${GITHUB_RUN_NUMBER}, 서명 전)" \
+            --notes "갤럭시 스토어·원스토어용 서명 전 파일이에요. 서명한 뒤 스토어에 올려요."

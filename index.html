@@ -441,6 +441,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </section>
 <div id="err" hidden>이 기기에서 3D(WebGL)를 켤 수 없어요. 최신 크롬이나 사파리에서 다시 열어 주세요.</div>
 
+<script>window.NFT_ON = false; // NFT(가상화폐) 버튼 모두 숨김. true 로 바꾸면 다시 켜져요</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -4385,7 +4386,7 @@ whenS2(() => whenTown(() => { const sp = WINT.sp; if (!sp) return;
     WALL.slots.push({ i, hang, x, y, r, ph: Math.random() * 6, gone: 0 });
   }
   tickers.push((t, dt) => WALL.slots.forEach(o => { o.hang.rotation.z = Math.sin(t * 1.4 + o.ph) * .06; if (o.gone > 0) { o.gone -= dt; if (o.gone <= 0) { o.hang.visible = true; dustBurst(o.hang.getWorldPosition(new THREE.Vector3()), 20, 1.5); } } }));
-  SHOPS.push({ id: 'keywall', title: '소원 키링 진열대', p: c.clone().addScaledVector(fw, 2.2), r: 5.2, btns: () => { const col = wallCol(); const out = col.map(i => owned.includes(i) ? [`✅ ${KEYS[i][0]}`, () => toast('이미 가지고 있는 키링이에요')] : [`🛍 ${KEYS[i][0]} · 🍬3`, () => buyKey(i)]); out.push(['🪙 NFT로 소유하기 (가상화폐)', () => window.SantaNFT && SantaNFT.openShop(col, '진열대 굿즈 NFT')]); out.push(['📋 굿즈 목록', () => openGoods()]); return out; } });
+  SHOPS.push({ id: 'keywall', title: '소원 키링 진열대', p: c.clone().addScaledVector(fw, 2.2), r: 5.2, btns: () => { const col = wallCol(); const out = col.map(i => owned.includes(i) ? [`✅ ${KEYS[i][0]}`, () => toast('이미 가지고 있는 키링이에요')] : [`🛍 ${KEYS[i][0]} · 🍬3`, () => buyKey(i)]); if (window.NFT_ON) out.push(['🪙 NFT로 소유하기 (가상화폐)', () => window.SantaNFT && SantaNFT.openShop(col, '진열대 굿즈 NFT')]); out.push(['📋 굿즈 목록', () => openGoods()]); return out; } });
   bagShow();
 }));
 function wallCol() { const o = wallSlot0(); if (!o) return []; const ids = []; WALL.slots.filter(q => Math.abs(q.x - o.x) < .3).sort((a, b) => a.r - b.r).forEach(q => { if (!ids.includes(q.i)) ids.push(q.i); }); return ids; }
@@ -4973,7 +4974,7 @@ function galPlaqueTex(a) {
   return canvasTex(512, 160, g => { g.fillStyle = '#fbf3e2'; rr(g, 4, 4, 504, 152, 18); g.fill(); g.strokeStyle = '#c99a45'; g.lineWidth = 6; g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#4a2a14'; g.font = '40px Jua, "Gowun Dodum", sans-serif';
     let t = String(a.title || '무제'); while (g.measureText(t).width > 470 && t.length > 2) t = t.slice(0, -2) + '…'; g.fillText(t, 256, 56);
-    g.font = '30px "Gowun Dodum", Jua, sans-serif'; g.fillStyle = '#9a6a2a'; g.fillText(a.price ? `💎 ${a.price} ${a.currency || ''}`.trim() : '🖌 ' + (a.artist || GALLERY.artist || 'hsj'), 256, 112); });
+    g.font = '30px "Gowun Dodum", Jua, sans-serif'; g.fillStyle = '#9a6a2a'; g.fillText(window.NFT_ON && a.price ? `💎 ${a.price} ${a.currency || ''}`.trim() : '🖌 ' + (a.artist || GALLERY.artist || 'hsj'), 256, 112); });
 }
 const galFrameM = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: .7, roughness: .3, emissive: 0x6a4208, emissiveIntensity: .55 });
 const galGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { const r = g.createRadialGradient(128, 110, 10, 128, 128, 128); r.addColorStop(0, 'rgba(255,225,160,.55)'); r.addColorStop(1, 'rgba(255,225,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
@@ -5046,10 +5047,10 @@ async function galOpen(it) {
   const a = it.art; galCur = it; const gv = $('#galVid'); $('#galImg').hidden = !!a.video; gv.hidden = !a.video;
   if (a.video) { if (gv.getAttribute('src') !== a.video) gv.src = a.video; gv.muted = true; gv.play().catch(() => {}); } else gv.pause();
   $('#galImg').src = a.image; $('#galImg').alt = a.title; $('#galT').textContent = a.title; $('#galA').textContent = '🖌 ' + a.artist; $('#galD').textContent = a.desc;
-  $('#galP').textContent = a.price ? `가격 ${a.price} ${a.currency}`.trim() : '판매 준비 중이에요'; $('#galOwn').hidden = true; galDlg.hidden = false; galBtn.hidden = true;
+  $('#galP').textContent = a.price ? `가격 ${a.price} ${a.currency}`.trim() : '판매 준비 중이에요'; $('#galOwn').hidden = true; if (!window.NFT_ON) { $('#galBuy').hidden = true; $('#galP').hidden = true; } galDlg.hidden = false; galBtn.hidden = true;
   if (window.SantaNFT && SantaNFT.owns) try { const own = await SantaNFT.owns(a.id); if (galCur === it) { $('#galOwn').hidden = !own; $('#galBuy').hidden = !!own; } } catch (e) {}
 }
-function galClose() { $('#galVid').pause(); galDlg.hidden = true; galCur = null; $('#galBuy').hidden = false; canvas.focus(); }
+function galClose() { $('#galVid').pause(); galDlg.hidden = true; galCur = null; $('#galBuy').hidden = !window.NFT_ON; canvas.focus(); }
 $('#galX').addEventListener('click', galClose); $('#galClose').addEventListener('click', galClose);
 galDlg.addEventListener('click', e => { if (e.target === galDlg) galClose(); });
 $('#galBuy').addEventListener('click', () => { const it = galCur; if (!it) return; if (window.SantaNFT && SantaNFT.open) { galClose(); SantaNFT.open(it.art.id); } else toast('작품 소장(NFT) 기능은 곧 열려요!'); });
@@ -5061,7 +5062,7 @@ tickers.push((t, dt) => {
   const inHall = P.mode === 'walk' && ((vis && galD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - GAL.c.y) < 2) || (sgD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - SG.c.y) < 2));
   if (P.mode === 'walk' && (inHall || vis)) { let bd = 6.5; for (const it of GALART) { if (it.big ? !(vis && Math.abs(P.pos.y - GAL.c.y) < 3) : !inHall) continue; const dx = P.pos.x - it.pos.x, dz = P.pos.z - it.pos.z, d = Math.hypot(dx, dz) - (it.big ? 4 : 0), front = dx * it.n.x + dz * it.n.z; if (front > .3 && d < bd) { bd = d; galNear = it; } } }
   const show = !!galNear && galDlg.hidden; if (galBtn.hidden === show) galBtn.hidden = !show;
-  if (show) { const s = (isTouch ? '' : 'E · ') + (galNear.big ? `💎 「${galNear.art.title}」 NFT 보기` : `🖼 「${galNear.art.title}」 크게 보기`); if (galBtn.textContent !== s) galBtn.textContent = s; }
+  if (show) { const s = (isTouch ? '' : 'E · ') + (galNear.big && window.NFT_ON ? `💎 「${galNear.art.title}」 NFT 보기` : `🖼 「${galNear.art.title}」 크게 보기`); if (galBtn.textContent !== s) galBtn.textContent = s; }
 });
 window.__gal = { GAL, GALART, galOpen, galLoad, galBlocked };
 // =====================================================================
@@ -6076,6 +6077,7 @@ window.__nftHook = {
   toast, modal(on) { wishOpen = on; if (!on) canvas.focus(); },
 };
 $('#nftBtn').addEventListener('click', () => goSpace('snowgal'));
+if (!window.NFT_ON) $('#goodsNft').hidden = true;
 $('#goodsNft').addEventListener('click', () => { $('#goodsDlg').hidden = true; wishOpen = false; if (window.SantaNFT) SantaNFT.home('goods'); });
 // NFT로 산 굿즈는 별사탕 없이도 모자 끝에 달 수 있어요
 window.addEventListener('santanft:owned', e => { const i = e.detail && e.detail.id; if (!(i >= 0 && i < KEYS.length)) return; if (!owned.includes(i)) { owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} } else { owned.splice(owned.indexOf(i), 1); owned.push(i); } bagShow(); say(`${KEYS[i][0]} NFT를 가졌구나! 모자 끝에도 달아 줬단다, 호호호.`, 4); shopDirty = true; });
@@ -6085,8 +6087,8 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 })();
 </script>
 
-<script src="nft/config.js"></script>
-<script src="nft/nft.js" defer></script>
+<!-- NFT(가상화폐) 기능: 지금은 꺼 둠 (2026-12-11 사용자 요청, 무료 앱으로 운영). 다시 켜려면 위 NFT_ON 을 true 로 -->
+<script>if (window.NFT_ON) { ['nft/config.js', 'nft/nft.js'].forEach(src => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.appendChild(sc); }); }</script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // 새 버전이 배포되면 새 서비스워커가 자리를 잡는 순간 한 번만 자동 새로고침 (예전 화면이 남지 않게)

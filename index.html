@@ -3525,8 +3525,10 @@ function updatePlayer(dt) {
   const act = $('#act'); act.hidden = !actionKind || wishOpen; const pre = isTouch ? '' : 'E · ';
   const ACT_TXT = { board: '산타 썰매 탑승하기', wish: '새해 소원 쓰기', selfie: '선물상자 셀카 찍기', build: '여기에 눈사람 세우기', heart: '하트에 글쓰기', heartHang: '하트를 트리에 매달기', wood: '모닥불에 장작 넣기', sit: '캠핑 의자에 앉기', lie: '누워서 별 보기', smBuild: '여기서 다같이 눈사람 만들기', smDeco: '내 눈사람 다시 꾸미기', smView: '눈사람 구경하기' }; if (actionKind) act.textContent = pre + (ACT_TXT[actionKind] || ACT_EXTRA[actionKind] || '');
 }
+var DDL3 = { on: false };
 function updateCamera(dt) {
   if (window.__camO) { camera.position.copy(window.__camO.p); camera.lookAt(window.__camO.t); return; }
+  if (DDL3.on) { camera.position.lerp(DDL3.camP, Math.min(1, dt * 6)); camera.lookAt(DDL3.camT); return; }
   if (P.mode === 'ride') {
     const car = cars[PLAYER_CAR]; const eye = car.localToWorld(new THREE.Vector3(0, 2.75, -.35));
     const sP = ride.s - trainOffsets[PLAYER_CAR + 1]; const ahead = curve.getPointAt(wrapS(sP + 22) / L).add(new THREE.Vector3(0, .6, 0));
@@ -4935,7 +4937,20 @@ const galSlots = [];             // 액자 자리 (작품이 들어갈 순서대
   wall(C.x, C.z + 1.5, 12, T);                                         // 가운데 칸막이
   // 입구 위 간판 + 금빛 아치
   const arch = add(galRoot, new THREE.TorusGeometry(door, .35, 12, 40, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf2c86a, metalness: .6, roughness: .35, emissive: 0x8a5a10, emissiveIntensity: .6 }), C.x, cy + H - door * .2, C.z + hz + .4);
-  const lb = makeLabel('✏️ 눈꽃낙서 전시장', '누구나 낙서를 전시해요 · 들어와~', 12); lb.position.set(C.x, cy + H + 3.2, C.z + hz + 1); galRoot.add(lb); GAL.label = lb;
+  const lb = makeLabel('✏️ 눈꽃낙서 전시장', '누구나 낙서를 전시해요 · 들어와~', 12); lb.position.set(C.x, cy + H + 5.6, C.z + hz + 1); galRoot.add(lb); GAL.label = lb;
+  // ❄ 눈꽃낙서장 간판 (입구 아치 위, 눈 쌓인 하늘색 나무 판)
+  { const sg = new THREE.Group(); sg.position.set(C.x, cy + H + 1.9, C.z + hz + 1.0); galRoot.add(sg);
+    const st = canvasTex(1024, 256, g => {
+      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#eaf6ff'); gr.addColorStop(1, '#b9dcf5'); g.fillStyle = gr; rr(g, 6, 6, 1012, 244, 46); g.fill();
+      g.lineWidth = 12; g.strokeStyle = '#6aa8d8'; g.stroke(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; rr(g, 24, 24, 976, 208, 34); g.stroke();
+      g.fillStyle = '#ffffff'; g.beginPath(); for (let x = 30; x <= 994; x += 44) { g.moveTo(x, 10); g.arc(x, 16, 26, Math.PI, 0); } g.fill();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '128px Jua, "Gowun Dodum", sans-serif'; g.lineWidth = 14; g.strokeStyle = '#ffffff'; g.strokeText('눈꽃낙서장', 512, 140); g.fillStyle = '#2f5f9a'; g.fillText('눈꽃낙서장', 512, 140);
+      g.font = '70px sans-serif'; g.fillText('❄', 120, 140); g.fillText('✏️', 904, 140); });
+    const face = add(sg, new THREE.PlaneGeometry(9.6, 2.4), new THREE.MeshBasicMaterial({ map: st, transparent: true, toneMapped: false, color: 0xe8e8e8 }), 0, 0, .14);
+    add(sg, new THREE.BoxGeometry(9.8, 2.5, .22), new THREE.MeshStandardMaterial({ color: 0x9cc8ec, roughness: .6, emissive: 0x2a5070, emissiveIntensity: .35 }), 0, 0, 0);
+    add(sg, new THREE.BoxGeometry(10.2, .35, .6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xb0c8e0, emissiveIntensity: .4 }), 0, 1.32, .05);
+    const lp = []; for (let i = 0; i <= 24; i++) lp.push(new THREE.Vector3(C.x - 4.9 + i * 9.8 / 24, cy + H + 1.9 - 1.33, C.z + hz + 1.25)); galRoot.add(lightPoints(lp, 'warm', 1));
+    GAL.sign = sg; }
   // 지붕 대신 들보 + 꼬마전구
   const beams = []; for (let k = -2; k <= 2; k++) { add(galRoot, new THREE.BoxGeometry(hx * 2, .35, .35), trimM, C.x, cy + H + .2, C.z + k * hz * .45); for (let i = 0; i < 26; i++) { const u = i / 25; beams.push(new THREE.Vector3(C.x - hx + u * hx * 2, cy + H - .1 - Math.sin(u * Math.PI * 4) * .25, C.z + k * hz * .45)); } }
   galRoot.add(lightPoints(beams, 'warm', 1.1));
@@ -4950,13 +4965,8 @@ const galSlots = [];             // 액자 자리 (작품이 들어갈 순서대
   [-3, 3].forEach(dx => S(C.x + dx, C.z + 1.5 - inset, 0, -1)); [-3, 3].forEach(dx => S(C.x + dx, C.z + 1.5 + inset, 0, 1));
   [-15.5, -9.5, 9.5, 15.5].forEach(dx => S(C.x + dx, C.z + hz - inset, 0, -1));
   GAL.spawn = new THREE.Vector3(C.x, cy, C.z + hz + 7); GAL.yaw = 0;
-  // 입구 앞 큰 그림 자리 (artworks.json 의 hall '입구') — 입구 왼쪽 마당에 커다란 이젤
-  const gx = C.x - 11.5, gz = C.z + hz + 6.2, gn = new THREE.Vector3(.28, 0, 1).normalize();
-  GAL.gate = { p: new THREE.Vector3(gx, cy + 4.3, gz), n: gn, big: true };
-  const ez = new THREE.Group(); ez.position.set(gx, cy, gz); ez.rotation.y = Math.atan2(gn.x, gn.z); galRoot.add(ez);
-  [-2.4, 2.4].forEach(lx => { const leg = add(ez, new THREE.BoxGeometry(.32, 8.4, .32), trimM, lx, 4, -.55); leg.rotation.x = -.08; leg.rotation.z = lx > 0 ? -.06 : .06; });
-  const back = add(ez, new THREE.BoxGeometry(.3, 7.6, .3), trimM, 0, 3.7, -1.5); back.rotation.x = .3;
-  add(ez, new THREE.BoxGeometry(7.4, .35, .7), trimM, 0, .95, -.1);
+  // 입구 오른쪽 바깥 벽에 거는 큰 그림 (artworks.json 의 hall '입구') — 미술관 액자처럼 금테 + 조명 + 가까이 가면 NFT 버튼
+  GAL.gate = { p: new THREE.Vector3(C.x + door + fw / 2, cy + 4.05, C.z + hz + T / 2 + .2), n: new THREE.Vector3(0, 0, 1), big: true };
 }
 // 작품 명판 (제목 · 가격)
 function galPlaqueTex(a) {
@@ -4986,7 +4996,7 @@ function galHang(art, slot, root = galRoot, frameM = galFrameM, glowM = galGlowM
   const g = new THREE.Group(); g.position.copy(slot.p); g.lookAt(slot.p.clone().add(slot.n)); root.add(g);
   const it = { art, pos: slot.p.clone(), n: slot.n.clone(), g, big: !!slot.big }; GALART.push(it);
   const place = (aspect) => {
-    const maxW = slot.big ? 6.4 : 4.4, maxH = slot.big ? 6.4 : 3.4; let w = maxW, h = w / aspect; if (h > maxH) { h = maxH; w = h * aspect; }
+    const maxW = slot.big ? 9 : 4.4, maxH = slot.big ? 5.4 : 3.4; let w = maxW, h = w / aspect; if (h > maxH) { h = maxH; w = h * aspect; }
     g.clear();
     const fr = .22; [[0, h / 2 + fr / 2, w + fr * 2, fr], [0, -h / 2 - fr / 2, w + fr * 2, fr], [-w / 2 - fr / 2, 0, fr, h], [w / 2 + fr / 2, 0, fr, h]].forEach(([x, y, sx, sy]) => add(g, new THREE.BoxGeometry(sx, sy, .24), frameM, x, y, .1));
     it.mesh = add(g, new THREE.PlaneGeometry(w, h), it.mat, 0, 0, .08);
@@ -5005,13 +5015,12 @@ async function galLoad() {
   let data = null; try { const r = await fetch('gallery/artworks.json', { cache: 'no-cache' }); if (r.ok) data = await r.json(); } catch (e) { console.warn('작품 목록을 못 불러왔어요', e); }
   const list = (data && Array.isArray(data.artworks) ? data.artworks : []).filter(a => a && a.image).map((a, i) => ({ id: Number.isFinite(+a.id) ? +a.id : 1000 + i, title: String(a.title || '무제').slice(0, 40), desc: String(a.desc || '').slice(0, 300), image: String(a.image), price: a.price != null ? String(a.price) : '', currency: a.currency ? String(a.currency) : '', artist: String(a.artist || (data && data.artist) || 'hsj'), hall: String(a.hall || ''), video: a.video ? String(a.video) : '' }));
   GALLERY.artist = data && data.artist; GALLERY.artworks = list;
-  if (data && data.title && GAL.label) { GAL.label.userData.sub = String(data.title).slice(0, 30); drawLabel(GAL.label); }
   if (list.length > galSlots.length) console.warn(`전시장 액자는 ${galSlots.length}개라 ${list.length - galSlots.length}점은 걸리지 않았어요`);
   list.forEach(a => { if (window.SantaNFT && SantaNFT.register) try { SantaNFT.register({ id: a.id, kind: 'drawing', title: a.title, desc: a.desc, image: a.image, price: a.price }); } catch (e) { console.warn(e); } });
   // hall 이 '눈꽃'이면 눈꽃전시장에만, '드로잉'이면 드로잉 전시장에만, 비워 두면 두 곳 모두에 걸려요
   // (v2.3) 드로잉 전시장은 '눈꽃낙서 전시장'(누구나 낙서하는 하얀 도화지)으로 바뀌어 액자를 걸지 않아요. hall '입구' 는 그 입구 앞 큰 그림 1점
   const isSnow = a => /눈꽃|snow/i.test(a.hall), isWood = a => /드로잉|wood|draw/i.test(a.hall), isGate = a => /입구|gate/i.test(a.hall);
-  const gate = list.find(isGate); if (gate && GAL.gate) { galHang(gate, GAL.gate); PROP_BLK.push({ x: GAL.gate.p.x, z: GAL.gate.p.z, r: 2.6, y: GAL.c.y }); }
+  const gate = list.find(isGate); if (gate && GAL.gate) galHang(gate, GAL.gate);
   list.filter(a => !isWood(a) && !isGate(a)).slice(0, sgSlots.length).forEach((a, i) => galHang(a, sgSlots[i], sgRoot, sgFrameM, sgGlowM));
 }
 SPAWNS.gallery = () => teleport(GAL.spawn, GAL.yaw);
@@ -5080,13 +5089,13 @@ function doodleTagTex(d) {
     const w = 4.3, h = w * DH / DW;
     const c = document.createElement('canvas'); c.width = DW / 2; c.height = DH / 2; doodlePaper(c.getContext('2d'), c.width, c.height, true);
     const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xeeeeee, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xcfcfcf, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     add(g, new THREE.PlaneGeometry(w + .14, h + .14), new THREE.MeshBasicMaterial({ color: 0x8aa0b8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), 0, 0, .03);
-    add(g, new THREE.PlaneGeometry(w, h), mat, 0, 0, .06);
+    const pm = add(g, new THREE.PlaneGeometry(w, h), mat, 0, 0, .06);
     // 모서리 마스킹테이프 + 위 눈꽃 압정
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => { const t = add(g, new THREE.BoxGeometry(.7, .2, .02), tapeM, sx * (w / 2 - .12), sy * (h / 2 - .08), .09); t.rotation.z = sx * sy * .75; });
     add(g, new THREE.SphereGeometry(.13, 10, 8), pinM, 0, h / 2 - .05, .12);
-    const d = { i, slot, g, mat, tex, canvas: c, name: '', img: '', mine: false, w, h };
+    const d = { i, slot, g, mat, tex, canvas: c, mesh: pm, name: '', img: '', mine: false, w, h };
     const tag = add(g, new THREE.PlaneGeometry(2.4, .45), new THREE.MeshBasicMaterial({ map: doodleTagTex(d), transparent: true, color: 0xc8c8c8, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), 0, -h / 2 - .45, .02);
     d.tag = tag; DOODLES.push(d);
   });
@@ -5153,8 +5162,8 @@ const DDL_COLORS = [['#3a3a3a', '연필'], ['#e03a3a', '빨강'], ['#ff8c1a', '�
 }
 const ddlCv = $('#ddlCv'), ddlG = ddlCv.getContext('2d');
 function ddlPos(e) { const r = ddlCv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * DW, y: (e.clientY - r.top) / r.height * DH, p: e.pressure > 0 && e.pointerType === 'pen' ? e.pressure : .6 }; }
-function ddlStroke(a, b) {
-  const g = ddlG, w = DDL.size * (DDL.erase ? 3 : 1) * (.7 + b.p * .6);
+function ddlStroke(a, b, g = ddlG) {
+  const w = DDL.size * (DDL.erase ? 3 : 1) * (.7 + b.p * .6);
   g.lineCap = g.lineJoin = 'round';
   if (DDL.erase) { g.globalAlpha = 1; g.strokeStyle = '#fffdf8'; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); return; }
   // 연필 느낌: 살짝 흔들리는 가는 선 여러 겹
@@ -5162,7 +5171,7 @@ function ddlStroke(a, b) {
   for (let k = 0; k < 3; k++) { const j = () => (Math.random() - .5) * w * .35; g.globalAlpha = k ? .35 : .85; g.lineWidth = k ? w * .55 : w; g.beginPath(); g.moveTo(a.x + j(), a.y + j()); g.lineTo(b.x + j(), b.y + j()); g.stroke(); }
   g.globalAlpha = 1;
 }
-function ddlSnap() { try { DDL.hist.push(ddlG.getImageData(0, 0, DW, DH)); if (DDL.hist.length > 15) DDL.hist.shift(); } catch (e) {} }
+function ddlSnap(g = ddlG, hist = DDL.hist) { try { hist.push(g.getImageData(0, 0, DW, DH)); if (hist.length > 15) hist.shift(); } catch (e) {} }
 ddlCv.addEventListener('pointerdown', e => { e.preventDefault(); ddlCv.setPointerCapture(e.pointerId); ddlSnap(); DDL.drawing = true; DDL.last = ddlPos(e); ddlStroke(DDL.last, { ...DDL.last, x: DDL.last.x + .1 }); DDL.dirty = true; });
 ddlCv.addEventListener('pointermove', e => { if (!DDL.drawing) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) { const p = ddlPos(ev); ddlStroke(DDL.last, p); DDL.last = p; } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ddlCv.addEventListener(t, () => { DDL.drawing = false; }));
@@ -5177,9 +5186,10 @@ function ddlPencilObj() {
   add(g, new THREE.CylinderGeometry(.037, .037, .06, 6), new THREE.MeshStandardMaterial({ color: 0xff8aa8, roughness: .7 }), 0, .24, 0);
   g.rotation.set(.5, 0, -.3); return (ddlPencil = g);
 }
-function ddlOpen(d) {
+function ddlOpen(d, from) {
   DDL.open = d; DDL.hist = []; DDL.dirty = false; doodlePaper(ddlG, DW, DH, false);
-  if (d.img) { const im = new Image(); im.onload = () => { if (DDL.open === d) ddlG.drawImage(im, 0, 0, DW, DH); }; im.src = d.img; }
+  if (from) ddlG.drawImage(from, 0, 0, DW, DH);
+  else if (d.img) { const im = new Image(); im.onload = () => { if (DDL.open === d) ddlG.drawImage(im, 0, 0, DW, DH); }; im.src = d.img; }
   $('#ddlTitle').textContent = d.img ? `✏️ ${d.name || '친구'} 의 낙서에 덧그리기` : `✏️ 도화지 ${d.i + 1}번에 낙서하기`;
   $('#ddlName').value = myName || ''; ddlDlg.hidden = false; ddlBtn.hidden = true;
   if (!handItem || handItem.kind !== 'pencil') holdItem(ddlPencilObj(), 'pencil', { oneHand: true });
@@ -5187,23 +5197,27 @@ function ddlOpen(d) {
 function ddlClose() { ddlDlg.hidden = true; DDL.open = null; DDL.drawing = false; canvas.focus(); }
 function ddlPost() {
   const d = DDL.open; if (!d) return;
-  const nm = ($('#ddlName').value.trim() || myName || '친구').slice(0, 10);
-  if (nm && nm !== myName) { myName = nm; try { localStorage.setItem('santaworld.name', myName); } catch (e) {} pushPresence(true); }
-  const out = document.createElement('canvas'); out.width = 640; out.height = 480; out.getContext('2d').drawImage(ddlCv, 0, 0, 640, 480);
-  const img = out.toDataURL('image/jpeg', .72), at = Date.now();
-  doodleApply(d.i, img, nm, true, true); doodleSaved[d.i].at = at; doodleStore();
-  if (room) room.emit('chat', { doodle: d.i, img, name: nm, at }).catch(() => {});
-  ddlClose(); sfx('gift'); dustBurst(d.slot.p.clone(), 40, 3); toast('🖼 내 낙서가 눈꽃낙서 전시장에 걸렸어요!');
+  doodlePublish(d, ddlCv, $('#ddlName').value); ddlClose();
+  dustBurst(d.slot.p.clone(), 40, 3); toast('🖼 내 낙서가 눈꽃낙서장 벽에 걸렸어요!');
   say('우와, 멋진 낙서구나! 지나가는 친구들도 다 볼 수 있단다. 호호호!', 4.5);
   if (player.userData.rig) { avPlay(player, 'Cheer', .2); P.animLock = 1.2; P.animName = 'Cheer'; }
 }
+function doodlePublish(d, src, nm0) {
+  const nm = (String(nm0 || '').trim() || myName || '친구').slice(0, 10);
+  if (nm && nm !== myName) { myName = nm; try { localStorage.setItem('santaworld.name', myName); } catch (e) {} pushPresence(true); }
+  const out = document.createElement('canvas'); out.width = 640; out.height = 480; out.getContext('2d').drawImage(src, 0, 0, 640, 480);
+  const img = out.toDataURL('image/jpeg', .72), at = Date.now();
+  doodleApply(d.i, img, nm, true, true); doodleSaved[d.i].at = at; doodleStore();
+  if (room) room.emit('chat', { doodle: d.i, img, name: nm, at }).catch(() => {});
+  sfx('gift');
+}
 $('#ddlPost').addEventListener('click', ddlPost);
 $('#ddlX').addEventListener('click', ddlClose);
-ddlBtn.addEventListener('click', e => { e.stopPropagation(); if (DOODLE_NEAR) ddlOpen(DOODLE_NEAR); });
+ddlBtn.addEventListener('click', e => { e.stopPropagation(); if (DOODLE_NEAR) ddl3Start(DOODLE_NEAR); });
 let DOODLE_NEAR = null;
 addEventListener('keydown', e => {
   if (!ddlDlg.hidden) { if (/INPUT|TEXTAREA/.test(e.target.tagName)) { if (e.code === 'Enter') { e.preventDefault(); ddlPost(); } return; } e.stopImmediatePropagation(); if (e.code === 'Escape') ddlClose(); if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') $('#ddlUndo').click(); return; }
-  if (e.code !== 'KeyE' || !DOODLE_NEAR || actionKind || P.mode !== 'walk' || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.stopImmediatePropagation(); ddlOpen(DOODLE_NEAR);
+  if (e.code !== 'KeyE' || !DOODLE_NEAR || actionKind || P.mode !== 'walk' || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.stopImmediatePropagation(); ddl3Start(DOODLE_NEAR);
 }, true);
 addEventListener('keyup', e => { if (!ddlDlg.hidden) e.stopImmediatePropagation(); }, true);
 tickers.push(() => {
@@ -5211,13 +5225,94 @@ tickers.push(() => {
   const inside = galRoot.visible && P.mode === 'walk' && galD(P.pos.x, P.pos.z) < .5 && Math.abs(P.pos.y - GAL.c.y) < 2;
   // 전시장 안에서는 연필을 손에 쥐고 다녀요
   if (inside && !handItem) holdItem(ddlPencilObj(), 'pencil', { oneHand: true });
-  if (!inside && handItem && handItem.kind === 'pencil' && ddlDlg.hidden) dropItem();
-  if (inside && ddlDlg.hidden) { let bd = 5.5; for (const d of DOODLES) { const dx = P.pos.x - d.slot.p.x, dz = P.pos.z - d.slot.p.z, dist = Math.hypot(dx, dz), front = dx * d.slot.n.x + dz * d.slot.n.z; if (front > .3 && dist < bd) { bd = dist; DOODLE_NEAR = d; } } }
+  if (!inside && handItem && handItem.kind === 'pencil' && ddlDlg.hidden && !DDL3.on) dropItem();
+  if (inside && ddlDlg.hidden && !DDL3.on) { let bd = 5.5; for (const d of DOODLES) { const dx = P.pos.x - d.slot.p.x, dz = P.pos.z - d.slot.p.z, dist = Math.hypot(dx, dz), front = dx * d.slot.n.x + dz * d.slot.n.z; if (front > .3 && dist < bd) { bd = dist; DOODLE_NEAR = d; } } }
   const show = !!DOODLE_NEAR; if (ddlBtn.hidden === show) ddlBtn.hidden = !show;
-  if (show) { const s = (isTouch ? '' : 'E · ') + (DOODLE_NEAR.img ? '✏️ 연필 잡고 덧그리기' : '✏️ 연필 잡고 낙서하기'); if (ddlBtn.textContent !== s) ddlBtn.textContent = s; }
+  if (show) { const s = (isTouch ? '' : 'E · ') + (DOODLE_NEAR.img ? '✏️ 벽 도화지에 덧그리기' : '✏️ 벽 도화지에 바로 낙서하기'); if (ddlBtn.textContent !== s) ddlBtn.textContent = s; }
 });
 SPAWNS.gallery = () => teleport(GAL.spawn, GAL.yaw, () => { if (!galRoot.userData.hi) { galRoot.userData.hi = 1; setTimeout(() => say('누구나 낙서를 전시하는 눈꽃낙서 전시장에 들어와~ 하얀 도화지 앞에 가면 연필로 낙서할 수 있단다!', 6), 600); } });
-window.__doodle = { DOODLES, ddlOpen, ddlPost, doodleNet, doodleSaved };
+// ---------- 3D 공간에서 벽 도화지에 바로 낙서하기 ----------
+//   도화지 앞에서 버튼(E) → 카메라가 도화지 앞으로 다가가고, 화면을 손가락·마우스로 그으면 벽 도화지에 바로 연필 선이 그려져요.
+Object.assign(DDL3, { d: null, cv: null, g: null, tex: null, hist: [], drawing: false, last: null, camP: new THREE.Vector3(), camT: new THREE.Vector3(), stand: new THREE.Vector3(), facing: 0 });
+const ddl3Ray = new THREE.Raycaster(), ddl3V = new THREE.Vector2();
+const ddl3Bar = document.createElement('div'); ddl3Bar.id = 'ddl3Bar'; ddl3Bar.hidden = true;
+ddl3Bar.innerHTML = `<div class="t3" id="ddl3Tools"></div><div class="r3"><input id="ddl3Name" maxlength="10" placeholder="이름"><button class="btn" id="ddl3Undo">↶</button><button class="btn" id="ddl3Big">🔍 크게 그리기</button><button class="btn primary" id="ddl3Post">🖼 전시하기</button><button class="btn" id="ddl3X">그만</button></div><p class="h3">화면을 그으면 벽 도화지에 바로 그려져요</p>`;
+document.body.appendChild(ddl3Bar);
+{ const st = document.createElement('style'); st.textContent = `
+#ddl3Bar{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(760px,calc(100vw - 16px));box-sizing:border-box;padding:8px 10px;border-radius:18px;background:rgba(234,246,255,.94);border:3px solid #9ac4ea;box-shadow:0 4px 18px rgba(0,0,0,.3);font-family:var(--display);color:#2a4160}
+#ddl3Bar[hidden]{display:none}
+#ddl3Bar .t3{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:6px}
+#ddl3Bar .t3 button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.25);cursor:pointer;font-size:15px;padding:0}
+#ddl3Bar .t3 button.on{outline:3px solid #2a6ad0;outline-offset:1px}
+#ddl3Bar .t3 .sz{width:auto;border-radius:16px;padding:0 9px;background:#fff;color:#2a4160;font-family:inherit;font-size:13px}
+#ddl3Bar .r3{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+#ddl3Bar .r3 input{width:110px;font:inherit;font-size:14px;padding:7px 10px;border-radius:10px;border:2px solid #9ac4ea;background:#fff;color:#2a4160}
+#ddl3Bar .r3 .btn{font-size:14px;padding:8px 12px}
+#ddl3Bar .h3{margin:5px 0 0;text-align:center;font-size:12px;color:#5a7aa0}
+.ddl3On #spaceDock,.ddl3On #help,.ddl3On #joy,.ddl3On #jumpBtn,.ddl3On #act,.ddl3On #ddlBtn,.ddl3On #galBtn,.ddl3On #chatBtn{display:none!important}
+.ddl3On canvas{cursor:${PENCIL_CUR}}`; document.head.appendChild(st); }
+{ const tl = $('#ddl3Tools');
+  DDL_COLORS.forEach(([c, n], k) => { const b = document.createElement('button'); b.style.background = c; b.title = n; b.setAttribute('aria-label', n + ' 연필'); b.dataset.c = c; if (!k) b.classList.add('on'); tl.append(b); });
+  const er = document.createElement('button'); er.textContent = '🧽'; er.title = '지우개'; er.dataset.c = 'erase'; er.style.background = '#fff'; tl.append(er);
+  [['가늘게', 3], ['보통', 6], ['굵게', 14]].forEach(([n, v]) => { const b = document.createElement('button'); b.className = 'sz' + (v === 6 ? ' on' : ''); b.textContent = n; b.dataset.s = v; tl.append(b); });
+  tl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.dataset.s) { DDL.size = +b.dataset.s; tl.querySelectorAll('.sz').forEach(x => x.classList.toggle('on', x === b)); return; }
+    DDL.erase = b.dataset.c === 'erase'; if (!DDL.erase) DDL.color = b.dataset.c; tl.querySelectorAll('button:not(.sz)').forEach(x => x.classList.toggle('on', x === b)); });
+}
+function ddl3Start(d) {
+  if (DDL3.on) return; const n = d.slot.n, p = d.slot.p;
+  const cv = document.createElement('canvas'); cv.width = DW; cv.height = DH; const g = cv.getContext('2d');
+  doodlePaper(g, DW, DH, false); if (d.img) g.drawImage(d.canvas, 0, 0, DW, DH);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  Object.assign(DDL3, { on: true, d, cv, g, tex, hist: [], drawing: false, last: null });
+  DDL3.bloomT = bloom.threshold; bloom.threshold = .97;   // 하얀 도화지가 눈부시게 번지지 않게
+  d.mat.map = tex; d.mat.needsUpdate = true;
+  // 카메라: 도화지 정면 조금 떨어진 곳 · 캐릭터: 도화지 오른쪽 앞에 서서 연필 들기
+  const side = new THREE.Vector3(-n.z, 0, n.x);
+  DDL3.camT.copy(p).addScaledVector(n, .05); DDL3.camP.copy(p).addScaledVector(n, isTouch ? 5.2 : 4.6); DDL3.camP.y += .15;
+  DDL3.stand.set(p.x, GAL.c.y, p.z).addScaledVector(n, 1.1).addScaledVector(side, -1.9); DDL3.facing = Math.atan2(-n.x, -n.z);
+  if (!handItem || handItem.kind !== 'pencil') holdItem(ddlPencilObj(), 'pencil', { oneHand: true });
+  $('#ddl3Name').value = myName || ''; ddl3Bar.hidden = false; document.body.classList.add('ddl3On');
+  toast(d.img ? '✏️ 벽 도화지에 덧그려 보세요' : '✏️ 화면을 그으면 벽 도화지에 바로 그려져요');
+}
+function ddl3Stop(keep) {
+  if (!DDL3.on) return; const d = DDL3.d; DDL3.on = false; DDL3.drawing = false; bloom.threshold = DDL3.bloomT;
+  d.mat.map = d.tex; d.mat.needsUpdate = true; if (!keep && DDL3.tex) DDL3.tex.dispose();
+  ddl3Bar.hidden = true; document.body.classList.remove('ddl3On');
+  camYaw = DDL3.facing + Math.PI; camPitch = .15; camDist = 6; canvas.focus();
+}
+function ddl3Hit(e) {
+  const r = canvas.getBoundingClientRect(); ddl3V.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ddl3Ray.setFromCamera(ddl3V, camera); const h = ddl3Ray.intersectObject(DDL3.d.mesh, false)[0];
+  return h && h.uv ? { x: h.uv.x * DW, y: (1 - h.uv.y) * DH, p: e.pressure > 0 && e.pointerType === 'pen' ? e.pressure : .6 } : null;
+}
+addEventListener('pointerdown', e => {
+  if (!DDL3.on || e.target !== canvas) return; e.stopImmediatePropagation(); e.preventDefault();
+  const p = ddl3Hit(e); if (!p) return; try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
+  ddlSnap(DDL3.g, DDL3.hist); DDL3.drawing = e.pointerId; DDL3.last = p; ddlStroke(p, { ...p, x: p.x + .1 }, DDL3.g); DDL3.tex.needsUpdate = true;
+}, true);
+addEventListener('pointermove', e => {
+  if (!DDL3.on || DDL3.drawing !== e.pointerId) return; e.stopImmediatePropagation();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const ev of (evs.length ? evs : [e])) { const p = ddl3Hit(ev); if (p && DDL3.last) ddlStroke(DDL3.last, p, DDL3.g); DDL3.last = p; }
+  DDL3.tex.needsUpdate = true;
+}, true);
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (DDL3.on && DDL3.drawing === e.pointerId) { DDL3.drawing = false; e.stopImmediatePropagation(); } }, true));
+addEventListener('wheel', e => { if (DDL3.on) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+$('#ddl3Undo').addEventListener('click', () => { const im = DDL3.hist.pop(); if (im) { DDL3.g.putImageData(im, 0, 0); DDL3.tex.needsUpdate = true; } });
+$('#ddl3X').addEventListener('click', () => ddl3Stop());
+$('#ddl3Big').addEventListener('click', () => { const d = DDL3.d, cv = DDL3.cv; ddl3Stop(); ddlOpen(d, cv); });
+$('#ddl3Post').addEventListener('click', () => {
+  const d = DDL3.d, cv = DDL3.cv; ddl3Stop(true); doodlePublish(d, cv, $('#ddl3Name').value);
+  dustBurst(d.slot.p.clone(), 40, 3); toast('🖼 내 낙서가 눈꽃낙서장 벽에 걸렸어요!'); say('우와, 멋진 낙서구나! 지나가는 친구들도 다 볼 수 있단다. 호호호!', 4.5);
+  if (player.userData.rig) { avPlay(player, 'Cheer', .2); P.animLock = 1.2; P.animName = 'Cheer'; }
+});
+addEventListener('keydown', e => {
+  if (!DDL3.on || /INPUT|TEXTAREA/.test(e.target.tagName)) return; e.stopImmediatePropagation();
+  if (e.code === 'Escape') ddl3Stop(); if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') $('#ddl3Undo').click();
+}, true);
+addEventListener('keyup', e => { if (DDL3.on) e.stopImmediatePropagation(); }, true);
+tickers.push(() => { if (!DDL3.on) return; if (P.mode !== 'walk') { ddl3Stop(); return; } P.pos.copy(DDL3.stand); P.vy = 0; P.facing = DDL3.facing; keys.KeyW = keys.KeyA = keys.KeyS = keys.KeyD = keys.ArrowUp = keys.ArrowDown = keys.ArrowLeft = keys.ArrowRight = false; });
+window.__doodle = { DOODLES, ddlOpen, ddlPost, doodleNet, doodleSaved, DDL3, ddl3Start, ddl3Stop };
 // =====================================================================
 // ♨️ 눈꽃하트탕 — 대기 라운지에서 내려다보이는 하트 모양 눈 노천탕 (큰·중간·작은 하트 3개)
 //   눈꽃 미로처럼 하얗고 반짝이는 둥근 눈 테두리 + 맑은 하늘빛 물(앉으면 목까지) + 김

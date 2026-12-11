@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sangsangjangsu.santaworld",
+      "sha256_cert_fingerprints": [
+        "AA:F3:99:12:F9:D5:4E:D0:DC:7F:3C:A1:8B:32:FB:F1:30:A6:E6:39:88:56:62:DE:28:71:AE:25:C4:D2:09:A6"
+      ]
+    }
+  }
+]

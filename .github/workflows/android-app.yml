@@ -25,6 +25,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+      - run: echo "::notice::안드로이드 SDK 준비 완료"
       - name: APK·AAB 빌드(서명 전)
         working-directory: android
         run: |
@@ -35,18 +36,19 @@ jobs:
             grep -E "error|Error|FAILURE|What went wrong|>" ../gradle.log | tail -25 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           fi
-          find app/build/outputs -name '*.apk' -o -name '*.aab'
+          echo "::notice::빌드 성공: $(find app/build/outputs -name '*.apk' -o -name '*.aab' | tr '\n' ' ')"
           mkdir -p ../out
           VER=$(grep -m1 'versionName' app/build.gradle | sed 's/[^0-9.]//g')
           echo "VER=$VER" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release-unsigned.apk "../out/santa-world-$VER-unsigned.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "../out/santa-world-$VER-unsigned.aab"
+          cp "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" "../out/santa-world-$VER-unsigned.apk"
+          cp "$(find app/build/outputs/bundle/release -name '*.aab' | head -1)" "../out/santa-world-$VER-unsigned.aab"
           ls -la ../out
       - name: 임시 릴리스에 올리기
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-v${VER}-build${GITHUB_RUN_NUMBER}"
+          echo "::notice::릴리스 올리는 중 $TAG"
           gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" \
             --title "안드로이드 앱 ${VER} (빌드 ${GITHUB_RUN_NUMBER}, 서명 전)" \
             --notes "갤럭시 스토어·원스토어용 서명 전 파일이에요. 서명한 뒤 스토어에 올려요."

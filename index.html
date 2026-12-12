@@ -306,7 +306,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div class="hud" id="tr">
   <button class="btn primary" id="rideBtn" data-ic="🎢" aria-label="라이드 바로 타기">라이드 바로 타기</button>
-  <button class="btn" id="myTreeBtn" data-ic="🎄" aria-label="내 트리">🎄 내 트리</button>
+  <button class="btn" id="myTreeBtn" hidden data-ic="🎄" aria-label="내 트리">🎄 내 트리</button>
   <button class="btn" id="nftBtn" data-ic="🖼️" aria-label="눈꽃미술관 바로 가기">❄ 눈꽃미술관</button>
   <button class="btn red" id="fsBtn" data-ic="⤢" aria-label="전체 화면" hidden>전체 화면</button>
   <button class="btn" id="menuBtn" data-ic="⚙️" aria-label="설정" aria-expanded="false">⚙ 설정</button>
@@ -2869,8 +2869,9 @@ function makeMiniTree() {
   return { g, cones };
 }
 let myOrn = []; try { myOrn = JSON.parse(localStorage.getItem(MYTREE_KEY) || '[]'); } catch (e) {}
-const MYT = makeMiniTree(); MYT.g.position.set(15, HUB_TOP, -1); scene.add(MYT.g);
-{ const lb = makeLabel('나의 트리', '오른쪽 위 🎄 버튼으로 꾸미기', 6); lb.position.set(15, 8.4, -1); scene.add(lb); const l = new THREE.PointLight(0xffb060, 1.2, 14, 1.6); l.position.set(15, 4, 1); scene.add(l); }
+const MYTREE_ON = false;   // (v2.9) 사용자 요청: 광장 큰 트리 장식과 겹쳐서 '나만의 트리 꾸미기'는 뺐어요 (true 로 되돌리기)
+const MYT = makeMiniTree(); MYT.g.position.set(15, HUB_TOP, -1); if (MYTREE_ON) scene.add(MYT.g);
+if (MYTREE_ON) { const lb = makeLabel('나의 트리', '오른쪽 위 🎄 버튼으로 꾸미기', 6); lb.position.set(15, 8.4, -1); scene.add(lb); const l = new THREE.PointLight(0xffb060, 1.2, 14, 1.6); l.position.set(15, 4, 1); scene.add(l); }
 const myOrnGroup = new THREE.Group(); MYT.g.add(myOrnGroup);
 function placeOrn(parent, o) { const m = makeOrn(o.k); m.position.set(o.x, o.y, o.z); m.rotation.y = Math.atan2(o.x, o.z); parent.add(m); return m; }
 function rebuildMyTree() { myOrnGroup.clear(); myOrn.forEach(o => placeOrn(myOrnGroup, o)); if (treeUi.orn) { treeUi.orn.clear(); myOrn.forEach(o => placeOrn(treeUi.orn, o)); } try { localStorage.setItem(MYTREE_KEY, JSON.stringify(myOrn)); } catch (e) {} }
@@ -3644,7 +3645,7 @@ function frame(now) {
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);
-  audioTick(dt); updateHud(dt); treeUiTick(); $('#myTreeBtn').hidden = P.mode === 'intro' || P.mode === 'selfie'; $('#nftBtn').hidden = P.mode === 'intro' || P.mode === 'selfie';
+  audioTick(dt); updateHud(dt); treeUiTick(); $('#myTreeBtn').hidden = !MYTREE_ON || P.mode === 'intro' || P.mode === 'selfie'; $('#nftBtn').hidden = P.mode === 'intro' || P.mode === 'selfie';
   composer.render();
   requestAnimationFrame(frame);
 }
@@ -3704,7 +3705,7 @@ const COMP = [['진저', 3], ['쿠키', 0], ['방울', 2], ['호두', 6], ['별�
   mine.slice(0, 4).forEach(m => { if (typeof m.i !== 'number' || m.i < 0 || m.i >= SM_SPOTS.length) return; const old = SNOWMEN.find(o => o.i === m.i); if (old) { if (!old.npc) return; removeSnowman(old); } placeSnowman({ i: m.i, cfg: window.SnowState ? SnowState.normalize(m.cfg) : m.cfg, size: Math.max(.8, Math.min(1.7, +m.size || 1)), name: String(m.name || myName).slice(0, 10), mine: true }); }); }
 const TALK = {
   camp: ['심심하지? 같이 눈싸움 할래? F를 눌러 눈을 뭉쳐 봐!', '눈사람 마당 빈 자리에서 다같이 눈사람 만들자! 우리가 같이 굴려 줄게', '모닥불 옆 의자에 앉아서 이야기하자~', '누운 의자에서 별똥별 봤어? 소원 빌었어?', '저기 눈사람들 구경 가 볼래? 다 다르게 생겼어!'],
-  hub: ['산타 할아버지 썰매 같이 탈래?', '트리에 하트 소원 고리 걸어 봤어?', '주황색 포털로 내려가면 별빛 캠핑장이 있어! 눈싸움 하자~', '선물상자 점프맵 꼭대기까지 가 봤어?', '오른쪽 위 내 트리 버튼으로 나만의 트리 꾸며 봤어?'],
+  hub: ['산타 할아버지 썰매 같이 탈래?', '트리에 하트 소원 고리 걸어 봤어?', '주황색 포털로 내려가면 별빛 캠핑장이 있어! 눈싸움 하자~', '선물상자 점프맵 꼭대기까지 가 봤어?'],
   any: ['뭐 하고 있었어? 같이 놀자~', '메리 크리스마스! 오늘 기분 어때?', '심심해 보여서 왔어! 히히'],
 };
 const FIRE_TALK = ['올해 받고 싶은 선물은 뭐야?', '나는 눈사람 굴리기가 제일 좋아!', '산타 할아버지 썰매 소리 들었어? 슝~ 하고 지나가더라', '모닥불 냄새 너무 좋다~', '인어의 바다에서 산타모자 물고기 봤어?', '구름 솜사탕 진짜 달콤했어!', '내년에도 여기서 같이 놀자', '마시멜로 구워 먹고 싶다~', '별똥별 보면 무슨 소원 빌 거야?'];
@@ -5762,77 +5763,86 @@ const IGLOOS = [], IGLOO_SEATS = [];
   tickers.push(t => IGLOOS.forEach((g, i) => { const gl = g.userData.glow; if (gl) gl.material.opacity = .45 + Math.sin(t * 2 + i * 1.7) * .08 + Math.sin(t * 7.3 + i) * .03; }));
 }
 
-// ---------- 🎣 캠핑장 얼음 낚시터 (v2.8) ----------
-//   새 모델 파일 없이 코드로만 그려요 (처음 로딩 시간 그대로). 구멍 옆 의자에 앉으면 낚싯대가 생기고,
-//   찌가 쏙 들어갈 때 '당기기'(E · Space · 버튼)를 누르면 물고기를 낚아요. 하트 물고기 = 별사탕 5개.
-const ICEFISH = { holes: [], seats: [], seat: null, st: 'off', t: 0, catch: null, show: null, rod: null, line: null, bob: null, heartP: .2, reward: 5, n: 0 };
-const ICE_FISH_KINDS = [
-  { id: 'santa', nm: '산타모자 물고기', col: 0xff7a4a, hat: true },
-  { id: 'snow', nm: '눈꽃 물고기', col: 0x9ad8ff },
-  { id: 'star', nm: '별빛 물고기', col: 0xffd84a },
-  { id: 'mint', nm: '민트 물고기', col: 0x7ae0b8 }
-];
+// ---------- 🎣 눈꽃낚시터 (v2.9) ----------
+//   모닥불 곁 5군데: 눈덩이 의자 + 얼음 구멍 + 꽂아 둔 낚싯대. 의자에 앉으면 낚싯대를 들고,
+//   찌가 쏙 들어갈 때 '당기기'(E · Space · 버튼)를 누르면 물고기를 낚아요. 물고기 색은 랜덤.
+//   10마리 중 1마리꼴로 하트 물고기(models/heartfish.glb, 입장 뒤 따로 불러옴) → 별사탕 5개가 톡톡 튀어나와요.
+const ICEFISH = { holes: [], seats: [], seat: null, st: 'off', t: 0, catch: null, show: null, rod: null, line: null, bob: null, heartP: .1, reward: 5, n: 0, pops: [] };
+const ICE_FISH_NAMES = ['눈꽃 물고기', '별빛 물고기', '방울 물고기', '사탕 물고기', '구름 물고기', '오로라 물고기'];
+// 하트 물고기 색 바꾸기: 화면에 그린 색을 색상환에서 돌려요 (모양·무늬는 그대로)
+function hueMat(m, hue) {
+  const mm = m.clone(); mm.onBeforeCompile = sh => { sh.uniforms.uHue = { value: hue };
+    sh.fragmentShader = 'uniform float uHue;\nvec3 hueRot(vec3 c, float a) { const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }\n' + sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n gl_FragColor.rgb = max(hueRot(gl_FragColor.rgb, uHue), 0.);'); };
+  mm.customProgramCacheKey = () => 'hueRot'; return mm;
+}
 function iceFishMesh(kind) {
   const g = new THREE.Group();
-  if (kind === 'heart') {
+  if (kind === 'heart' && XMODELS.heartfish) {
+    const src = XMODELS.heartfish, o = src.clone(true), hue = Math.random() < .3 ? 0 : R(.5, 5.8);
+    o.traverse(m => { if (m.isMesh) m.material = hueMat(m.material, hue); });
+    o.scale.setScalar(.62 / src.userData.h); o.rotation.y = Math.PI; g.add(o); g.userData.hue = hue; return g;   // 모델은 입이 -x → 돌려서 +x
+  }
+  if (kind === 'heart') {   // 모델을 아직 못 받았으면 코드로 그린 하트 물고기
     const s = new THREE.Shape(); s.moveTo(0, -.42); s.bezierCurveTo(-.08, -.3, -.5, -.08, -.5, .14); s.bezierCurveTo(-.5, .38, -.26, .46, -.12, .4); s.bezierCurveTo(-.05, .37, 0, .3, 0, .26); s.bezierCurveTo(0, .3, .05, .37, .12, .4); s.bezierCurveTo(.26, .46, .5, .38, .5, .14); s.bezierCurveTo(.5, -.08, .08, -.3, 0, -.42);
     const geo = new THREE.ExtrudeGeometry(s, { depth: .22, bevelEnabled: true, bevelThickness: .08, bevelSize: .06, bevelSegments: 3, curveSegments: 16 }); geo.center();
-    const body = add(g, geo, new THREE.MeshStandardMaterial({ color: 0xff3c6e, roughness: .35, emissive: 0xff2a5a, emissiveIntensity: .45 }));
-    body.rotation.set(0, Math.PI / 2, Math.PI / 2);   // 하트 끝이 꼬리 쪽(-x)
-    const tail = add(g, new THREE.ConeGeometry(.26, .38, 3), new THREE.MeshStandardMaterial({ color: 0xff8ab0, roughness: .5, emissive: 0xff4a80, emissiveIntensity: .35 }), -.6, 0, 0); tail.rotation.z = -Math.PI / 2; tail.scale.z = .35;
+    const col = new THREE.Color().setHSL(Math.random(), .75, .66);
+    const body = add(g, geo, new THREE.MeshStandardMaterial({ color: col, roughness: .35, emissive: col, emissiveIntensity: .4 })); body.rotation.set(0, Math.PI / 2, Math.PI / 2);
+    const tail = add(g, new THREE.ConeGeometry(.26, .38, 3), new THREE.MeshStandardMaterial({ color: 0xfff08a, roughness: .5, emissive: 0xffe06a, emissiveIntensity: .35 }), -.6, 0, 0); tail.rotation.z = -Math.PI / 2; tail.scale.z = .35;
     [-1, 1].forEach(sd => { add(g, new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), .26, .1, sd * .19); add(g, new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0x2a1020 }), .3, .1, sd * .23); });
-  } else {
-    const k = ICE_FISH_KINDS.find(f => f.id === kind) || ICE_FISH_KINDS[0];
-    const mat = new THREE.MeshStandardMaterial({ color: k.col, roughness: .4, emissive: k.col, emissiveIntensity: .25 });
-    const body = add(g, new THREE.SphereGeometry(.32, 18, 12), mat); body.scale.set(1.35, .85, .55);
-    const tail = add(g, new THREE.ConeGeometry(.22, .34, 3), mat, -.55, 0, 0); tail.rotation.z = -Math.PI / 2; tail.scale.z = .3;
-    [-1, 1].forEach(sd => { add(g, new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), .3, .07, sd * .15); add(g, new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0x102030 }), .33, .07, sd * .18); });
-    if (k.hat) { add(g, new THREE.ConeGeometry(.17, .34, 14), new THREE.MeshStandardMaterial({ color: 0xd8282a, roughness: .7 }), .12, .42, 0).rotation.z = -.35; add(g, new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), .2, .6, 0); add(g, new THREE.TorusGeometry(.16, .045, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), .07, .27, 0).rotation.x = Math.PI / 2; }
+    return g;
   }
+  // 보통 물고기: 색은 랜덤, 가끔 산타 모자
+  const col = new THREE.Color().setHSL(Math.random(), R(.55, .85), R(.55, .7));
+  const mat = new THREE.MeshStandardMaterial({ color: col, roughness: .4, emissive: col, emissiveIntensity: .25 });
+  const body = add(g, new THREE.SphereGeometry(.32, 18, 12), mat); body.scale.set(1.35, .85, .55);
+  const fin = new THREE.MeshStandardMaterial({ color: col.clone().offsetHSL(R(.1, .4), 0, .08), roughness: .5, emissive: col, emissiveIntensity: .2 });
+  const tail = add(g, new THREE.ConeGeometry(.22, .34, 3), fin, -.55, 0, 0); tail.rotation.z = -Math.PI / 2; tail.scale.z = .3;
+  const top = add(g, new THREE.ConeGeometry(.1, .2, 3), fin, -.05, .27, 0); top.scale.z = .3;
+  [-1, 1].forEach(sd => { add(g, new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), .3, .07, sd * .15); add(g, new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0x102030 }), .33, .07, sd * .18); });
+  if (Math.random() < .25) { add(g, new THREE.ConeGeometry(.17, .34, 14), new THREE.MeshStandardMaterial({ color: 0xd8282a, roughness: .7 }), .12, .42, 0).rotation.z = -.35; add(g, new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), .2, .6, 0); add(g, new THREE.TorusGeometry(.16, .045, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), .07, .27, 0).rotation.x = Math.PI / 2; g.userData.hat = true; }
   return g;
 }
+X_LIST.push(['heartfish', 'models/heartfish.glb']);   // 94KB · 입장 뒤 다른 장식 모델과 같이 받아요
 {
-  const C = CAMP.c, cy = C.y, a0 = Math.PI, PC = new THREE.Vector3(C.x + Math.cos(a0) * 22, cy, C.z + Math.sin(a0) * 22); ICEFISH.c = PC;
-  // 반짝이는 얼음판 (금 간 자국 + 얼음 밑 물고기 그림자)
-  const iceTex = canvasTex(512, 512, (g, W, H) => {
-    const bg = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W / 2); bg.addColorStop(0, '#e8f6ff'); bg.addColorStop(.7, '#bfe2fb'); bg.addColorStop(1, '#9fcff2'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.globalAlpha = .18; g.fillStyle = '#3a78b0'; for (let i = 0; i < 9; i++) { const x = 90 + Math.random() * 330, y = 90 + Math.random() * 330, r = Math.random() * 6; g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.ellipse(0, 0, 22, 9, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-20, 0); g.lineTo(-34, -9); g.lineTo(-34, 9); g.fill(); g.restore(); }
-    g.globalAlpha = .55; g.strokeStyle = '#ffffff'; g.lineWidth = 2; for (let i = 0; i < 14; i++) { let x = W / 2 + (Math.random() - .5) * 360, y = H / 2 + (Math.random() - .5) * 360; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (Math.random() - .5) * 70; y += (Math.random() - .5) * 70; g.lineTo(x, y); } g.stroke(); }
-    g.globalAlpha = 1;
-  });
-  const ice = add(scene, new THREE.CylinderGeometry(4.6, 4.8, .08, 48), new THREE.MeshStandardMaterial({ map: iceTex, roughness: .12, metalness: .1, emissive: 0x9ad0ff, emissiveIntensity: .28, transparent: true, opacity: .93 }), PC.x, cy, PC.z);
-  // 가장자리 눈 둔덕
-  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2 + R(-.05, .05); const m = add(scene, new THREE.SphereGeometry(R(.38, .6), 10, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xb8c8e8, emissiveIntensity: .25 }), PC.x + Math.cos(a) * 4.9, cy - .05, PC.z + Math.sin(a) * 4.9); m.scale.y = .45; }
+  const C = CAMP.c, cy = C.y;
+  const SPOTS = [[0, 2.35], [0, 3.85], [1, 4.35], [2, .3], [3, 3.85]];   // [모닥불 번호, 방향] · 의자·자판기·이글루·눈사람 자리를 피해 고른 자리
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x0e3a66, roughness: .05, metalness: .3, emissive: 0x0a2a55, emissiveIntensity: .6 });
+  const iceMat = new THREE.MeshStandardMaterial({ color: 0xd8f0ff, roughness: .15, metalness: .1, emissive: 0x9ad0ff, emissiveIntensity: .3, transparent: true, opacity: .9 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: .25, emissive: 0xbfe0ff, emissiveIntensity: .35 });
-  const stoolMat = new THREE.MeshStandardMaterial({ color: 0xa8743e, roughness: .8, emissive: 0x3a2410, emissiveIntensity: .25 });
-  const cushCols = [0xff6f98, 0x4aa0e0, 0xffc04a];
-  [0, 1, 2].forEach(i => {
-    const a = i / 3 * Math.PI * 2 + .35, h = new THREE.Vector3(PC.x + Math.cos(a) * 1.75, cy, PC.z + Math.sin(a) * 1.75);
-    const w = add(scene, new THREE.CircleGeometry(.6, 28), waterMat, h.x, cy + .05, h.z); w.rotation.x = -Math.PI / 2;
-    const rim = add(scene, new THREE.TorusGeometry(.66, .1, 8, 28), rimMat, h.x, cy + .06, h.z); rim.rotation.x = Math.PI / 2; rim.scale.z = .6;
-    for (let k = 0; k < 5; k++) { const b = R(0, 6.28); add(scene, new THREE.DodecahedronGeometry(R(.08, .15), 0), rimMat, h.x + Math.cos(b) * R(.85, 1.15), cy + .07, h.z + Math.sin(b) * R(.85, 1.15)).rotation.set(R(0, 3), R(0, 3), 0); }
-    // 물결 고리 (입질 때 퍼져요)
-    const rip = add(scene, new THREE.RingGeometry(.2, .26, 28), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0, depthWrite: false }), h.x, cy + .065, h.z); rip.rotation.x = -Math.PI / 2;
-    // 작은 나무 의자 + 방석 + 양동이
-    const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), sp = h.clone().addScaledVector(out, 1.5), ry = xFaceTo(sp.x, sp.z, h.x, h.z);
+  const snowM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xc8d4ee, emissiveIntensity: .32 });
+  const rodMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: .6 }), gripMat = new THREE.MeshStandardMaterial({ color: 0xd8282a, roughness: .7 });
+  const cushCols = [0xff6f98, 0x4aa0e0, 0xffc04a, 0x7ad0a0, 0xc08aff];
+  SPOTS.forEach(([fi, a], i) => {
+    const f = FIRES[fi]; if (!f) return; const fp = f.g.position, d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const h = fp.clone().addScaledVector(d, 6.9).setY(cy), sp = fp.clone().addScaledVector(d, 5.4).setY(cy), ry = xFaceTo(sp.x, sp.z, h.x, h.z), side = new THREE.Vector3(-d.z, 0, d.x);
+    // 얼음판 + 구멍
+    add(scene, new THREE.CylinderGeometry(1.25, 1.35, .06, 28), iceMat, h.x, cy, h.z);
+    const w = add(scene, new THREE.CircleGeometry(.55, 28), waterMat, h.x, cy + .04, h.z); w.rotation.x = -Math.PI / 2;
+    const rim = add(scene, new THREE.TorusGeometry(.6, .1, 8, 28), rimMat, h.x, cy + .05, h.z); rim.rotation.x = Math.PI / 2; rim.scale.z = .6;
+    for (let k = 0; k < 5; k++) { const b = R(0, 6.28); add(scene, new THREE.DodecahedronGeometry(R(.07, .13), 0), rimMat, h.x + Math.cos(b) * R(.8, 1.1), cy + .06, h.z + Math.sin(b) * R(.8, 1.1)).rotation.set(R(0, 3), R(0, 3), 0); }
+    const rip = add(scene, new THREE.RingGeometry(.2, .26, 28), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0, depthWrite: false }), h.x, cy + .055, h.z); rip.rotation.x = -Math.PI / 2;
+    // 눈덩이 의자 (아래 큰 눈덩이 + 등받이 눈덩이 + 방석)
     const st = new THREE.Group(); st.position.copy(sp); st.rotation.y = ry; scene.add(st);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => add(st, new THREE.CylinderGeometry(.04, .05, .36, 6), stoolMat, x * .2, .18, z * .2));
-    add(st, new THREE.CylinderGeometry(.33, .33, .06, 18), stoolMat, 0, .37, 0);
-    add(st, new THREE.CylinderGeometry(.3, .32, .06, 18), new THREE.MeshStandardMaterial({ color: cushCols[i], roughness: .9, emissive: cushCols[i], emissiveIntensity: .15 }), 0, .42, 0);
-    const side = new THREE.Vector3(-out.z, 0, out.x), bk = sp.clone().addScaledVector(side, .9).addScaledVector(out, -.1);
-    const bucket = add(scene, new THREE.CylinderGeometry(.24, .19, .38, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x5a8ad0, roughness: .5, side: THREE.DoubleSide, emissive: 0x2a4a80, emissiveIntensity: .2 }), bk.x, cy + .2, bk.z);
-    add(scene, new THREE.CircleGeometry(.2, 16), waterMat, bk.x, cy + .3, bk.z).rotation.x = -Math.PI / 2;
-    const hole = { p: h, rip, ripT: 0, i };
+    const s1 = add(st, new THREE.SphereGeometry(.42, 18, 12), snowM, 0, .2, 0); s1.scale.set(1, .55, 1);
+    const s2 = add(st, new THREE.SphereGeometry(.36, 16, 12), snowM, 0, .55, -.36); s2.scale.set(1.1, .95, .6);
+    add(st, new THREE.CylinderGeometry(.3, .32, .06, 18), new THREE.MeshStandardMaterial({ color: cushCols[i % 5], roughness: .9, emissive: cushCols[i % 5], emissiveIntensity: .15 }), 0, .41, 0);
+    // 눈에 꽂아 둔 낚싯대 (앉으면 손에 들어요)
+    const idle = new THREE.Group(); const rp = h.clone().addScaledVector(side, .95).addScaledVector(d, -.2); idle.position.copy(rp); scene.add(idle);
+    const mound = add(idle, new THREE.SphereGeometry(.2, 12, 8), snowM, 0, 0, 0); mound.scale.y = .6;
+    const ip = new THREE.Group(); idle.add(ip); ip.rotation.y = xFaceTo(rp.x, rp.z, h.x, h.z); ip.rotateX(.55);
+    add(ip, new THREE.CylinderGeometry(.016, .03, 1.7, 8), rodMat, 0, .85, 0); add(ip, new THREE.CylinderGeometry(.045, .045, .28, 10), gripMat, 0, .2, 0);
+    const tipW = ip.localToWorld(new THREE.Vector3(0, 1.7, 0));
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([tipW.clone().sub(rp), h.clone().setY(cy + .08).sub(rp)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 })); idle.add(ln);
+    const lb = makeLabel('❄ 눈꽃낚시터', '눈 의자에 앉아 E · 하트 물고기 🍬5', 3.6); lb.position.copy(h).addScaledVector(d, 1.3).setY(cy + 2.7); scene.add(lb);
+    const hole = { p: h, rip, ripT: 0, i, idle, lb };
     ICEFISH.holes.push(hole);
-    ICEFISH.seats.push({ kind: 'sit', fish: hole, pos: sp.clone(), ry, out: sp.clone().addScaledVector(out, 1.1) });
-    PROP_BLK.push({ x: h.x, z: h.z, r: .7, y: cy });
+    ICEFISH.seats.push({ kind: 'sit', fish: hole, pos: sp.clone(), ry, out: sp.clone().addScaledVector(side, 1.2) });
+    PROP_BLK.push({ x: h.x, z: h.z, r: .65, y: cy }, { x: sp.x, z: sp.z, r: .45, y: cy });
   });
-  const lb = makeLabel('🎣 얼음 낚시터', '구멍 옆 의자에서 E · 하트 물고기 = 🍬5', 8); lb.position.set(PC.x, cy + 5.2, PC.z); scene.add(lb);
-  // 낚싯대 · 줄 · 찌 (앉았을 때만 보여요)
+  // 손에 드는 낚싯대 · 줄 · 찌 (앉았을 때만 보여요)
   const rod = new THREE.Group(); rod.visible = false; scene.add(rod); ICEFISH.rod = rod;
-  const pole = add(rod, new THREE.CylinderGeometry(.018, .035, 1.9, 8), new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: .6 }), 0, .95, 0);
-  add(rod, new THREE.CylinderGeometry(.05, .05, .32, 10), new THREE.MeshStandardMaterial({ color: 0xd8282a, roughness: .7 }), 0, .2, 0);
+  add(rod, new THREE.CylinderGeometry(.018, .035, 1.9, 8), rodMat, 0, .95, 0);
+  add(rod, new THREE.CylinderGeometry(.05, .05, .32, 10), gripMat, 0, .2, 0);
   add(rod, new THREE.TorusGeometry(.07, .02, 6, 14), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: .6, roughness: .3 }), .06, .45, 0).rotation.y = Math.PI / 2;
   ICEFISH.tipL = new THREE.Vector3(0, 1.9, 0);
   const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -5853,34 +5863,43 @@ function iceFishCast(first) {
   fishBtn.classList.remove('bite'); fishBtn.textContent = '🎣 기다리는 중… 찌가 쏙 들어가면 당겨요';
 }
 function iceFishStart(c) {
-  sitDown(c); const F = ICEFISH; F.seat = c; camYaw = c.ry + Math.PI; camPitch = .5; camDist = 5.6;
-  F.rod.visible = F.line.visible = F.bob.visible = true; iceFishCast(true);
-  say(F.n ? '다시 낚시하러 왔구나! 찌가 쏙 들어가면 얼른 당기렴.' : '얼음 구멍 낚시다! 찌가 쏙 들어가면 「당기기」를 누르렴. 하트 물고기를 낚으면 별사탕 5개란다. 호호호!', 5);
+  sitDown(c); const F = ICEFISH; F.seat = c; camYaw = c.ry + Math.PI + .55; camPitch = .38; camDist = 6;
+  F.rod.visible = F.line.visible = F.bob.visible = true; c.fish.idle.visible = c.fish.lb.visible = false; iceFishCast(true);
+  say(F.n ? '다시 낚시하러 왔구나! 찌가 쏙 들어가면 얼른 당기렴.' : '눈꽃낚시터에 왔구나! 찌가 쏙 들어가면 「당기기」를 누르렴. 아주 가끔 하트 물고기가 잡히는데, 그러면 별사탕 5개란다. 호호호!', 5);
 }
 function iceFishEnd() {
-  const F = ICEFISH; F.seat = null; F.st = 'off'; F.rod.visible = F.line.visible = F.bob.visible = false; fishBtn.hidden = true; fishBtn.classList.remove('bite');
+  const F = ICEFISH; if (F.seat) F.seat.fish.idle.visible = F.seat.fish.lb.visible = true; F.seat = null; F.st = 'off'; F.rod.visible = F.line.visible = F.bob.visible = false; fishBtn.hidden = true; fishBtn.classList.remove('bite');
   if (F.show) { scene.remove(F.show.g); F.show = null; }
 }
 function fishPress() {
   const F = ICEFISH; if (!F.seat) return;
   if (F.st === 'wait') { F.st = 'early'; F.t = 1.3; fishBtn.textContent = '앗, 너무 일찍 당겼어요!'; say('아직 입질이 없었단다. 찌가 쏙 들어갈 때까지 기다려 보렴!', 3); return; }
   if (F.st !== 'bite') return;
-  const heart = Math.random() < F.heartP, kind = heart ? 'heart' : pick(ICE_FISH_KINDS).id, nm = heart ? '하트 물고기' : ICE_FISH_KINDS.find(k => k.id === kind).nm;
+  const heart = Math.random() < F.heartP, kind = heart ? 'heart' : 'fish'; let nm = heart ? '하트 물고기' : pick(ICE_FISH_NAMES);
   F.st = 'show'; F.t = 2.6; F.n++; fishBtn.classList.remove('bite');
   const g = iceFishMesh(kind); g.scale.setScalar(.01); g.position.copy(F.seat.fish.p).setY(CAMP.c.y + .1); scene.add(g);
-  F.show = { g, t: 0, from: F.seat.fish.p.clone().setY(CAMP.c.y + .1), to: P.pos.clone().add(new THREE.Vector3(0, 2.1, 0)).lerp(F.seat.fish.p.clone().setY(CAMP.c.y + 2.2), .45) };
+  F.show = { g, t: 0, from: F.seat.fish.p.clone().setY(CAMP.c.y + .1), to: P.pos.clone().add(new THREE.Vector3(0, 2.1, 0)).lerp(F.seat.fish.p.clone().setY(CAMP.c.y + 2.2), .45), big: heart };
   F.seat.fish.ripT = 1; sfx('jump');
-  if (heart) { starAdd(F.reward, '하트 물고기를 낚았어요!'); heartBurst(F.show.to.clone()); fishBtn.textContent = `💗 하트 물고기! 별사탕 +${F.reward}`; say(pick(['우와, 하트 물고기다! 별사탕 5개를 선물하마. 호호호!', '반짝반짝 하트 물고기를 낚았구나! 별사탕 5개 받으렴!']), 4); }
+  if (g.userData.hat) nm = '산타모자 ' + nm;
+  if (heart) { starAdd(F.reward, '하트 물고기를 낚았어요!'); heartBurst(F.show.to.clone()); iceCandyPop(F.show.to.clone(), F.reward); fishBtn.textContent = `💗 하트 물고기! 별사탕 +${F.reward}`; say(pick(['우와, 하트 물고기다! 별사탕 5개를 선물하마. 호호호!', '반짝반짝 하트 물고기를 낚았구나! 별사탕 5개 받으렴!']), 4); }
   else { fishBtn.textContent = `🐟 ${nm}를 낚았어요!`; toast(`🐟 ${nm}를 낚았어요 · 다시 놓아 줄게요`); }
+}
+// 하트 물고기: 별사탕이 톡톡 튀어나와 머리 위로 모였다가 쏙
+function iceCandyPop(p, n) {
+  for (let k = 0; k < n; k++) { const s = makeStarCandy(STAR_COLS[k % STAR_COLS.length], .3); s.position.copy(p); scene.add(s); const a = k / n * Math.PI * 2;
+    ICEFISH.pops.push({ s, t: -.8 - k * .07, v: new THREE.Vector3(Math.cos(a) * 1.6, R(3.2, 4.2), Math.sin(a) * 1.6), from: p.clone() }); }
 }
 window.__fish = { ICEFISH, iceFishStart, fishPress, iceFishEnd };
 fishBtn.addEventListener('click', e => { e.stopPropagation(); fishPress(); canvas.focus(); });
-ACT_EXTRA.fish = '🎣 얼음 구멍에서 낚시하기';
+ACT_EXTRA.fish = '🎣 눈 의자에 앉아 낚시하기';
 let actionFish = null;
 ACT_FN.fish = () => { if (actionFish) iceFishStart(actionFish); };
-ACT_PROBES.push(() => { actionFish = null; if (!(P.onGround && P.surf && P.surf.zone === 'camp')) return null; let bd = 1.9; for (const c of ICEFISH.seats) { const d = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z); if (d < bd) { bd = d; actionFish = c; } } return actionFish ? 'fish' : null; });
+ACT_PROBES.push(() => { actionFish = null; if (!(P.onGround && P.surf && P.surf.zone === 'camp')) return null; let bd = 1.7; for (const c of ICEFISH.seats) { const d = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z); if (d < bd) { bd = d; actionFish = c; } } return actionFish ? 'fish' : null; });
 tickers.push((t, dt) => {
   const F = ICEFISH;
+  F.pops = F.pops.filter(o => { o.t += dt; if (o.t < 0) { o.s.visible = false; return true; } o.s.visible = true; const head = P.pos.clone().add(new THREE.Vector3(0, 2.4, 0));
+    if (o.t < .7) { o.s.position.copy(o.from).addScaledVector(o.v, o.t); o.s.position.y -= 4.5 * o.t * o.t; } else { if (!o.mid) o.mid = o.s.position.clone(); const k = Math.min(1, (o.t - .7) / .45); o.s.position.lerpVectors(o.mid, head, k * k); o.s.scale.setScalar(1 - k * .7); }
+    o.s.rotation.y += dt * 8; if (o.t > 1.15) { scene.remove(o.s); return false; } return true; });
   F.holes.forEach(h => { if (h.ripT > 0) { h.ripT = Math.max(0, h.ripT - dt * .8); const k = 1 - h.ripT; h.rip.scale.setScalar(1 + k * 2.6); h.rip.material.opacity = h.ripT * .8; } });
   if (F.seat && seatOn !== F.seat) iceFishEnd();
   if (!F.seat) return;
@@ -5898,8 +5917,8 @@ tickers.push((t, dt) => {
   else if (F.st === 'bite') { if (F.t <= 0) { F.st = 'miss'; F.t = 1.4; fishBtn.classList.remove('bite'); fishBtn.textContent = '물고기가 미끼만 먹고 도망갔어요'; } }
   else if (F.st === 'early' || F.st === 'miss') { if (F.t <= 0) iceFishCast(); }
   else if (F.st === 'show') {
-    const s = F.show; if (s) { s.t += dt; const k = Math.min(1, s.t / .7); s.g.position.lerpVectors(s.from, s.to, k); s.g.position.y += Math.sin(k * Math.PI) * 1.2; s.g.scale.setScalar(.01 + k * 1.1); s.g.rotation.y = t * 2.2; s.g.rotation.z = Math.sin(t * 9) * .35;
-      if (F.t < .5) s.g.scale.setScalar(Math.max(.01, F.t * 2.2)); }
+    const s = F.show; if (s) { s.t += dt; const k = Math.min(1, s.t / .7); s.g.position.lerpVectors(s.from, s.to, k); s.g.position.y += Math.sin(k * Math.PI) * 1.2; s.g.scale.setScalar(.01 + k * (s.big ? 1.5 : 1.1)); s.g.rotation.y = t * 2.2; s.g.rotation.z = Math.sin(t * 9) * .35;
+      if (F.t < .5) s.g.scale.setScalar(Math.max(.01, F.t * (s.big ? 3 : 2.2))); }
     if (F.t <= 0) { if (s) { scene.remove(s.g); F.show = null; } iceFishCast(); }
   }
 });

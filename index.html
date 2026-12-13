@@ -1303,6 +1303,9 @@ const SPA = { c: new THREE.Vector3(140, VY + 1, -326), r: 29 };
 const spaD = (x, z) => Math.hypot(x - SPA.c.x, z - SPA.c.z);
 const SG = { c: new THREE.Vector3(200, VY + 1, -160), hx: 17, hz: 12, H: 7 };
 const sgD = (x, z) => Math.max(0, Math.max(Math.abs(x - SG.c.x) - SG.hx, Math.abs(z - SG.c.z) - SG.hz));
+// 순둥하트곰 숲 (캠핑장 서쪽 숲속 빈터) · 커다란 하트곰이 누워 자요 (v3.1)
+const BEAR = { c: new THREE.Vector3(-330, VY + 1, -240), r: 26 };
+const bearD = (x, z) => Math.hypot(x - BEAR.c.x, z - BEAR.c.z);
 const wintD = (x, z) => Math.min(Math.hypot(x - WINT.c.x, z - WINT.c.z), Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16);
 const inSchool = (x, z, pad = 0) => Math.hypot(x - WINT.b.x, z - WINT.b.z) < WINT.br + pad;
 const inAnnex = (x, z, pad = 0) => Math.hypot(x - WINT.a.x, z - WINT.a.z) < WINT.ar + pad;
@@ -1310,7 +1313,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
 {
   const gg = new THREE.PlaneGeometry(1600, 1600, 120, 120); gg.rotateX(-Math.PI / 2);
   const pa = gg.attributes.position;
-  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const bd = bearD(x, z) - BEAR.r; if (bd < 24) { const k = Math.min(1, Math.max(0, (24 - bd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (BEAR.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
   gg.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({ color: 0xf1f5ff, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .25 });
   groundMat.onBeforeCompile = sh => {
@@ -1342,7 +1345,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const houses = [];
   for (let x = -480; x <= 480; x += 26) for (let z = -720; z <= 260; z += 24) {
     const d = Math.min(Math.hypot(x, z), Math.hypot(x, z + 320));
-    const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76 || galD(x, z) < 26 || spaD(x, z) < SPA.r + 12 || sgD(x, z) < 26) continue;
+    const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76 || galD(x, z) < 26 || spaD(x, z) < SPA.r + 12 || sgD(x, z) < 26 || bearD(x, z) < BEAR.r + 26) continue;
     houses.push({ x: x + R(-6, 6), z: z + R(-6, 6), w: R(5, 9), d: R(5, 8), h: R(4, 8), r: pick([0, Math.PI / 2]) + R(-.15, .15) });
   }
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), wallMat, houses.length);
@@ -1372,7 +1375,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const treeGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0);
   const NT = 900; const trees = new THREE.InstancedMesh(treeGeo, M.pine, NT * 2);
   for (let i = 0; i < NT; i++) {
-    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
+    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
     o.rotation.set(0, R(0, 6), 0);
     o.position.set(x, y, z); o.scale.set(s, h, s); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
     o.position.set(x, y + h * .45, z); o.scale.set(s * .7, h * .7, s * .7); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
@@ -2431,13 +2434,14 @@ function zoneOf(pos) {
   if (P.surf && P.surf.zone === 'spa') return 'spa';
   if (P.surf && P.surf.zone === 'snowgal') return 'snowgal';
   if (campD(pos.x, pos.z) < 70 && pos.y < -40) return 'camp';
+  if (bearD(pos.x, pos.z) < 60 && pos.y < -40) return 'bear';
   if (Math.hypot(pos.x, pos.z) < 60) return 'hub';
   if (P.surf && P.surf.zone === 'dock' && P.onGround) return 'dock';
   if (P.surf && P.surf.zone === 'booth' && P.onGround) return 'booth';
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '✏️ 눈꽃낙서 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '✏️ 눈꽃낙서 전시장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2596,6 +2600,7 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'candy', ic: '🍭', nm: '솜사탕', full: '솜사탕 점핑장', c1: '#ffd0ec', c2: '#c0569a' },
   { go: 'winter', ic: '⛸️', nm: '놀이터', full: '겨울 놀이터·가게 거리', c1: '#c8eef5', c2: '#3b8fa8' },
   { go: 'camp', ic: '🏕️', nm: '캠핑장', full: '별빛 캠핑장', c1: '#d6d2ff', c2: '#5b55a8' },
+  { go: 'bear', ic: '🐻‍❄️', nm: '하트곰', full: '순둥하트곰 숲', c1: '#fff0f6', c2: '#e889b0' },
   { go: 'maze', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
   { go: 'gallery', ic: '🖍️', nm: '드로잉', full: '눈꽃낙서 전시장', c1: '#ffe6bd', c2: '#c08a3a' },
 ];
@@ -2620,7 +2625,7 @@ function musicTick(dt) {
   let want = 'ride';
   if (wishOpen) want = 'wish';
   else if (roll || (typeof MZ !== 'undefined' && MZ.on)) want = 'snow';
-  else { const cp = camera.position; if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaWish()) want = 'wish'; }
+  else { const cp = camera.position; if (bearD(cp.x, cp.z) < 60 && cp.y < -30) want = 'cloud'; else if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaWish()) want = 'wish'; }
   const np = $('#nowPlaying'); np.hidden = !musicOn || P.mode === 'intro';
   if (musicOn && musicShown !== want) { musicShown = want; np.textContent = '♪ ' + BGM_NAMES[want]; }
   for (const [k, tr] of Object.entries(tracks)) {
@@ -3481,7 +3486,7 @@ function updatePlayer(dt) {
   let nx = P.pos.x + mv.x * speed * dt, nz = P.pos.z + mv.z * speed * dt;
   if (SK.on && onIce(P.pos.x, P.pos.z)) { SK.v.x += mv.x * 15 * dt; SK.v.z += mv.z * 15 * dt; const fr = Math.max(0, 1 - dt * (ml > .05 ? .5 : .35)); SK.v.multiplyScalar(fr); const sv = SK.v.length(); if (sv > 14) SK.v.multiplyScalar(14 / sv); nx = P.pos.x + SK.v.x * dt; nz = P.pos.z + SK.v.z * dt; if (!onIce(nx, nz)) { SK.v.multiplyScalar(-.3); nx = P.pos.x; nz = P.pos.z; } if (sv > .5) { const tg = Math.atan2(SK.v.x, SK.v.z); let d = tg - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 6); } }
   else SK.v.set(0, 0, 0);
-  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y) || propBlocked(x, z, P.pos.y);
+  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y) || propBlocked(x, z, P.pos.y) || bearBlocked(x, z, P.pos.y);
   if (!blk(nx, nz)) { P.pos.x = nx; P.pos.z = nz; }
   else if (!blk(nx, P.pos.z)) P.pos.x = nx; else if (!blk(P.pos.x, nz)) P.pos.z = nz;
   if (ml > .05) { const target = Math.atan2(mv.x, mv.z); let d = target - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 12); }
@@ -3496,7 +3501,7 @@ function updatePlayer(dt) {
   for (const s of surfaces) if ((s.kind === 'disc' || s.kind === 'fn') && s.clampR && Math.abs(P.pos.y - s.top) < 1.5) { const dx = P.pos.x - s.c.x, dz = P.pos.z - s.c.z, d = Math.hypot(dx, dz); if (d > s.clampR && d < s.clampR + 6 && !surfaces.some(o => o !== s && o.kind === 'disc' && o.zone && o.zone === s.zone && Math.hypot(P.pos.x - o.c.x, P.pos.z - o.c.z) < o.clampR)) { P.pos.x = s.c.x + dx / d * s.clampR; P.pos.z = s.c.z + dz / d * s.clampR; } }
   if (PZ.active && P.pos.y < PZ.c.y - 24 && Math.hypot(P.pos.x - PZ.c.x, P.pos.z - PZ.c.z) < 90) { toast('앗, 피자에서 떨어졌어요! 다시 첫 피자로'); P.pos.copy(PZ.start); P.vy = 0; }
   else if (P.pos.y < CANDYP.c.y - 30 && P.pos.distanceTo(CANDYP.c) < 90) { toast('구름 아래로 퐁! 다시 점핑장으로'); SPAWNS.candy(); }
-  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12) && (spaD(P.pos.x, P.pos.z) > SPA.r + 12 || P.pos.y < SPA.c.y - 12) && (sgD(P.pos.x, P.pos.z) > 40 || P.pos.y < SG.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
+  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12) && (spaD(P.pos.x, P.pos.z) > SPA.r + 12 || P.pos.y < SPA.c.y - 12) && (sgD(P.pos.x, P.pos.z) > 40 || P.pos.y < SG.c.y - 12) && (bearD(P.pos.x, P.pos.z) > BEAR.r + 14 || P.pos.y < BEAR.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
   // 점프맵 진행
   if (P.onGround && P.surf && P.surf.kind === 'box') { const idx = P.surf.ref.i + 1; if (idx > P.best) { P.best = idx; if (P.surf.ref.golden) toast(`황금 선물상자 ${idx}/18`); } }
   if (P.onGround && P.surf && P.surf.zone === 'dock' && P.best >= NSTEP - 1 && !P.jumpDone) { P.jumpDone = true; toast('점프맵 완주! 공중 승강장 도착'); starAdd(5, '점프맵 정상 도착'); }
@@ -5802,7 +5807,8 @@ function iceFishMesh(kind) {
   if (Math.random() < .25) { add(g, new THREE.ConeGeometry(.17, .34, 14), new THREE.MeshStandardMaterial({ color: 0xd8282a, roughness: .7 }), .12, .42, 0).rotation.z = -.35; add(g, new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), .2, .6, 0); add(g, new THREE.TorusGeometry(.16, .045, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), .07, .27, 0).rotation.x = Math.PI / 2; g.userData.hat = true; }
   return g;
 }
-X_LIST.push(['heartfish', 'models/heartfish.glb']);   // 94KB · 입장 뒤 다른 장식 모델과 같이 받아요
+X_LIST.push(['heartfish', 'models/heartfish.glb']);
+X_LIST.push(['bear', 'models/bear.glb']);   // 238KB · 순둥하트곰 (v3.1)   // 94KB · 입장 뒤 다른 장식 모델과 같이 받아요
 {
   const C = CAMP.c, cy = C.y;
   const SPOTS = [[0, 2.35], [0, 3.85], [1, 4.35], [2, .3], [3, 3.85]];   // [모닥불 번호, 방향] · 의자·자판기·이글루·눈사람 자리를 피해 고른 자리
@@ -6330,6 +6336,198 @@ if (!window.NFT_ON) $('#goodsNft').hidden = true;
 $('#goodsNft').addEventListener('click', () => { $('#goodsDlg').hidden = true; wishOpen = false; if (window.SantaNFT) SantaNFT.home('goods'); });
 // NFT로 산 굿즈는 별사탕 없이도 모자 끝에 달 수 있어요
 window.addEventListener('santanft:owned', e => { const i = e.detail && e.detail.id; if (!(i >= 0 && i < KEYS.length)) return; if (!owned.includes(i)) { owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} } else { owned.splice(owned.indexOf(i), 1); owned.push(i); } bagShow(); say(`${KEYS[i][0]} NFT를 가졌구나! 모자 끝에도 달아 줬단다, 호호호.`, 4); shopDirty = true; });
+
+// =====================================================================
+// 🐻‍❄️ 순둥하트곰 숲 (v3.1): 커다란 하얀 하트곰이 누워서 새근새근 자요
+//   · 숨 쉴 때마다 배가 오르락내리락 · 코에서 Zzz
+//   · 곰 옆에서 E(버튼) → 폴짝 배 위로 · 배 위에서 E → 누워서 눈 내리는 하늘 보기 (자장가 · 포근한 화면)
+//   · 🤍 쓰다듬기 → 하트 뿅뿅 · 곰이 잠꼬대 · 가슴 하트가 반짝
+//   모델: models/bear.glb (업로드 '순둥하트곰' 3면 시트 중 앞모습만 · 238KB · 입장 뒤 로딩)
+// =====================================================================
+const BEARZ = { L: 13, yaw: 0, tilt: .3, g: null, b: null, o: null, ready: false, grid: null, breath: 1, squish: 0, glow: 0, love: 0, pats: 0, zT: 0, zs: [], lie: null, hop: null, noteT: 0, ni: 0, talkT: 0, rw: 0, seg: 0 };
+const BEAR_SURF = { kind: 'fn', zone: 'bear', belly: true, c: BEAR.c.clone(), top: BEAR.c.y,
+  at: (x, z) => { const h = bearH(x, z); return h == null || h < 2.4 ? null : BEAR.c.y + h * BEARZ.breath; } };
+// 세계 좌표 → 곰 좌표 (u = 옆, v = 머리(-)~발(+))
+function bearLocal(x, z) { const dx = x - BEAR.c.x, dz = z - BEAR.c.z, c = Math.cos(BEARZ.yaw), s = Math.sin(BEARZ.yaw); return [dx * c - dz * s, dx * s + dz * c]; }
+function bearWorld(u, v, y = BEAR.c.y) { const c = Math.cos(BEARZ.yaw), s = Math.sin(BEARZ.yaw); return new THREE.Vector3(BEAR.c.x + u * c + v * s, y, BEAR.c.z - u * s + v * c); }
+function bearH(x, z) {   // 곰 몸 위 높이 (바닥에서) · 없으면 null
+  const G = BEARZ.grid; if (!G) return null; const [u, v] = bearLocal(x, z);
+  const fx = (u - G.u0) / G.du, fz = (v - G.v0) / G.dv; if (fx < 0 || fz < 0 || fx >= G.nu - 1 || fz >= G.nv - 1) return null;
+  const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, H = G.h, n = G.nu;
+  const h00 = H[j * n + i], h10 = H[j * n + i + 1], h01 = H[(j + 1) * n + i], h11 = H[(j + 1) * n + i + 1];
+  if (h00 < 0 || h10 < 0 || h01 < 0 || h11 < 0) return null;
+  return (h00 * (1 - a) + h10 * a) * (1 - b) + (h01 * (1 - a) + h11 * a) * b;
+}
+// 땅에서 곰 몸 안으로 걸어 들어가지 못하게 (배 위에 있을 땐 괜찮아요 · 안쪽에 갇혔으면 바깥으로는 나갈 수 있어요)
+function bearDepth(x, z) { if (!BEARZ.ready) return -1; const [u, v] = bearLocal(x, z), vv = Math.max(-BEARZ.seg, Math.min(BEARZ.seg, v)); return BEARZ.rw - Math.hypot(u, v - vv); }
+function bearBlocked(x, z, y) {
+  if (!BEARZ.ready || y > BEAR.c.y + 2.2 || y < BEAR.c.y - 3 || bearD(x, z) > BEARZ.L) return false;
+  const dn = bearDepth(x, z); return dn > 0 && dn > bearDepth(P.pos.x, P.pos.z);
+}
+{
+  const C = BEAR.c, cy = C.y;
+  // 바닥: 포근한 분홍빛이 도는 눈밭
+  const fl = add(scene, new THREE.CircleGeometry(BEAR.r, 64), new THREE.MeshStandardMaterial({ color: 0xe8ecfa, roughness: 1, emissive: 0x6a6a9a, emissiveIntensity: .25 }), C.x, cy - .02, C.z); fl.rotation.x = -Math.PI / 2;
+  const glowM = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffb0d0, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending });
+  const gl = add(scene, new THREE.PlaneGeometry(30, 30), glowM, C.x, cy + .03, C.z); gl.rotation.x = -Math.PI / 2;
+  surfaces.push({ kind: 'disc', c: new THREE.Vector3(C.x, 0, C.z), r: BEAR.r, top: cy, clampR: BEAR.r - 1.5, zone: 'bear' });
+  surfaces.push(BEAR_SURF);
+  // 둘레: 눈 덮인 전나무 · 전구 줄 · 작은 등불
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2 + R(-.08, .08), rr = R(BEAR.r + 1, BEAR.r + 9), hh = R(6, 11); const x = C.x + Math.cos(a) * rr, z = C.z + Math.sin(a) * rr;
+    if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < .22) continue;   // 남쪽 들어오는 길은 비워 둬요
+    add(scene, new THREE.ConeGeometry(hh * .3, hh, 8), M.pine, x, cy + hh / 2, z); add(scene, new THREE.ConeGeometry(hh * .22, hh * .35, 8), M.snow || M.fur, x, cy + hh * .82, z); }
+  const poles = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const p = new THREE.Vector3(C.x + Math.cos(a) * (BEAR.r - 2.5), cy, C.z + Math.sin(a) * (BEAR.r - 2.5)); add(scene, new THREE.CylinderGeometry(.07, .09, 3.4, 6), M.woodDark, p.x, cy + 1.7, p.z); poles.push(p.setY(cy + 3.4)); }
+  const sl = []; poles.forEach((p, i) => { const q = poles[(i + 1) % poles.length]; for (let k = 0; k < 16; k++) { const u = k / 16; sl.push(p.clone().lerp(q, u).add(new THREE.Vector3(0, -Math.sin(u * Math.PI) * .7, 0))); } }); scene.add(lightPoints(sl, 'warm', .6));
+  // 곰 둘레 분홍 반딧불 (천천히 둥실)
+  const fire = []; for (let i = 0; i < 40; i++) fire.push(new THREE.Vector3(C.x + R(-14, 14), cy + R(.6, 6), C.z + R(-14, 14))); const ff = lightPoints(fire, 'mixed', .5); scene.add(ff); BEARZ.ff = ff;
+  // 포근한 불빛
+  const l1 = new THREE.PointLight(0xffd6e8, .9, 34, 1.4); l1.position.set(C.x, cy + 12, C.z + 6); scene.add(l1);
+  const l2 = new THREE.PointLight(0xffe0f0, .9, 26, 1.6); l2.position.set(C.x - 8, cy + 5, C.z + 10); scene.add(l2);
+  // 간판 · 돌아가는 포털
+  const sign = makeLabel('순둥하트곰 숲', '쉿, 하트곰이 자고 있어요 · 배 위에 올라가 누워 봐요', 11); sign.position.set(C.x, cy + 16, C.z - 15); scene.add(sign);
+  BEAR.spawn = new THREE.Vector3(C.x - 3, cy, C.z + 19); BEAR.yaw0 = 0;
+  BEAR.back = new THREE.Vector3(C.x + 9, cy, C.z + 21); const bp = makeWreath(2.8, .5, [0xffb0d0, 0xc05a8a, 0xfff0f6], { density: .7 }); bp.position.copy(BEAR.back).add(new THREE.Vector3(0, 3.3, 0)); scene.add(bp);
+  const bl = makeLabel('HUB 광장으로', '하늘 위로 돌아가기', 6); bl.position.copy(BEAR.back).add(new THREE.Vector3(0, 7.6, 0)); scene.add(bl);
+  // 곰 (모델을 받기 전엔 비어 있어요)
+  const g = new THREE.Group(); g.position.copy(C); g.rotation.y = BEARZ.yaw; scene.add(g); BEARZ.g = g;
+  const b = new THREE.Group(); g.add(b); BEARZ.b = b;
+  // 곰 밑 그림자처럼 살짝 눌린 눈
+  const sh = add(g, new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0xc9a8c4, transparent: true, opacity: .35, depthWrite: false }), 0, .02, 0); sh.rotation.x = -Math.PI / 2; sh.scale.set(BEARZ.L * .42, BEARZ.L * .62, 1);
+  xWhen('bear', src => {
+    const o = src.clone(true), sc = BEARZ.L / src.userData.h; o.scale.setScalar(sc); o.rotation.x = -Math.PI / 2 + BEARZ.tilt;
+    o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.setHex(0xdcd6e0); m.material.emissiveIntensity = .07; m.material.roughness = .95; BEARZ.mat = m.material; } });
+    b.add(o); BEARZ.o = o; g.updateMatrixWorld(true);
+    { const inv0 = new THREE.Matrix4().copy(g.matrixWorld).invert(), bb = new THREE.Box3().setFromObject(o).applyMatrix4(inv0);
+      o.position.x -= (bb.min.x + bb.max.x) / 2; o.position.z -= (bb.min.z + bb.max.z) / 2; o.position.y -= bb.min.y + .25; }   // 가운데 · 눈 속에 살짝 파묻히게
+    g.updateMatrixWorld(true);
+    // 몸 위 높이 지도 만들기 (아래로 광선)
+    const lb = new THREE.Box3().setFromObject(o); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); lb.applyMatrix4(inv);
+    const nu = 26, nv = 44, u0 = lb.min.x, v0 = lb.min.z, du = (lb.max.x - lb.min.x) / (nu - 1), dv = (lb.max.z - lb.min.z) / (nv - 1), H = new Float32Array(nu * nv).fill(-1);
+    const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const w = g.localToWorld(new THREE.Vector3(u0 + i * du, 60, v0 + j * dv)); ray.set(w, dn); const hit = ray.intersectObject(o, true)[0]; if (hit) H[j * nu + i] = hit.point.y - cy; }
+    BEARZ.grid = { nu, nv, u0, v0, du, dv, h: H };
+    BEARZ.rw = (lb.max.x - lb.min.x) * .42; BEARZ.seg = Math.max(0, (lb.max.z - lb.min.z) / 2 - BEARZ.rw * .9);
+    BEARZ.headV = lb.min.z; BEARZ.top = Math.max(...H);
+    // 머리 밑 폭신한 눈 베개
+    { const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xc8d0ee, emissiveIntensity: .3 }); const pl = add(g, new THREE.SphereGeometry(1, 24, 16), pm, 0, 1.1, lb.min.z + 2.2); pl.scale.set(BEARZ.rw * 1.05, 1.9, 2.6); }
+    // 가장 높은 배 자리 (가슴 하트 근처)
+    { const bi = Math.floor(nu / 2), bj = Math.round((nv - 1) * .5); BEARZ.bellyU = u0 + bi * du; BEARZ.bellyV = v0 + bj * dv; BEARZ.bellyH = Math.max(0, H[bj * nu + bi]); }   // 가슴 하트 = 몸 길이 한가운데쯤
+    // 코 (머리 쪽 끝에서 조금 안쪽, 얼굴 위)
+    { let nb = -1, nj = 0; for (let j = 0; j < nv * .3; j++) { const h = H[j * nu + Math.floor(nu / 2)]; if (h > nb) { nb = h; nj = j; } } BEARZ.noseV = v0 + nj * dv; BEARZ.noseH = nb; }
+    BEARZ.ready = true;
+  });
+}
+// Zzz · 하트 글자 그림
+const bearZTex = canvasTex(64, 64, g => { g.font = '900 52px "Jua",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#6a7ab8'; g.strokeText('Z', 32, 34); g.fillStyle = '#ffffff'; g.fillText('Z', 32, 34); });
+// 숲에만 내리는 크고 느린 함박눈 (누워서 보면 얼굴로 사르르)
+const bearSnow = (() => {
+  const N = 700, pos = new Float32Array(N * 3), seed = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i * 3] = R(-24, 24); pos[i * 3 + 1] = R(0, 34); pos[i * 3 + 2] = R(-24, 24); seed[i * 3] = Math.random(); seed[i * 3 + 1] = Math.random(); seed[i * 3 + 2] = Math.random(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
+  const u = { uT: { value: 0 }, uC: { value: BEAR.c.clone() }, uS: { value: 1 }, uPR: { value: PR } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uT, uS, uPR; uniform vec3 uC; attribute vec3 aSeed; varying float vA;
+      void main(){ vec3 p = position; float sp = .55 + aSeed.x * .7;
+        p.y = mod(p.y - uT * sp * uS, 34.0);
+        p.x += sin(uT * .4 + aSeed.y * 6.28) * 1.6; p.z += cos(uT * .33 + aSeed.z * 6.28) * 1.3;
+        vec4 mv = viewMatrix * vec4(uC + p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = min(22.0 * uPR, uPR * (1.0 + aSeed.z * 1.3) * (150.0 / max(.5, -mv.z)));
+        vA = smoothstep(34.0, 26.0, p.y) * smoothstep(0.0, 2.0, p.y) * smoothstep(1.2, 4.0, -mv.z); }`,
+    fragmentShader: `varying float vA; void main(){ vec2 q = gl_PointCoord - .5; float d = length(q); float a = smoothstep(.5, .12, d) * vA * .8; if (a < .01) discard; gl_FragColor = vec4(1.0, .97, .99, a); }` });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); return { pts, u };
+})();
+// 화면: 쓰다듬기 버튼 · 누웠을 때 포근한 가장자리
+const bearPatBtn = document.createElement('button'); bearPatBtn.id = 'bearPat'; bearPatBtn.className = 'btn'; bearPatBtn.hidden = true; bearPatBtn.textContent = '🤍 쓰다듬기'; document.body.appendChild(bearPatBtn);
+const bearDream = document.createElement('div'); bearDream.id = 'bearDream'; document.body.appendChild(bearDream);
+{ const st = document.createElement('style'); st.textContent = `
+#bearPat{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);font-size:17px;padding:10px 22px;background:linear-gradient(180deg,#fff6fa,#ffc4dc)!important;color:#a3123f!important;border-color:#fff!important;white-space:nowrap;box-shadow:0 4px 18px rgba(255,120,170,.45)}
+#bearPat:active{transform:translateX(-50%) scale(.94)}
+body.touch #bearPat{bottom:calc(env(safe-area-inset-bottom,0px) + 200px);font-size:16px;padding:12px 20px}
+body.bearLie #bearPat{bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}
+#bearDream{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.6s ease;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,0) 52%,rgba(255,226,240,.32) 78%,rgba(255,206,228,.62) 100%)}
+body.bearLie #bearDream{opacity:1}
+body.bearLie #spaceDock,body.bearLie #help,body.bearLie #joy,body.bearLie #jumpBtn,body.bearLie #snowBtn,body.bearLie #chatBtn{opacity:0;pointer-events:none;transition:opacity 1s}
+.selfieOn #bearPat{display:none!important}`; document.head.appendChild(st); }
+const BEAR_TALK = ['음냐… 간지러워… 헤헤', '쿨… 쿨… 따뜻해…', '(잠꼬대) 별사탕… 냠냠…', '포근포근… 같이 자자…', '으음… 눈 오는 꿈 꾸는 중…', '후아암… 좋아…', '(곰이 잠결에 배시시 웃었어요)'];
+function bearSay(txt, d = 3.2) { say(txt, d, '순둥하트곰'); }
+function bearNear() { return BEARZ.ready && bearD(P.pos.x, P.pos.z) < BEARZ.L * .9 && Math.abs(P.pos.y - BEAR.c.y) < BEARZ.top + 3; }
+function bearOnBelly() { return P.onGround && P.surf === BEAR_SURF; }
+// 🤍 쓰다듬기
+function bearPat() {
+  if (!BEARZ.ready) return; const Z = BEARZ; Z.pats++; Z.squish = 1; Z.glow = 1; Z.love = 3.5;
+  const hp = bearWorld(Z.bellyU, Z.bellyV, BEAR.c.y + Z.bellyH * Z.breath + .6);
+  if (P.mode === 'lie') {   // 누워 있으면 하늘 쪽으로 작은 하트가 둥실 (얼굴을 가리지 않게)
+    const f = new THREE.Vector3(); camera.getWorldDirection(f);
+    for (let i = 0; i < 9; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, fog: false })); sp.position.copy(camera.position).addScaledVector(f, R(5, 9)).add(new THREE.Vector3(R(-2.2, 2.2), R(-1.6, .6), R(-2.2, 2.2))); sp.scale.setScalar(R(.35, .75)); scene.add(sp); hearts.push({ sp, v: new THREE.Vector3(R(-.4, .4), R(.8, 1.6), R(-.4, .4)), life: 2.6 }); }
+  } else {   // 곰 가슴 위로 작은 하트가 뿅뿅
+    const c0 = bearOnBelly() ? P.pos.clone().add(new THREE.Vector3(0, 1.4, 0)) : hp.clone().add(new THREE.Vector3(0, .6, 0));
+    for (let i = 0; i < 10; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, fog: false })); sp.position.copy(c0).add(new THREE.Vector3(R(-1.6, 1.6), R(0, 1.2), R(-1.6, 1.6))); sp.scale.setScalar(R(.4, .9)); scene.add(sp); hearts.push({ sp, v: new THREE.Vector3(R(-.5, .5), R(1.2, 2.2), R(-.5, .5)), life: 2.4 }); }
+  }
+  if (soundOn && AC) { const t = AC.currentTime; bell(NOTES[5], t, .09, 1.6); bell(NOTES[7], t + .12, .07, 1.8); }
+  if (P.mode === 'walk') { avPlay(player, 'Wave', .1); P.animLock = 1.1; P.animName = 'Wave'; }
+  if (Z.pats === 1 || Math.random() < .45) bearSay(Z.pats === 1 ? '…음냐? (하트곰이 잠결에 꼬옥 웃어요) 💗' : pick(BEAR_TALK));
+  if (Z.pats % 10 === 0) toast(`🤍 하트곰을 ${Z.pats}번 쓰다듬었어요`);
+}
+bearPatBtn.addEventListener('click', e => { e.stopPropagation(); bearPat(); canvas.focus(); });
+addEventListener('keydown', e => { if (e.code === 'KeyQ' && !bearPatBtn.hidden && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); bearPat(); } });
+// ⬆ 폴짝 배 위로
+function bearHop() {
+  if (!BEARZ.ready || P.mode !== 'walk') return; const Z = BEARZ;
+  const [u, v] = bearLocal(P.pos.x, P.pos.z); const tv = Math.max(Z.bellyV - 1.6, Math.min(Z.bellyV + 2.2, v)), tu = Math.max(-.8, Math.min(.8, u * .15));
+  const to = bearWorld(tu, tv, 0); const h = bearH(to.x, to.z) || Z.bellyH; to.y = BEAR.c.y + h * Z.breath;
+  Z.hop = { t: 0, from: P.pos.clone(), to, peak: Math.max(to.y, P.pos.y) + 2.2 }; P.mode = 'bhop'; P.vy = 0; avPlay(player, 'Jump', .1); sfx('jump');
+  P.facing = Math.atan2(to.x - P.pos.x, to.z - P.pos.z);
+}
+// 🛌 배 위에 눕기 → 눈 내리는 하늘
+function bearLieDown() {
+  if (!BEARZ.ready) return; const Z = BEARZ; Z.hop = null; snowDrop && snowDrop(); hearts.forEach(o => { if (o.sp.position.distanceTo(P.pos) < 9) o.life = Math.min(o.life, .5); });   // 눈앞 하트는 살짝 사라지게
+  const [u, v] = bearLocal(P.pos.x, P.pos.z); const lu = Math.max(-1, Math.min(1, u * .3)), lv = Z.bellyV + .4;
+  const head = bearWorld(0, Z.headV); const p = bearWorld(lu, lv); const ry = Math.atan2(p.x - head.x, p.z - head.z);   // 발 쪽을 보고 (머리는 곰 얼굴 쪽)
+  Z.lie = { u: lu, v: lv }; const c = { kind: 'lie', bear: true, pos: p, ry, out: null }; seatOn = c; P.mode = 'lie'; P.facing = ry;
+  Z.lieAt(); c.out = P.pos.clone();
+  player.userData.seatedPose = true; avPlay(player, 'Idle', .3); $('#restBtn').hidden = false; $('#act').hidden = true;
+  camYaw = ry + Math.PI; camPitch = 1.02; document.body.classList.add('bearLie'); Z.noteT = .6; Z.talkT = R(7, 11);
+  bearSay('쉿… 하트곰 배 위는 폭신폭신 따뜻하단다. 눈이 사르르 내리는 걸 바라보렴. ❄', 5.5);
+}
+BEARZ.lieAt = () => { const Z = BEARZ; if (!Z.lie) return; const w = bearWorld(Z.lie.u, Z.lie.v); const h = bearH(w.x, w.z) || Z.bellyH; P.pos.set(w.x, BEAR.c.y + h * Z.breath + .3, w.z); };
+function bearLieEnd() { const Z = BEARZ; Z.lie = null; document.body.classList.remove('bearLie'); musicDuck = 1; }
+ACT_EXTRA.bearUp = '🐻‍❄️ 하트곰 배 위로 폴짝'; ACT_FN.bearUp = bearHop;
+ACT_EXTRA.bearLie = '🛌 배 위에 누워 눈 구경'; ACT_FN.bearLie = bearLieDown;
+ACT_PROBES.push(() => { if (!BEARZ.ready || P.mode !== 'walk' || !P.onGround || !P.surf) return null; if (P.surf === BEAR_SURF) return 'bearLie'; if (P.surf.zone === 'bear' && bearDepth(P.pos.x, P.pos.z) > -2.6) return 'bearUp'; return null; });
+SPAWNS.bear = () => teleport(BEAR.spawn, BEAR.yaw0, () => { if (!BEARZ.hi) { BEARZ.hi = 1; setTimeout(() => say('쉿~ 순둥하트곰이 새근새근 자고 있단다. 곁에 가서 폴짝 배 위로 올라가 누워 보렴. 살살 쓰다듬어 주면 좋아할 거야!', 6), 700); } });
+window.__bear = { BEARZ, BEAR, bearHop, bearLieDown, bearPat, bearH, bearLocal, bearWorld, BEAR_SURF };
+tickers.push((t, dt) => {
+  const Z = BEARZ, near = camera.position.distanceTo(BEAR.c) < 110;
+  bearSnow.pts.visible = near; bearSnow.u.uT.value = t; bearSnow.u.uS.value = P.mode === 'lie' && Z.lie ? .75 : 1;
+  if (Z.ff) Z.ff.visible = near;
+  // 돌아가는 포털
+  if (portalCooldown <= 0 && P.mode === 'walk' && P.onGround && P.surf && P.surf.zone === 'bear' && Math.hypot(P.pos.x - BEAR.back.x, P.pos.z - BEAR.back.z) < 1.8) { portalCooldown = 2; sfx('portal'); teleport(new THREE.Vector3(0, HUB_TOP, 16), 0); }
+  // 폴짝
+  if (Z.hop) { const H = Z.hop; H.t += dt / .85; const k = Math.min(1, H.t), e = k * k * (3 - 2 * k);
+    P.pos.lerpVectors(H.from, H.to, e); P.pos.y = (1 - k) * (1 - k) * H.from.y + 2 * (1 - k) * k * (H.peak + 1.5) + k * k * H.to.y;
+    if (k >= 1) { Z.hop = null; P.mode = 'walk'; P.vy = 0; P.onGround = true; P.surf = BEAR_SURF; P.pos.y = BEAR_SURF.at(P.pos.x, P.pos.z) || P.pos.y; avPlay(player, 'Idle', .2); emitDust && emitDust(P.pos.clone().add(new THREE.Vector3(0, .2, 0)), new THREE.Vector3(0, 1.2, 0), 8, 1.4);
+      if (!Z.upHi) { Z.upHi = 1; bearSay('…(폭신) 음냐… 누구지… 쿨…', 3.4); } } }
+  if (P.mode === 'bhop' && !Z.hop) P.mode = 'walk';
+  if (!near || !Z.ready) { if (!bearPatBtn.hidden) bearPatBtn.hidden = true; return; }
+  // 숨쉬기 (4.6초에 한 번) + 쓰다듬으면 몽글
+  Z.squish = Math.max(0, Z.squish - dt * 1.6); Z.glow = Math.max(0, Z.glow - dt * .7); Z.love = Math.max(0, Z.love - dt);
+  const br = Math.sin(t * Math.PI * 2 / 4.6); Z.breath = 1 + br * .028 + Math.sin(Z.squish * Math.PI * 3) * Z.squish * .04;
+  Z.b.scale.set(1 + br * .012 + Z.squish * .015, Z.breath, 1);
+  if (Z.mat) { Z.mat.emissive.setRGB(1, 1 - Z.glow * .25, 1 - Z.glow * .12); Z.mat.emissiveIntensity = .07 + Z.glow * .25; }
+  // Zzz (숨 내쉴 때) · 쓰다듬은 뒤엔 하트
+  Z.zT -= dt; if (Z.zT <= 0) { Z.zT = Z.love > 0 ? .35 : 1.5; const nose = bearWorld(R(-.3, .3), Z.noseV, BEAR.c.y + Z.noseH * Z.breath + .4); if (seatOn && seatOn.bear) nose.y += 7; else if (nose.distanceTo(camera.position) < 6) nose.y += 5;   // 누워 있을 땐 얼굴을 가리지 않게 더 위에서
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: Z.love > 0 ? heartTex : bearZTex, transparent: true, depthWrite: false, fog: false })); sp.position.copy(nose); scene.add(sp); Z.zs.push({ sp, t: 0, x0: nose.x, ph: R(0, 6) }); }
+  Z.zs = Z.zs.filter(o => { o.t += dt; const k = o.t / 3.2; o.sp.position.y += dt * .9; o.sp.position.x = o.x0 + Math.sin(o.t * 1.6 + o.ph) * .5; o.sp.scale.setScalar(.6 + k * 1.3); o.sp.material.opacity = Math.min(1, o.t * 2) * (1 - k); if (k >= 1) { scene.remove(o.sp); o.sp.material.dispose(); return false; } return true; });
+  // 누워 있는 동안: 숨 따라 오르락내리락 · 자장가 · 가끔 잠꼬대
+  if (seatOn && seatOn.bear) {
+    Z.lieAt(); seatOn.out.copy(P.pos).setY(P.pos.y - .3); musicDuck = .35;
+    if (soundOn && AC) { Z.noteT -= dt; if (Z.noteT <= 0) { const MEL = [0, 2, 4, 2, 0, 4, 3, 2, 1, 3, 2, 0]; const n = MEL[Z.ni++ % MEL.length]; Z.noteT = Z.ni % 6 === 0 ? 1.5 : .62; bell(NOTES[n] * .5, AC.currentTime, .05, 2.2); if (Z.ni % 3 === 1) bell(NOTES[(n + 4) % 8] * .5, AC.currentTime + .02, .025, 2.4); } }
+    Z.talkT -= dt; if (Z.talkT <= 0) { Z.talkT = R(12, 20); bearSay(pick(['쿨… 쿨…', '음냐… 포근하지…?', '눈송이가… 별사탕 같아…', '…같이 자자…']), 3); }
+  } else if (Z.lie) bearLieEnd();
+  // 쓰다듬기 버튼: 곰 곁 · 배 위 · 누워 있을 때
+  const show = (P.mode === 'walk' && bearNear()) || (seatOn && seatOn.bear); if (bearPatBtn.hidden === !!show) bearPatBtn.hidden = !show;
+  if (show) { const tx = isTouch ? '🤍 쓰다듬기' : '🤍 Q · 쓰다듬기'; if (bearPatBtn.textContent !== tx) bearPatBtn.textContent = tx; }
+});
 
 window.__ui = { SPAWNS, P, doJump, player, get handItem() { return handItem; }, eval: s => eval(s), cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
 window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };

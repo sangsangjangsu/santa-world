@@ -5891,7 +5891,6 @@ function iceCandyPop(p, n) {
 }
 window.__fish = { ICEFISH, iceFishStart, fishPress, iceFishEnd };
 fishBtn.addEventListener('click', e => { e.stopPropagation(); fishPress(); canvas.focus(); });
-ACT_EXTRA.fish = '🎣 눈 의자에 앉아 낚시하기';
 let actionFish = null;
 ACT_FN.fish = () => { if (actionFish) iceFishStart(actionFish); };
 ACT_PROBES.push(() => { actionFish = null; if (!(P.onGround && P.surf && P.surf.zone === 'camp')) return null; let bd = 1.7; for (const c of ICEFISH.seats) { const d = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z); if (d < bd) { bd = d; actionFish = c; } } return actionFish ? 'fish' : null; });
@@ -5922,6 +5921,94 @@ tickers.push((t, dt) => {
     if (F.t <= 0) { if (s) { scene.remove(s.g); F.show = null; } iceFishCast(); }
   }
 });
+
+// ---------- 💗 하트 물고기 안내 (v3.0): 캠핑장 입구 안내판 · 들어오면 알림 카드 · 낚시 중 보상 안내 ----------
+//   "하트 물고기를 낚으면 별사탕 5개!" 를 여러 곳에서 보여 줘서 낚시를 해 보고 싶게 만들어요.
+function drawCandy(g, x, y, r, col) {   // 별사탕(뾰족뾰족 별) 그리기
+  g.save(); g.translate(x, y); g.beginPath();
+  for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r * .72 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  g.closePath(); const gr = g.createRadialGradient(-r * .3, -r * .3, 1, 0, 0, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, col); gr.addColorStop(1, col);
+  g.fillStyle = gr; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(120,40,80,.55)'; g.stroke(); g.restore();
+}
+function drawHeartFish(g, x, y, s) {   // 안내판용 하트 물고기 그림
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = '#ffd24a'; g.strokeStyle = '#a3123f'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(-70, 0); g.lineTo(-125, -42); g.quadraticCurveTo(-112, 0, -125, 42); g.closePath(); g.fill(); g.stroke();   // 꼬리
+  g.save(); g.rotate(-Math.PI / 2); g.beginPath(); g.moveTo(0, -95); g.bezierCurveTo(-18, -70, -95, -40, -95, 5); g.bezierCurveTo(-95, 55, -45, 75, -20, 60); g.bezierCurveTo(-8, 52, 0, 40, 0, 32);
+  g.bezierCurveTo(0, 40, 8, 52, 20, 60); g.bezierCurveTo(45, 75, 95, 55, 95, 5); g.bezierCurveTo(95, -40, 18, -70, 0, -95); g.restore();
+  const hg = g.createLinearGradient(0, -90, 0, 90); hg.addColorStop(0, '#ff9cc4'); hg.addColorStop(1, '#ff3d7f'); g.fillStyle = hg; g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(10, -45, 26, 11, -.3, 0, 6.3); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(38, -10, 14, 0, 6.3); g.fill(); g.fillStyle = '#2a1020'; g.beginPath(); g.arc(42, -9, 8, 0, 6.3); g.fill();
+  g.strokeStyle = '#a3123f'; g.lineWidth = 4; g.beginPath(); g.arc(62, 14, 9, .2, 2.4); g.stroke();
+  g.restore();
+}
+const FISH_INFO = { board: null, fish: null, wasCamp: false, lastShow: -99 };
+{
+  const C = CAMP.c, cy = C.y, W = 1024, H = 680;
+  const drawBoard = g => { g.clearRect(0, 0, W, H);
+    // 나무 테두리 + 위에 쌓인 눈
+    const wood = g.createLinearGradient(0, 0, 0, H); wood.addColorStop(0, '#8a5a30'); wood.addColorStop(1, '#5a3418');
+    g.fillStyle = wood; rr(g, 8, 40, W - 16, H - 48, 48); g.fill();
+    const ice = g.createLinearGradient(0, 70, 0, H - 30); ice.addColorStop(0, '#e9f7ff'); ice.addColorStop(1, '#bfe4ff');
+    g.fillStyle = ice; rr(g, 36, 68, W - 72, H - 104, 32); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(20, 60); for (let x = 20; x <= W - 20; x += 40) g.quadraticCurveTo(x + 20, 14 + (x % 80 ? 10 : 0), x + 40, 52); g.lineTo(W - 20, 76); g.lineTo(20, 76); g.closePath(); g.fill();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // 제목
+    g.font = '900 86px "Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif'; g.lineWidth = 12; g.strokeStyle = '#ffffff'; g.strokeText('❄ 눈꽃낚시터 ❄', W / 2, 140); g.fillStyle = '#1f5fae'; g.fillText('❄ 눈꽃낚시터 ❄', W / 2, 140);
+    // 하트 물고기 = 별사탕 5개
+    drawHeartFish(g, 215, 340, 1.15);
+    g.font = '900 110px sans-serif'; g.fillStyle = '#e0285a'; g.fillText('=', 405, 340);
+    const cc = ['#ff7aa8', '#ffd24a', '#7ad0ff', '#a8f0a0', '#d09aff']; [[520, 295], [610, 280], [700, 295], [565, 385], [655, 385]].forEach(([x, y], i) => drawCandy(g, x, y, 44, cc[i]));
+    g.font = '900 92px "Jua",sans-serif'; g.lineWidth = 12; g.strokeStyle = '#fff'; g.strokeText('×5', 840, 345); g.fillStyle = '#e0285a'; g.fillText('×5', 840, 345);
+    // 설명
+    g.font = '900 64px "Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif'; g.lineWidth = 10; g.strokeStyle = '#fff';
+    g.strokeText('하트 물고기를 낚으면 별사탕 5개!', W / 2, 520); g.fillStyle = '#d81b5a'; g.fillText('하트 물고기를 낚으면 별사탕 5개!', W / 2, 520);
+    g.font = '700 46px "Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif'; g.fillStyle = '#2a4a78';
+    g.fillText('눈 의자에 앉아 낚시 · 10마리 중 1마리는 하트!', W / 2, 602);
+  };
+  const tex = canvasTex(W, H, drawBoard);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawBoard(tex.userData.canvas.getContext('2d')); tex.needsUpdate = true; });   // 귀여운 글꼴이 늦게 오면 다시 그리기
+  const ry = Math.atan2(CAMP.spawn.x - (C.x + 3.4), CAMP.spawn.z - (C.z + 16.2));
+  const b = new THREE.Group(); b.position.set(C.x + 3.4, cy, C.z + 16.2); b.rotation.y = ry; scene.add(b); FISH_INFO.board = b;
+  const postM = new THREE.MeshStandardMaterial({ color: 0x6a4020, roughness: .8 });
+  [-1, 1].forEach(sx => add(b, new THREE.CylinderGeometry(.09, .11, 2.2, 8), postM, sx * 1.75, 1.1, -.05));
+  const BW = 4, fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false });
+  add(b, new THREE.PlaneGeometry(BW, BW * H / W), fm, 0, 2.35, 0);
+  add(b, new THREE.PlaneGeometry(BW, BW * H / W), fm, 0, 2.35, -.1).rotation.y = Math.PI;   // 뒤에서 봐도 보이게 양면
+  add(b, new THREE.BoxGeometry(BW - .1, BW * H / W - .2, .06), new THREE.MeshStandardMaterial({ color: 0x5a3418, roughness: .9 }), 0, 2.3, -.05);
+  const fl = new THREE.PointLight(0xffd0e8, 1.2, 7, 2); fl.position.set(0, 2.6, 1.4); b.add(fl);
+  PROP_BLK.push({ x: b.position.x + Math.cos(ry) * 1.75, z: b.position.z - Math.sin(ry) * 1.75, r: .25, y: cy }, { x: b.position.x - Math.cos(ry) * 1.75, z: b.position.z + Math.sin(ry) * 1.75, r: .25, y: cy }, { x: b.position.x, z: b.position.z, r: .8, y: cy });
+  // 안내판 위에서 빙글빙글 도는 하트 물고기 (모델을 받으면 모델로)
+  const setFish = () => { if (FISH_INFO.fish) b.remove(FISH_INFO.fish); let f; if (XMODELS.heartfish) { const src = XMODELS.heartfish; f = new THREE.Group(); const o = src.clone(true); o.scale.setScalar(.62 / src.userData.h); o.rotation.y = Math.PI; f.add(o); } else f = iceFishMesh('heart');   // 안내판 위는 원래 분홍색 그대로
+    f.scale.multiplyScalar(1.5); f.position.set(0, 4.5, 0); b.add(f); FISH_INFO.fish = f; };
+  setFish(); xWhen('heartfish', setFish);
+  // 낚시 자리마다 있는 작은 간판 글자도 보상이 잘 보이게
+  ICEFISH.holes.forEach(h => { h.lb.userData.sub = '💗 하트 물고기 = 별사탕 5개'; drawLabel(h.lb); h.lb.userData.tex.needsUpdate = true; });
+}
+ACT_EXTRA.fish = '🎣 낚시하기 · 💗하트 물고기 = 별사탕 5개';
+// 화면 안내: 캠핑장에 들어오면 카드 한 번 · 낚시 중엔 버튼 위에 보상 안내
+const fishInfo = document.createElement('div'); fishInfo.id = 'fishInfo'; fishInfo.innerHTML = '<b>🎣 눈꽃낚시터 열렸어요!</b><span>💗 하트 물고기를 낚으면 <em>🍬 별사탕 5개!</em></span><small>모닥불 곁 눈 의자에 앉아 낚시해 보세요</small>'; document.body.appendChild(fishInfo);
+const fishTip = document.createElement('div'); fishTip.id = 'fishTip'; fishTip.hidden = true; fishTip.innerHTML = '💗 하트 물고기 = 🍬 별사탕 5개 <small>· 10마리 중 1마리</small>'; document.body.appendChild(fishTip);
+{ const st = document.createElement('style'); st.textContent = `
+#fishInfo{position:fixed;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 168px);transform:translate(-50%,-14px) scale(.94);opacity:0;pointer-events:none;transition:opacity .45s,transform .45s;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 22px 11px;border-radius:20px;background:linear-gradient(180deg,rgba(255,240,248,.97),rgba(214,238,255,.97));border:3px solid #fff;box-shadow:0 6px 24px rgba(20,40,90,.35),0 0 0 2px #ff8ab4;color:#2a3a68;text-align:center;max-width:calc(100vw - 28px);font-family:var(--display,sans-serif)}
+#fishInfo.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#fishInfo b{font-size:20px;color:#1f5fae}#fishInfo span{font-size:18px;font-weight:800}#fishInfo em{font-style:normal;color:#e0285a}#fishInfo small{font-size:13px;opacity:.8}
+#fishTip{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 184px);padding:6px 14px;border-radius:999px;background:rgba(255,240,248,.95);border:2px solid #ff8ab4;color:#d81b5a;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+#fishTip small{color:#5a6a90;font-weight:700}
+body.touch #fishTip{bottom:calc(env(safe-area-inset-bottom,0px) + 256px);font-size:14px}
+#fishInfo b,#fishInfo span{white-space:nowrap}
+body.touch #fishInfo{padding:10px 14px 9px}body.touch #fishInfo b{font-size:17px}body.touch #fishInfo span{font-size:15px}body.touch #fishInfo small{font-size:12px}
+.selfieOn #fishTip,.selfieOn #fishInfo{display:none!important}`; document.head.appendChild(st); }
+function fishInfoShow() { fishInfo.classList.add('on'); clearTimeout(fishInfoShow._t); fishInfoShow._t = setTimeout(() => fishInfo.classList.remove('on'), 5500); }
+tickers.push((t, dt) => {
+  const F = FISH_INFO; if (F.fish) { F.fish.rotation.y = t * 1.4; F.fish.position.y = 4.5 + Math.sin(t * 2.2) * .15; }
+  const inC = !!(P.mode === 'walk' && P.surf && P.surf.zone === 'camp');
+  if (inC && !F.wasCamp && t - F.lastShow > 60) { F.lastShow = t; fishInfoShow(); }
+  F.wasCamp = inC; if (!inC && fishInfo.classList.contains('on')) fishInfo.classList.remove('on');
+  const tip = !fishBtn.hidden && !!ICEFISH.seat; if (fishTip.hidden === tip) fishTip.hidden = !tip;
+});
+window.__fishInfo = { FISH_INFO, fishInfoShow };
 
 // ---------- 🍓 눈꽃미술관 입구: 딸기고양이 조형물 + 이번주 전시 안내판 ----------
 const STRAWCAT = { g: null, hop: 0 };

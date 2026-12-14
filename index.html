@@ -2341,7 +2341,7 @@ function addVillageModel() {
   // 마을 위 은은한 주황 불빛 (눈 덮인 지붕이 따뜻하게)
   [[-.3, .12, .1], [0, .2, -.1], [.3, .12, .1], [0, .08, .22]].forEach(([x, y, z]) => { const l = new THREE.PointLight(0xffa860, 2.2, VIL.s * .7, 1.2); l.position.set(VIL.c.x + x * VIL.s, VIL.c.y + y * VIL.s + 30, VIL.c.z + z * VIL.s); scene.add(l); });
   // 양옆 잘린 면을 가리는 눈 언덕
-  [-1, 1].forEach(sd => { for (let k = 0; k < 4; k++) { const z = VIL.c.z + (-.25 + k * .17) * VIL.s, hh = VIL.s * (.06 + (3 - k) * .075); add(scene, new THREE.SphereGeometry(1, 24, 14), M.snow, VIL.c.x + sd * VIL.s * .52, VIL.c.y, z, VIL.s * .09, hh, VIL.s * .12); } });
+  [-1, 1].forEach(sd => { for (let k = 0; k < 4; k++) { const z = VIL.c.z + (-.25 + k * .17) * VIL.s, hh = VIL.s * (.06 + (3 - k) * .075); if (Math.hypot(VIL.c.x + sd * VIL.s * .52 - WINT.c.x, z - (WINT.c.z - 132)) < 90) continue; /* 눈꽃 미로와 겹치는 둥근 눈산은 빼요 */ add(scene, new THREE.SphereGeometry(1, 24, 14), M.snow, VIL.c.x + sd * VIL.s * .52, VIL.c.y, z, VIL.s * .09, hh, VIL.s * .12); } });
   add(scene, new THREE.SphereGeometry(1, 32, 16), M.snow, VIL.c.x, VIL.c.y, VIL.c.z - VIL.s * .32, VIL.s * .62, VIL.s * .36, VIL.s * .1);
 }
 function applyModels() {
@@ -4843,10 +4843,8 @@ const mzStatic = new THREE.Group(); scene.add(mzStatic);
   const fm = new THREE.MeshPhysicalMaterial({ color: 0xf4f8ff, map: ft, bumpMap: ft, bumpScale: .04, roughness: 1, sheen: 1, sheenRoughness: .9, sheenColor: new THREE.Color(0xdde9ff), emissive: 0xc8dcff, emissiveIntensity: .08 });
   const fl = add(mzStatic, new THREE.PlaneGeometry(W + 26, W + 32), fm, C.x, cy + .02, C.z); fl.rotation.x = -Math.PI / 2;
   surfaces.push({ kind: 'obox', zone: 'maze', c: new THREE.Vector3(C.x, cy, C.z), t: new THREE.Vector3(1, 0, 0), hl: W / 2 + 12, hw: W / 2 + 15 });
-  // 둘레 눈더미
-  const moundGeo = pillowGeo(1, 1, 1, .9, .7, 1.3, 20, 12); const mm = fluffSnowMat();
-  for (let k = 0; k < 46; k++) { const side = k % 2 ? 1 : -1; const z = C.z - W / 2 - 13 + Math.random() * (W + 28); const x = C.x + side * (W / 2 + 3 + Math.random() * 9);
-    const s = 1.4 + Math.random() * 2.6; const m = add(mzStatic, moundGeo, mm, x, cy - s * .15, z, s * (1 + Math.random()), s * .8, s * (1 + Math.random())); m.rotation.y = Math.random() * 3; }
+  // 둘레 둥근 눈더미는 미로 길과 겹쳐 보여서 없앴어요 (v3.6)
+  const mm = fluffSnowMat();
   // 얼음빛 눈꽃 장식 기둥 (가장자리)
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const fx = mzFlake(3.2); fx.position.set(C.x + sx * (W / 2 + 4), cy + 5.2, C.z + sz * (W / 2 + 4)); mzStatic.add(fx);
     const st = add(mzStatic, pillowGeo(1.3, 4.6, 1.3, .5, .5, sx + sz * 3), mm, fx.position.x, cy + 2.2, fx.position.z); });
@@ -4897,6 +4895,7 @@ function mzGen() {
     const f = mzFlake(fs); f.material = f.material.clone(); f.material.color.setHex(col); f.position.set(x, cy + MZ.H + 1.85, z); f.userData.spin = 1; g.add(f); MZ.flakes.push(f); });
   MZ.prize = []; MZ.grab = null; [-1, 0, 1].forEach((d, k) => { const s = makeStarCandy(STAR_COLS[(k * 2 + 1) % STAR_COLS.length], .42); s.position.set(outX + d * 1.1, cy + 1.6 + (d ? 0 : .5), O.z - 3.2); s.userData.home = s.position.clone(); g.add(s); MZ.prize.push(s); });
   MZ.inX = inX; MZ.spawn = new THREE.Vector3(inX, cy, O.z + N * cs + 5);
+  mzKeysPlace();
   // 바닥 표시: 입구(파랑)·출구(금빛) 글씨 + 빛나는 길
   [[inX, O.z + N * cs + 2.6, '입구', '#4fa8e8', 1], [outX, O.z - 2.6, '출구', '#f2b632', -1]].forEach(([x, z, txt, col, sd]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: mzFloorTex(txt, col), transparent: true, depthWrite: false, fog: false }));
@@ -4906,6 +4905,43 @@ function mzGen() {
   if (MZ.lbIn) { MZ.lbIn.position.x = inX; MZ.lbOut.position.x = outX; }
   mzMapDraw(true);
 }
+// 🔑 미로 구석에 숨은 키링 (찾으면 내 키링이 돼요 · santaworld.keyrings)
+const mzKeyGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffe6a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+function mzKeysPlace() {
+  const N = MZ.N, cs = MZ.cs, O = MZ.o, cy = MZ.c.y; MZ.keys = [];
+  // 네 귀퉁이 칸 중 출구가 없는 곳 두 군데
+  const cn = [[0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1]].filter(([i, j]) => !(j === 0 && i === MZ.outI)).sort(() => Math.random() - .5).slice(0, 2);
+  const want = KEYS.map((_, i) => i).filter(i => !owned.includes(i)).sort(() => Math.random() - .5);
+  cn.forEach(([i, j], k) => {
+    const ki = want.length ? want.shift() : Math.random() * KEYS.length | 0;
+    const x = O.x + (i + .5) * cs + (i ? 1 : -1) * cs * .2, z = O.z + (j + .5) * cs + (j ? 1 : -1) * cs * .2;
+    const g = new THREE.Group(); g.position.set(x, cy, z); MZ.g.add(g);
+    const hang = new THREE.Group(); hang.position.y = 1.75; g.add(hang);
+    const m = keyModel(ki, 1.05, true); if (m) { m.position.y = -(m.userData.top != null ? m.userData.top : new THREE.Box3().setFromObject(m).max.y); hang.add(m); }
+    const gl = new THREE.Sprite(mzKeyGlowMat); gl.scale.setScalar(1.3); gl.position.y = .55; g.add(gl);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(.45, .62, 28), new THREE.MeshBasicMaterial({ color: 0xffd870, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    rg.rotation.x = -Math.PI / 2; rg.position.y = .07; g.add(rg);
+    MZ.keys.push({ i: ki, g, hang, gl, rg, got: false, ph: k * 2.1 });
+  });
+  mzKeysHud();
+}
+function mzKeysHud() { const el = $('#mzKeys'); if (!el || !MZ.keys) return; el.textContent = `🔑 ${MZ.keys.filter(o => o.got).length}/${MZ.keys.length}`; }
+function mzKeyGet(o) {
+  o.got = true; const i = o.i, had = owned.includes(i); sfx('gift');
+  const from = o.hang.getWorldPosition(new THREE.Vector3()); o.g.visible = false; dustBurst(from.clone(), 30, 2);
+  if (had) { starAdd(1, '숨은 키링'); toast(`🔑 ${KEYS[i][0]} 발견! 이미 있어서 별사탕 1개로 바꿔 줬어요`); }
+  else {
+    owned.push(i); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (e) {}
+    toast(`🔑 숨은 키링 발견! ${KEYS[i][0]}이(가) 내 키링이 됐어요`);
+    say(`우와, 구석에 숨은 ${KEYS[i][0]}를 찾았구나! 산타 모자 끝에 달아 줬단다, 호호호.`, 4);
+    const fly = keyModel(i, .9); if (fly) { scene.add(fly); fly.position.copy(from); let k = 0; const iv = setInterval(() => { k += .06; const to = charmTip(player, new THREE.Vector3()); fly.position.lerpVectors(from, to, Math.min(1, k)); fly.position.y += Math.sin(Math.min(1, k) * Math.PI) * 1.4; fly.scale.setScalar(1 - k * .55); fly.rotation.y += .3; if (k >= 1) { clearInterval(iv); scene.remove(fly); bagShow(); } }, 30); } else bagShow();
+    shopDirty = true; try { goodsDraw2(); } catch (e) {}
+  }
+  mzKeysHud();
+}
+function mzKeysTick(t) { if (!MZ.keys) return;
+  for (const o of MZ.keys) { if (o.got) continue; o.hang.rotation.y = t * 1.2 + o.ph; o.hang.position.y = 1.75 + Math.sin(t * 2 + o.ph) * .12; o.gl.material.opacity = .28 + .14 * Math.sin(t * 3 + o.ph); o.rg.scale.setScalar(1 + .12 * Math.sin(t * 2.5 + o.ph));
+    if (MZ.on && MZ.armed && P.mode === 'walk' && Math.hypot(P.pos.x - o.g.position.x, P.pos.z - o.g.position.z) < 1.25) mzKeyGet(o); } }
 const mzFloorTexC = {};
 function mzFloorTex(txt, col) { if (mzFloorTexC[txt]) return mzFloorTexC[txt];
   return mzFloorTexC[txt] = canvasTex(256, 256, g => { g.fillStyle = 'rgba(255,255,255,.0)'; g.clearRect(0, 0, 256, 256);
@@ -4943,14 +4979,14 @@ function mzPrizeTick(t, dt) { const G = MZ.grab; if (!G) return; G.t += dt;
     else { G.gt += dt / 3; const v = tmpB.set(P.pos.x, P.pos.y + 1.4, P.pos.z); s.position.lerp(v, Math.min(1, dt * 9)); s.scale.multiplyScalar(Math.max(0, 1 - dt * 5)); if (s.scale.x < .08) { s.visible = false; heartBurst ? heartBurst(s.position.clone()) : 0; } } }); }
 // 화면 표시
 const mzHud = document.createElement('div'); mzHud.id = 'mazeHud'; mzHud.hidden = true;
-mzHud.innerHTML = '<span class="mzT">❄ 눈꽃 미로</span><b id="mzTime">0:00</b><button class="btn red" id="mzQuit">🏳 그만하기</button>';
+mzHud.innerHTML = '<span class="mzT">❄ 눈꽃 미로</span><b id="mzTime">0:00</b><span class="mzK" id="mzKeys">🔑 0/2</span><button class="btn red" id="mzQuit">🏳 그만하기</button>';
 document.body.appendChild(mzHud);
 const mzCard = document.createElement('div'); mzCard.id = 'mazeCard'; mzCard.hidden = true;
 mzCard.innerHTML = '<h2>❄ 눈꽃 미로 탈출 성공! ❄</h2><p class="big">🍬🍬🍬 별사탕 3개!</p><p id="mzCardTime"></p><div class="row"><button class="btn primary" id="mzAgain">새 미로 한 번 더</button><button class="btn" id="mzOut">나가기</button></div>';
 document.body.appendChild(mzCard);
 { const st = document.createElement('style'); st.textContent = `
 #mazeHud{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-radius:999px;background:linear-gradient(180deg,rgba(40,80,130,.92),rgba(18,40,78,.92));border:2px solid #bfe6ff;box-shadow:0 0 22px rgba(160,215,255,.45);color:#eaf6ff;font-family:var(--display);pointer-events:auto}
-#mazeHud .mzT{font-size:17px}#mazeHud b{font-size:20px;color:#fff;min-width:46px;text-align:center}
+#mazeHud .mzT{font-size:17px}#mazeHud .mzK{font-size:17px;color:#ffe6a0}#mazeHud b{font-size:20px;color:#fff;min-width:46px;text-align:center}
 #mazeHud .btn{font-size:17px;padding:10px 18px}
 #mazeCard{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:22px 20px;border-radius:24px;text-align:center;background:linear-gradient(180deg,rgba(236,246,255,.97),rgba(200,226,250,.97));border:3px solid #fff;box-shadow:0 0 40px rgba(170,220,255,.8);color:#1d3a5c;font-family:var(--display)}
 #mazeCard h2{margin:0 0 8px;font-size:24px;color:#2a5a8c}#mazeCard .big{font-size:26px;margin:6px 0;color:#c4303a}#mazeCard p{margin:4px 0 14px;font-size:16px}
@@ -4961,7 +4997,7 @@ document.body.appendChild(mzCard);
 #jumpBtn.grabMe{animation:grabMe .7s ease-in-out infinite;box-shadow:0 0 0 4px #fff,0 0 30px #ffd86a}
 @keyframes grabMe{50%{transform:scale(1.14)}}
 body.touch #mazeMap{left:50%;right:auto;transform:translateX(-50%);width:min(132px,calc(100vw - 258px));min-width:110px;bottom:calc(env(safe-area-inset-bottom,0px) + 108px)}
-@media (max-width:700px){#mazeHud{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 54px);gap:8px;padding:5px 5px 5px 12px}#mazeHud .mzT{font-size:14px}#mazeHud b{font-size:16px;min-width:38px}#mazeHud .btn{font-size:15px;padding:8px 12px}}
+@media (max-width:700px){#mazeHud{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 54px);gap:8px;padding:5px 5px 5px 12px}#mazeHud .mzT,#mazeHud .mzK{font-size:14px}#mazeHud b{font-size:16px;min-width:38px}#mazeHud .btn{font-size:15px;padding:8px 12px}}
 .selfieOn #mazeHud,.selfieOn #mazeMap{display:none!important}
 @media (max-width:700px){body:has(#mazeHud:not([hidden])) #bubble{top:calc(env(safe-area-inset-top,0px) + 104px)}}`; document.head.appendChild(st); }
 const mzFmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -4970,7 +5006,7 @@ function mazeEnter(back) {
   if (back !== undefined) MZ.back = back; else MZ.back = !MZ.on && P.onGround && P.mode === 'walk' && mazeD(P.pos.x, P.pos.z) > 60 ? { pos: P.pos.clone(), yaw: camYaw } : MZ.back;
   mzGen(); MZ.on = true; MZ.armed = false; MZ.t = 0; MZ.done = false; mzCard.hidden = true;
   teleport(MZ.spawn, 0, () => { MZ.armed = true; camPitch = Math.max(camPitch, .62); camDist = Math.max(camDist, 10.5); P.facing = Math.PI; });
-  setTimeout(() => say('눈꽃 미로에 온 걸 환영한단다! 파란 입구에서 출발해 금빛 출구를 찾아보렴. 아래 지도를 보면 길이 보인단다!', 6), 600);
+  setTimeout(() => say('눈꽃 미로에 온 걸 환영한단다! 파란 입구에서 출발해 금빛 출구를 찾아보렴. 구석구석에 반짝이는 키링도 숨어 있단다, 찾으면 네 거야!', 7), 600);
 }
 function mzOff() { if (MZ.grab && !MZ.grab.got) { MZ.grab.got = true; starAdd(3, '눈꽃 미로 탈출!'); } MZ.grab = null; $('#jumpBtn').classList.remove('grabMe'); MZ.on = false; MZ.armed = false; mzHud.hidden = true; mzMap.hidden = true; mzCard.hidden = true; }
 function mzQuit() { const b = MZ.back; mzOff(); MZ.back = null; toast('눈꽃 미로를 그만했어요'); if (b) teleport(b.pos, b.yaw); else SPAWNS.winter(); }
@@ -4987,6 +5023,7 @@ SPAWNS.maze = () => mazeEnter();
 tickers.push((t, dt) => {
   const near = camera.position.distanceTo(MZ.c) < 160; if (MZ.g) MZ.g.visible = near; mzStatic.visible = near;
   if (near && MZ.flakes) { for (const f of MZ.flakes) { f.rotation.y += f.userData.spin * dt; } for (const s of MZ.prize) { s.rotation.y += dt * 1.5; if (!MZ.grab) s.position.y = s.userData.home.y + Math.sin(t * 2 + s.userData.home.x) * .2; } }
+  if (near) mzKeysTick(t);
   if (MZ.on) mzPrizeTick(t, dt);
   if (!MZ.on) return;
   if (MZ.armed && (mazeD(P.pos.x, P.pos.z) > MZ.half + 40 || P.mode === 'ride')) { mzOff(); return; }
@@ -5005,7 +5042,7 @@ function mzPortalBuild() { const C = WINT.c, cy = C.y; const dir = new THREE.Vec
     if (Math.hypot(P.pos.x - pp.x, P.pos.z - pp.z) < 1.9) { portalCooldown = 2; sfx('portal'); const bk = pp.clone().add(new THREE.Vector3(C.x - pp.x, 0, C.z - pp.z).normalize().multiplyScalar(4)); mazeEnter({ pos: bk, yaw: Math.atan2(-(C.x - pp.x), -(C.z - pp.z)) }); } });
 }
 { const mzPT = () => { if (WINT.spawn) mzPortalBuild(); else setTimeout(mzPT, 500); }; mzPT(); }
-window.__mz = { MZ, mazeEnter, mzWin, mzQuit, mzGen, mazeBlocked };
+window.__mz = { MZ, mazeEnter, mzWin, mzQuit, mzGen, mazeBlocked, mzKeyGet };
 // =====================================================================
 // 🖼 드로잉 전시장 — hsj 의 디지털 드로잉을 액자에 걸어 전시 (작품 목록: gallery/artworks.json)
 //   작품 데이터 { id(1000~), title, desc, image, price } → NFT 연동(window.SantaNFT)이 있으면 바로 소장하기

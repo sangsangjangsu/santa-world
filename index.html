@@ -2917,8 +2917,10 @@ let comfort = false; $('#comfort').addEventListener('change', e => { comfort = e
 
 
 /* ---------- 배경음악 (구역별 자동 전환) ---------- */
-const BGM = { ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3' };
-const BGM_NAMES = { ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래' };
+const BGM = { ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3' };
+const BGM_NAMES = { ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스' };
+// v4.0 눈꽃버스 안 음악: 업로드한 '메리크리스마스'(여자 목소리 캐롤)에서 노래하는 부분만 이어서 반복해요 (초)
+const BUS_SEG = [3.6, 26.2];
 const tracks = {}; let musicOn = false, musicShown = '', musicDuck = 1, volume = .7;
 try { const v = parseFloat(localStorage.getItem('santaworld.volume')); if (v >= 0 && v <= 1) volume = v; } catch (e) {}
 Object.entries(BGM).forEach(([k, src]) => { const a = new Audio(); a.loop = true; a.preload = k === 'ride' ? 'auto' : 'none'; a.src = src; a.volume = 0; tracks[k] = { a, v: 0 }; });
@@ -2927,14 +2929,16 @@ function unlockMusic() { Object.entries(tracks).forEach(([k, tr]) => { tr.a.volu
 function merSong() { const tr = tracks.mermaid; if (!tr) return; try { tr.a.currentTime = 0; } catch (e) {} if (musicOn) { tr.v = Math.max(tr.v, .3); tr.a.play().catch(() => {}); } }
 function musicTick(dt) {
   let want = 'ride';
-  if (wishOpen) want = 'wish';
+  if (P.mode === 'bus') want = 'bus';
+  else if (wishOpen) want = 'wish';
   else if (roll || (typeof MZ !== 'undefined' && MZ.on)) want = 'snow';
   else { const cp = camera.position; if (bearD(cp.x, cp.z) < 60 && cp.y < -30) want = 'cloud'; else if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaWish()) want = 'wish'; }
   const np = $('#nowPlaying'); np.hidden = !musicOn || P.mode === 'intro';
   if (musicOn && musicShown !== want) { musicShown = want; np.textContent = '♪ ' + BGM_NAMES[want]; }
   for (const [k, tr] of Object.entries(tracks)) {
     const target = musicOn && k === want ? .6 * musicDuck * volume : 0; tr.v += (target - tr.v) * Math.min(1, dt * 1.6);
-    if (tr.v > .01) { if (tr.a.paused) tr.a.play().catch(() => {}); tr.a.volume = Math.min(1, tr.v); } else if (!tr.a.paused) { tr.a.pause(); tr.a.volume = 0; }
+    if (k === 'bus' && tr.v > .01) { const ct = tr.a.currentTime; if (ct < BUS_SEG[0] - .3 || ct > BUS_SEG[1]) { try { tr.a.currentTime = BUS_SEG[0]; } catch (e) {} } }
+    if (tr.v > .01) { if (tr.a.paused) tr.a.play().catch(() => {}); tr.a.volume = Math.min(1, tr.v) * (k === 'bus' ? Math.min(1, (BUS_SEG[1] - tr.a.currentTime) / .8, (tr.a.currentTime - BUS_SEG[0] + .2) / .6) : 1); } else if (!tr.a.paused) { tr.a.pause(); tr.a.volume = 0; }
   }
 }
 
@@ -3732,11 +3736,11 @@ function peerAvatar(pr) {
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeNameTag(String(ps.nm || '친구').slice(0, 10), '', 2.8); tag.position.set(0, 2.2, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.a.visible = (e.walk || e.fs >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); return e;
+  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1 };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -3749,7 +3753,7 @@ function pushPresence(force) {
 })();
 // 멀리 있는 친구는 그리지 않아요 (사람이 많아도 휴대폰이 버벅이지 않게)
 const PEER_VIEW = 180;
-tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = (e.walk || e.fs >= 0) && !far; if (far) { e.a.position.copy(e.to); return; } } if (e.fs >= 0) { if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.seated) { e.seated = false; elfSeat(e.a, false); } avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
+tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0) && !far; if (far) { e.a.position.copy(e.to); return; } } if (e.ig >= 0 && typeof IGLOO_SEATS !== 'undefined' && IGLOO_SEATS[e.ig >> 1]) { const sl = IGLOO_SEATS[e.ig >> 1].slots[e.ig & 1]; e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.fs >= 0) { if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.seated) { e.seated = false; elfSeat(e.a, false); } avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
 
 /* ---------- 효과음 (WebAudio 합성) ---------- */
 let AC = null, master = null, soundOn = false, musicT = 0;
@@ -4098,7 +4102,7 @@ function compTick(dt, t) {
     // 플레이어가 멀리 이동하면 근처로 따라와요 (썰매 탈 때는 기다려요)
     if (here && c.mode !== 'toSeat' && c.a.position.distanceTo(P.pos) > 45) { const p = compNearPlayer(c, 4, 9) || P.pos.clone().add(new THREE.Vector3(R(-1.5, 1.5), 0, R(-1.5, 1.5))); c.a.position.copy(p); c.goal.copy(p); c.wait = R(.5, 2); if (c.mode === 'talk') c.mode = 'follow'; return; }
     if (c.mode === 'help') { if (compMove(c, dt, 6.5, 'Push')) { faceTo(c, smb && smb.ball ? smb.ball.position : P.pos, dt); avPlay(c.a, 'Idle', .25); } return; }
-    if (c.mode === 'toSeat') { if (compMove(c, dt, 5, 'Walk')) { const ch = c.chair; c.mode = 'seat'; if (!ch) { avPlay(c.a, 'Idle', .2); compSay(c, pick(['나는 불 옆에 서 있을래~ 따뜻하다', '불멍 최고! 무슨 이야기 할까?']), 4); return; } c.a.position.copy(ch.pos).add(new THREE.Vector3(0, .42, 0)).addScaledVector(new THREE.Vector3(Math.sin(ch.ry), 0, Math.cos(ch.ry)), .05); c.a.rotation.y = ch.ry; elfSeat(c.a, true); avPlay(c.a, 'Sit', .2); compSay(c, pick(['나도 앉을래~ 무슨 이야기 할까?', '불멍 하자~ 따뜻하다', '옆자리 앉아도 되지? 히히']), 4); } return; }
+    if (c.mode === 'toSeat') { if (compMove(c, dt, 5, 'Walk')) { const ch = c.chair; c.mode = 'seat'; if (!ch) { avPlay(c.a, 'Idle', .2); compSay(c, pick(['나는 불 옆에 서 있을래~ 따뜻하다', '불멍 최고! 무슨 이야기 할까?']), 4); return; } c.a.position.copy(ch.pos).add(new THREE.Vector3(0, .42, 0)).addScaledVector(new THREE.Vector3(Math.sin(ch.ry), 0, Math.cos(ch.ry)), .05); c.a.rotation.y = ch.ry; elfSeat(c.a, true); avPlay(c.a, 'Sit', .2); compSay(c, pick(ch.igloo ? ['나도 이글루 들어갈래~ 옆자리 앉아도 되지?', '우와 이글루 안 포근하다! 둘이 딱 맞네', '밖에 눈 오는 거 봐~ 예쁘다'] : ['나도 앉을래~ 무슨 이야기 할까?', '불멍 하자~ 따뜻하다', '옆자리 앉아도 되지? 히히']), 4); } return; }
     if (c.mode === 'talk') { if (compMove(c, dt, 5.5, 'Walk')) { faceTo(c, P.pos, dt); if (c.talkT === 0) { c.talkT = 4.5; const z = P.surf && P.surf.zone === 'camp' ? 'camp' : Math.abs(P.pos.y - HUB_TOP) < 2 ? 'hub' : 'any'; c.animLock = 1.6; c.animName = 'Wave'; compSay(c, pick(TALK[z].concat(TALK.any.slice(0, 1))), 6); } c.talkT -= dt; if (c.talkT <= 0) { c.talkT = 0; c.mode = 'follow'; c.wait = R(2, 4); } } return; }
     // follow: 플레이어 주변을 어슬렁
     if (c.wait > 0) { c.wait -= dt; avPlay(c.a, 'Idle', .3); if (here && c.a.position.distanceTo(P.pos) < 12) faceTo(c, P.pos, dt); return; }
@@ -4115,6 +4119,12 @@ function compTick(dt, t) {
   if (seatOn && seatOn.kind === 'lie') { fireT -= dt; if (fireT <= 0) { fireT = R(9, 14); const c = COMP.find(c => c.a.position.distanceTo(P.pos) < 20); if (c) compSay(c, pick(['저기 별똥별! 소원 빌었어?', '별이 반짝반짝 쏟아질 것 같아', '저 별자리는 썰매 모양 같아!']), 4.5); } }
 }
 function compSitWith(ch) {
+  if (ch.igloo && ch.pair) {   // v4.0 이글루 옆자리엔 따라오던 친구 한 명이 같이 앉아요 (진짜 친구가 앉아 있으면 양보)
+    const x = ch.pair; if (x.npc || (x.slot != null && iglooSlotTaken(x.slot))) return;
+    const c = COMP.filter(c => c.mode === 'follow' || c.mode === 'talk').sort((a, b) => a.a.position.distanceTo(ch.pos) - b.a.position.distanceTo(ch.pos))[0];
+    if (!c || c.a.position.distanceTo(ch.pos) > 40) return;
+    x.npc = c.a; c.chair = x; c.fire = -1; c.fireP = null; c.mode = 'toSeat'; c.goal.copy(x.door); return;
+  }
   if (ch.kind !== 'sit' || ch.igloo || ch.fish) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
   const fp = FIRES[ch.fire].g.position;
   COMP.filter(c => c.mode === 'follow' || c.mode === 'talk').sort((a, b) => a.a.position.distanceTo(ch.pos) - b.a.position.distanceTo(ch.pos)).slice(0, 2).forEach((c, k) => {
@@ -4122,7 +4132,7 @@ function compSitWith(ch) {
     if (x) { x.npc = c.a; c.chair = x; c.goal.copy(x.pos).addScaledVector(new THREE.Vector3(Math.sin(x.ry), 0, Math.cos(x.ry)), 1.1); }
     else { c.chair = null; const a0 = Math.atan2(ch.pos.z - fp.z, ch.pos.x - fp.x) + (k ? -.75 : .75); c.goal.set(fp.x + Math.cos(a0) * 2.3, CY, fp.z + Math.sin(a0) * 2.3); } });
 }
-function compStand() { COMP.forEach(c => { if (c.mode !== 'seat' && c.mode !== 'toSeat') return; const x = c.chair; if (x) { x.npc = null; if (c.mode === 'seat') { c.a.position.copy(x.pos).addScaledVector(new THREE.Vector3(Math.sin(x.ry), 0, Math.cos(x.ry)), 1.1); c.a.position.y = CY; elfSeat(c.a, false); } } c.chair = null; c.fireP = null; c.mode = 'follow'; c.wait = R(.5, 2); c.goal.copy(c.a.position); }); }
+function compStand() { COMP.forEach(c => { if (c.mode !== 'seat' && c.mode !== 'toSeat') return; const x = c.chair; if (x && x.igloo) { x.npc = null; if (c.mode === 'seat') { c.a.position.copy(x.out); elfSeat(c.a, false); } } else if (x) { x.npc = null; if (c.mode === 'seat') { c.a.position.copy(x.pos).addScaledVector(new THREE.Vector3(Math.sin(x.ry), 0, Math.cos(x.ry)), 1.1); c.a.position.y = CY; elfSeat(c.a, false); } } c.chair = null; c.fireP = null; c.mode = 'follow'; c.wait = R(.5, 2); c.goal.copy(c.a.position); }); }
 function compCheer(p) { COMP.forEach(c => { if (c.a.position.distanceTo(p) < 28 && c.mode !== 'seat') { c.animLock = 1.6; c.animName = 'Cheer'; setTimeout(() => compSay(c, pick(['우와, 멋지다!', '세상에 하나뿐인 눈사람이야!', '우리 눈사람 최고!', '사진 찍고 싶다~']), 3.5), R(0, 900)); } }); }
 
 /* ---------- 눈덩이 뭉치기 · 던지기 · 맞히기 ---------- */
@@ -6220,23 +6230,31 @@ const XTREES = [];
 
 // ---------- ❄ 캠핑장 눈꽃하트 이글루 ----------
 const IGLOOS = [], IGLOO_SEATS = [];
+function iglooSlotTaken(slot) { for (const e of peers.values()) if (e.ig === slot && e.a.visible) return e.nm || '친구'; return null; }
 {
   const C = CAMP.c, cy = C.y;
   // 이글루 자리(IGLOO_ANG)는 그대로, 겹치는 눈사람 자리는 SM_OFF 로 비워 둬요 (v2.1)
   IGLOO_ANG.forEach((a, i) => {
     const x = C.x + Math.cos(a) * 33, z = C.z + Math.sin(a) * 33, ry = xFaceTo(x, z, C.x, C.z);
     const fw = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
-    IGLOO_SEATS.push({ kind: 'sit', igloo: true, pos: new THREE.Vector3(x, cy, z).addScaledVector(fw, .9), ry, out: new THREE.Vector3(x, cy, z).addScaledVector(fw, 4.3), door: new THREE.Vector3(x, cy, z).addScaledVector(fw, 3.4) });
+    const ig = { kind: 'sit', igloo: true, pos: new THREE.Vector3(x, cy, z).addScaledVector(fw, .9), ry, out: new THREE.Vector3(x, cy, z).addScaledVector(fw, 4.3), door: new THREE.Vector3(x, cy, z).addScaledVector(fw, 3.4) };
+    // v4.0 두 명이 나란히 앉는 자리 2개 (slot = 이글루 번호*2 + 0/1, 친구 화면에도 같은 자리에 보여요)
+    const rt = new THREE.Vector3(fw.z, 0, -fw.x);
+    ig.slots = [-1, 1].map((sd, k) => ({ kind: 'sit', igloo: true, slot: i * 2 + k, pos: ig.pos.clone().addScaledVector(rt, sd * .58), ry, out: ig.out.clone().addScaledVector(rt, sd * .9), door: ig.door }));
+    ig.slots[0].pair = ig.slots[1]; ig.slots[1].pair = ig.slots[0];
+    IGLOO_SEATS.push(ig);
     const g = xPlace(i % 2 ? 'igloo2' : 'igloo1', 4.6, x, cy, z, ry, scene, (gg) => {
       // 문 안쪽 따뜻한 불빛
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc27a, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
       gl.scale.setScalar(3.4); gl.position.set(0, 1.3, 2.2); gg.add(gl); gg.userData.glow = gl;
       // 안에 폭신한 방석 (앉는 자리)
-      const cu = add(gg, new THREE.CylinderGeometry(.55, .6, .22, 20), new THREE.MeshStandardMaterial({ color: 0xff9ab8, roughness: .9, emissive: 0xff7aa0, emissiveIntensity: .25 }), 0, .11, .9); cu.scale.z = .85; });
+      [-1, 1].forEach(sd => { const cu = add(gg, new THREE.CylinderGeometry(.42, .46, .22, 20), new THREE.MeshStandardMaterial({ color: sd < 0 ? 0xff9ab8 : 0xffc1d6, roughness: .9, emissive: 0xff7aa0, emissiveIntensity: .25 }), sd * .58, .11, .9); cu.scale.z = .85; }); });
     IGLOOS.push(g); PROP_BLK.push({ x, z, r: 3.2, y: cy });
   });
   ACT_EXTRA.igloo = '❄ 하트 이글루에 들어가 앉기';
-  ACT_FN.igloo = () => { const c = actionIgloo; if (!c) return; sitDown(c); camYaw = c.ry; camDist = 6; camPitch = .22; say(pick(['이글루 안은 포근하구나! 밖에 내리는 눈을 구경해 보렴.', '하트 이글루 안에서 잠깐 쉬어 가자꾸나. 호호호!']), 4.5); };
+  ACT_FN.igloo = () => { const c = actionIgloo; if (!c) return; const sl = c.slots.find(s => !iglooSlotTaken(s.slot) && !s.npc); if (!sl) { toast('이 이글루는 두 자리가 다 찼어요! 다른 이글루에 가 보렴'); return; }
+    sitDown(sl); camYaw = c.ry; camDist = 6.5; camPitch = .22; const fr = iglooSlotTaken(sl.pair.slot);
+    say(fr ? `${fr} 친구 옆에 앉았어요! 이글루 안에서 둘이 도란도란~` : pick(['이글루 안은 포근하구나! 두 명이 앉을 수 있으니 친구를 불러 보렴.', '하트 이글루 안에서 잠깐 쉬어 가자꾸나. 옆자리는 친구 자리! 호호호!']), 4.5); };
   tickers.push(t => IGLOOS.forEach((g, i) => { const gl = g.userData.glow; if (gl) gl.material.opacity = .45 + Math.sin(t * 2 + i * 1.7) * .08 + Math.sin(t * 7.3 + i) * .03; }));
 }
 
@@ -6272,6 +6290,7 @@ const HI = { N: 10, reward: 5, n: 0, done: false, doneT: 0, melt: 0, bricks: [],
   HI.blk = { x: HI.c.x, z: HI.c.z, r: 0, y: cy }; PROP_BLK.push(HI.blk);
   const fw = new THREE.Vector3(Math.sin(HI.ry), 0, Math.cos(HI.ry));
   HI.seat = { kind: 'sit', igloo: true, heartIgloo: true, pos: HI.c.clone().addScaledVector(fw, -.4), ry: HI.ry, out: HI.c.clone().addScaledVector(fw, HI.tipZ + 1.6), door: HI.c.clone().addScaledVector(fw, HI.tipZ + .9) };
+  { const rt = new THREE.Vector3(fw.z, 0, -fw.x), S = HI.seat; HI.seat.pos.addScaledVector(rt, -.55); HI.seat.pair = { kind: 'sit', igloo: true, heartIgloo: true, pos: S.pos.clone().addScaledVector(rt, 1.1), ry: S.ry, out: S.out.clone().addScaledVector(rt, .9), door: S.door, pair: S }; }
 }
 function hiLabel() {
   const u = HI.label.userData; u.title = HI.done ? '❤ 하트 이글루 완성!' : '❤ 하트 이글루 짓기';
@@ -6761,6 +6780,14 @@ const BUS_STOPS = [];
     add(cab, new THREE.BoxGeometry(1.05, .7, .18), seatM, x, Y0 + 1.02, z - .3).rotation.x = -.12;
     add(cab, new THREE.BoxGeometry(1.05, .14, .24), seatM2, x, Y0 + 1.42, z - .34);   // 등받이 위 폭신한 띠
     add(cab, new THREE.BoxGeometry(.12, .5, .12), goldM, x, Y0 + .3, z + .05); }));
+  // v4.0 운전석 + 운전사 눈꽃이 + 같이 탄 승객 친구들 (앉아서 창밖 구경)
+  add(cab, new THREE.BoxGeometry(.8, .2, .6), seatM, .72, Y0 + .5, 1.95); add(cab, new THREE.BoxGeometry(.8, .75, .16), seatM, .72, Y0 + .95, 1.62).rotation.x = -.12;
+  const seatAv = (coat, x, y, z, ry = 0) => { const a = makeAvatar(coat, { seated: true }); a.position.set(x, y, z); a.rotation.y = ry; cab.add(a); a.traverse(m => { m.frustumCulled = false; }); return a; };
+  BUS.driver = seatAv(0x2e4f7a, .72, Y0 + .6, 2.02); BUS.driver.userData.name = '운전사 눈꽃이';
+  { const cap = new THREE.Group(); cap.position.set(0, 1.62, -.02); BUS.driver.add(cap);   // 운전사 모자 (파란 모자 + 금색 눈꽃 배지)
+    add(cap, new THREE.CylinderGeometry(.3, .32, .16, 20), M(0x2e4f7a, .3), 0, 0, 0); add(cap, new THREE.BoxGeometry(.42, .04, .22), M(0x22385a, .3), 0, -.06, .3); add(cap, new THREE.SphereGeometry(.06, 10, 8), goldM, 0, .02, .31); }
+  BUS.riders = [[0xff70a8, .98, 1.05, '딸기'], [0x40b8f0, .98, -.15, '솜솜'], [0xe0b030, -.98, -1.35, '호빵'], [0x90c040, .98, -2.55, '방울'], [0x8a5ad0, -.98, -2.55, '별사탕']]
+    .map(([c, x, z, nm]) => { const a = seatAv(c, x, Y0 + .73, z + .08); a.userData.name = nm; return a; });
   // 천장에 매달린 하트 장식 (흔들흔들)
   const hg = new THREE.Group(); hg.position.set(.2, Y1 + .2, 2.2); cab.add(hg); BUS.cabHeart = hg;
   add(hg, new THREE.CylinderGeometry(.012, .012, .6, 4), goldM, 0, -.3, 0);
@@ -6777,13 +6804,18 @@ busViewBtn.addEventListener('click', () => { busViewSet(!BUS.inside); if (BUS.in
 document.head.insertAdjacentHTML('beforeend', `<style>#busView{position:fixed;z-index:7;right:calc(env(safe-area-inset-right,0px) + 14px);top:50%;transform:translateY(-50%);font-size:16px;padding:10px 16px;white-space:nowrap}
 @media (max-width:700px) and (orientation:portrait),(max-width:520px){#busView{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 300px);font-size:14px;padding:8px 12px}}</style>`);
 const _busQ = new THREE.Quaternion(), _busE = new THREE.Euler(0, 0, 0, 'YXZ');
-function busInsideCam(dt) {   // 맨 앞줄 오른쪽 의자에 앉은 눈높이에서 (앞 유리 · 옆 동그란 창이 잘 보여요)
+function busInsideCam(dt) {   // v4.0 둘째 줄 오른쪽 의자 눈높이 (앞 유리 · 운전사 · 앞자리 친구 · 옆 동그란 창이 보여요). 눈높이 흔들림 없음
   const g = BUS.g; g.updateMatrixWorld(true); const t = performance.now() / 1000;
-  const eye = g.localToWorld(new THREE.Vector3(-.7, 3.25 + Math.sin(t * 2.3) * .015, .9)); camera.position.copy(eye);
+  const eye = g.localToWorld(new THREE.Vector3(-.78, 3.3, -.2)); camera.position.copy(eye);
   if (!dragging) { BUS.inYaw *= 1 - Math.min(1, dt * .25); }
   _busE.set(BUS.inPitch, BUS.inYaw + Math.PI, 0); _busQ.setFromEuler(_busE); g.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_busQ);
-  if (BUS.cabHeart) BUS.cabHeart.rotation.z = Math.sin(t * 1.7) * .25 + (BUS.bank || 0) * .6;
+  if (BUS.cabHeart) BUS.cabHeart.rotation.z = Math.sin(t * 1.1) * .12 + (BUS.bank || 0) * .4;
 }
+// v4.0 운전사·승객 말풍선 (버스 안이 좁아서 작게)
+function busBubble(a, text, dur) { if (!a) return; showBubble(a, text, a.userData.name, dur); const b = a.userData.bub; if (b) { b.sp.scale.multiplyScalar(.36); b.sp.position.y = 1.45 + b.sp.scale.y / 2; } }
+function busDriverSay(text, dur = 3.5) { busBubble(BUS.driver, text, dur); avPlay(BUS.driver, 'SitCheer', .2); setTimeout(() => avPlay(BUS.driver, 'Sit', .4), 1400); }
+const BUS_TALK = ['우와~ 하늘을 날아!', '창밖에 눈 오는 것 좀 봐!', '저기 미로가 보여!', '눈꽃버스 최고야~', '구름 위로 슝~', '반짝반짝 예쁘다!', '다음엔 어디 내릴까?', '메리 크리스마스~'];
+function busRiderSay() { const a = pick(BUS.riders || []); if (!a) return; busBubble(a, pick(BUS_TALK), 3.2); avPlay(a, 'SitCheer', .2); setTimeout(() => avPlay(a, 'Sit', .4), 1300); }
 function busClock() { if (window.__busT != null) return window.__busT; return ((Date.now() / 1000) % BUS.cycle + BUS.cycle) % BUS.cycle; }
 function busState(tt = busClock()) {
   const [a, b, c, d] = BUS.T;
@@ -6812,21 +6844,28 @@ const BUS_SIGHTS = [
 const _bt = new THREE.Vector3();
 tickers.push((t, dt) => {
   if (!BUS.legs) return; const st = busState(); BUS.cur = st; const g = BUS.g;
-  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); BUS.yaw = S.yaw; g.rotation.set(0, S.yaw, 0); g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; }
+  const calm = BUS.inside ? 1 : 0;   // v4.0 버스 안 시점: 흔들림 아주 살짝 (멀미 안 나게)
+  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); BUS.yaw = S.yaw; g.rotation.set(0, S.yaw, 0); if (!calm) g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; BUS.pitchS = 0; BUS.bankS = 0; }
   else {
     const c = BUS.legs[st.leg], e = st.u - Math.sin(st.u * Math.PI * 2) / (Math.PI * 2);
     c.getPointAt(e, g.position); c.getTangentAt(Math.min(.999, Math.max(.001, e)), _bt);
-    const hl = Math.hypot(_bt.x, _bt.z); if (hl > .2) { let d = Math.atan2(_bt.x, _bt.z) - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * 2.2); BUS.bank = Math.max(-.35, Math.min(.35, (BUS.bank || 0) * .9 + d * .25)); }
+    const hl = Math.hypot(_bt.x, _bt.z); if (hl > .2) { let d = Math.atan2(_bt.x, _bt.z) - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * (calm ? 1.4 : 2.2)); BUS.bank = Math.max(-.35, Math.min(.35, (BUS.bank || 0) * .9 + d * .25)); }
     const fly = Math.min(1, st.u * 12, (1 - st.u) * 12);
-    g.position.y += Math.sin(t * 3) * .25 * fly; g.rotation.set(-Math.asin(Math.max(-1, Math.min(1, _bt.y))) * .55, BUS.yaw, -(BUS.bank || 0) * fly);
+    // 기울기는 부드럽게 따라가고(급하게 안 바뀜), 안에서 볼 땐 위아래 출렁임·기울기를 아주 작게
+    const pT = -Math.asin(Math.max(-1, Math.min(1, _bt.y))) * (calm ? .12 : .55), bT = -(BUS.bank || 0) * fly * (calm ? .18 : 1), k = Math.min(1, dt * (calm ? 1.2 : 4));
+    BUS.pitchS = (BUS.pitchS || 0) + (pT - (BUS.pitchS || 0)) * k; BUS.bankS = (BUS.bankS || 0) + (bT - (BUS.bankS || 0)) * k;
+    g.position.y += Math.sin(t * (calm ? 1.2 : 3)) * (calm ? .035 : .25) * fly; g.rotation.set(BUS.pitchS, BUS.yaw, BUS.bankS);
     BUS.glow.material.opacity = .5 * fly;
     if (g.visible && Math.random() < dt * 30 * fly) { const back = new THREE.Vector3(-Math.sin(BUS.yaw), 0, -Math.cos(BUS.yaw)); emitDust(g.position.clone().addScaledVector(back, 4.2).add(new THREE.Vector3(RR(-1.5, 1.5), RR(.4, 2.5), RR(-1.5, 1.5))), new THREE.Vector3(RR(-.4, .4), RR(-.6, .2), RR(-.4, .4)), 2.2, .5); }
   }
+  if (BUS.riding && st.st === 'park' && st.left < 3.4 && !BUS.annc && !(st.at === 'camp' && BUS.flew)) { BUS.annc = true; busDriverSay('눈꽃버스 출발합니다~', 3.6); say('눈꽃버스 출발합니다~ 꽉 잡으세요!', 3.4, '운전사 눈꽃이'); busHorn(); }
+  if (st.st === 'fly') BUS.annc = false;
+  if (BUS.riding && BUS.inside && st.st === 'fly' && (BUS.chatT = (BUS.chatT == null ? 6 : BUS.chatT) - dt) <= 0) { BUS.chatT = RR(7, 11); busRiderSay(); }
   const key = st.st + (st.at || st.leg);
   if (key !== BUS.lastSt) {   // 도착·출발할 때 빵빵
     const near = BUS_STOPS.some(s => s.park.distanceTo(P.pos) < 60) || BUS.riding; if (BUS.lastSt && near) busHorn();
     if (BUS.riding) {
-      if (st.st === 'fly') { BUS.flew = true; BUS.said = {}; say(st.leg === 0 ? '눈꽃버스 출발합니다! 꽉 잡으세요~ 하늘로 슝!' : '다시 출발! 광장 하늘을 지나 캠핑장으로 가요~', 4, '눈꽃버스'); }
+      if (st.st === 'fly') { BUS.flew = true; BUS.said = {}; say(st.leg === 0 ? '하늘로 슝~ 눈꽃미술관까지 날아가요!' : '광장 하늘을 지나 캠핑장으로 가요~', 3.5, '운전사 눈꽃이'); }
       else if (st.at === 'snowgal') say('눈꽃미술관 정류장이에요! 내리려면 "여기서 내리기", 계속 타면 캠핑장까지 가요.', 5, '눈꽃버스');
       else if (st.at === 'camp' && BUS.flew) busExit('end');
     }

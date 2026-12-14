@@ -300,7 +300,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   <button class="chip btn" id="islandChip" hidden>썰매로 돌아가기</button>
   <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥<span class="lbl" id="onlineShard"></span><span class="lbl"> 지금</span> <b id="onlineNum">1</b><span class="lbl">명 함께</span></div>
   <div class="chip" id="starChip" title="별사탕"><span>🍬<span class="lbl"> 별사탕</span></span><b id="starNum">0</b></div>
-  <div class="chip" id="energyChip" hidden title="에너지"><span>⚡<span class="lbl"> 에너지</span></span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/10</span></div>
+  <div class="chip" id="energyChip" hidden title="에너지"><span>⚡<span class="lbl"> 에너지</span></span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/3</span></div>
   <div class="chip" id="toppingChip" hidden>🍕 토핑 <b id="toppingNum">0</b>/5</div>
   <div class="chip" id="rollChip" hidden><span id="rollTxt">눈덩이 굴리기</span><span class="mini"><i id="rollBar"></i></span></div>
 </div>
@@ -3816,7 +3816,7 @@ function compCheer(p) { COMP.forEach(c => { if (c.a.position.distanceTo(p) < 28 
 
 /* ---------- 눈덩이 뭉치기 · 던지기 · 맞히기 ---------- */
 const SB = { hold: null, scoopT: 0, hits: 0, list: [], puffs: [], patches: [] };
-function snowKey() { if (P.mode !== 'walk' || wishOpen) return; if (SB.hold) snowThrow(); else snowScoop(); }
+function snowKey() { if (P.mode !== 'walk' || wishOpen) return; if (SB.hold && typeof HI !== 'undefined' && !HI.done && hiNear()) { hiAdd(); return; } if (SB.hold) snowThrow(); else snowScoop(); }
 function snowScoop() {
   if (!inCamp()) { toast('눈덩이는 별빛 캠핑장에서 만들 수 있어요'); return; }
   if (smb) { toast('지금은 눈사람을 굴리는 중이에요'); return; }
@@ -3990,7 +3990,7 @@ $('#snowBtn').addEventListener('click', () => { snowKey(); canvas.focus(); });
 const ENERGY = { v: 100, hits: 0 };
 function energySet(v, why) { const old = ENERGY.v; ENERGY.v = Math.max(0, Math.min(100, v)); const el = $('#energyChip'); $('#energyBar').style.width = ENERGY.v + '%'; $('#energyNum').textContent = Math.round(ENERGY.v); el.classList.toggle('low', ENERGY.v < 30);
   if (ENERGY.v < old) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } if (ENERGY.v <= 0 && old > 0) toast('에너지가 바닥났어요! 어묵·호빵·군고구마를 먹거나 피자 토핑을 모아요'); }
-function energyHit() { ENERGY.hits++; const k = ENERGY.hits % 10; $('#snowHitTxt').textContent = `❄ ${k}/10`; if (k === 0) { energySet(ENERGY.v - 40); toast('눈덩이를 10개 맞아서 에너지가 40 줄었어요!'); setTimeout(() => say('에너지가 줄었구나! 별사탕으로 따끈한 어묵, 찐빵, 구운 계란, 군고구마를 사 먹으면 다시 차오른단다.', 5.5), 900); } }
+function energyHit() { ENERGY.hits++; const k = ENERGY.hits % 3; $('#snowHitTxt').textContent = `❄ ${k}/3`; if (k === 0) { energySet(ENERGY.v - 25); toast('눈덩이를 3번 맞아서 에너지가 25 줄었어요!'); setTimeout(() => say('눈을 세 번이나 맞았구나! 에너지가 줄었단다. 별사탕으로 따끈한 어묵, 찐빵, 구운 계란, 군고구마를 사 먹으면 다시 차오른단다.', 5.5), 900); } }
 tickers.push(() => { $('#energyChip').hidden = !(P.mode === 'walk' || P.mode === 'ride' || P.mode === 'sit' || P.mode === 'sled'); });
 energySet(100);
 
@@ -5818,6 +5818,122 @@ const IGLOOS = [], IGLOO_SEATS = [];
   ACT_FN.igloo = () => { const c = actionIgloo; if (!c) return; sitDown(c); camYaw = c.ry; camDist = 6; camPitch = .22; say(pick(['이글루 안은 포근하구나! 밖에 내리는 눈을 구경해 보렴.', '하트 이글루 안에서 잠깐 쉬어 가자꾸나. 호호호!']), 4.5); };
   tickers.push(t => IGLOOS.forEach((g, i) => { const gl = g.userData.glow; if (gl) gl.material.opacity = .45 + Math.sin(t * 2 + i * 1.7) * .08 + Math.sin(t * 7.3 + i) * .03; }));
 }
+
+// ---------- ❤ 눈 모아 하트 이글루 짓기 (v3.3) ----------
+//   캠핑장 서쪽 빈 터(각도 3.05, 반지름 24)에 하트 모양 터가 있어요. F(❄ 버튼)로 눈을 뭉쳐 들고 와서
+//   터 가까이에서 E/F 로 쌓으면 한 층씩 올라가요. 10번 쌓으면(9층 + 지붕) 완성 → 별사탕 5개.
+//   완성된 이글루는 문 앞에서 E 로 들어가 앉을 수 있고, 3분 뒤 사르르 녹아 다시 지을 수 있어요.
+const HI = { N: 10, reward: 5, n: 0, done: false, doneT: 0, melt: 0, bricks: [], anim: [], seat: null, label: null, ring: null, cap: null, arch: null, top: null, glow: null, blk: null, k: .19, h: .34, H: 3.6 };
+{
+  const C = CAMP.c, cy = C.y, a = 3.05, rr_ = 24;
+  HI.c = new THREE.Vector3(C.x + Math.cos(a) * rr_, cy, C.z + Math.sin(a) * rr_);
+  HI.ry = xFaceTo(HI.c.x, HI.c.z, C.x, C.z);
+  const g = new THREE.Group(); g.position.copy(HI.c); g.rotation.y = HI.ry; scene.add(g); HI.g = g;
+  // 하트 테두리 (로컬 xz, 동글동글한 두 볼록 = 앞(+z), 그 사이 오목한 곳 = 문, 캠핑장 가운데를 봐요)
+  const outline = (s) => { const pts = []; for (let i = 0; i < 240; i++) { const t = i / 240 * Math.PI * 2; const hx = 16 * Math.pow(Math.sin(t), 3), hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); pts.push(new THREE.Vector3(hx * HI.k * s, 0, (hy - 1.5) * HI.k * s)); } return pts; };
+  HI.outline = outline;
+  HI.tipZ = 3.5 * HI.k;   // 문(오목한 곳) 자리
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, emissive: 0xffe0ec, emissiveIntensity: .14 });
+  const geo = new THREE.SphereGeometry(.3, 12, 8); geo.scale(1, .72, .85); geo.translate(0, .21, 0);   // 뭉친 눈덩이 모양
+  const im = new THREE.InstancedMesh(geo, mat, 420); im.count = 0; im.frustumCulled = false; g.add(im); HI.im = im;
+  // 바닥에 하트 모양 분홍 표시선
+  const ringPts = outline(1.04).map(p => p.clone().setY(.06));
+  HI.ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ringPts), new THREE.LineBasicMaterial({ color: 0xff7ab0, transparent: true, opacity: .85, fog: false })); g.add(HI.ring);
+  const ring2 = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(outline(1.1).map(p => p.clone().setY(.06))), HI.ring.material); HI.ring.add(ring2);
+  // 지붕(하트 뚜껑) · 문 아치 · 꼭대기 하트 · 안쪽 불빛 (완성 전엔 숨김)
+  const shp = new THREE.Shape(); outline(1).forEach((p, i) => i ? shp.lineTo(p.x, -p.z) : shp.moveTo(p.x, -p.z));
+  const capG = new THREE.ExtrudeGeometry(shp, { depth: .25, bevelEnabled: true, bevelThickness: .22, bevelSize: .18, bevelSegments: 3, curveSegments: 4 }); capG.rotateX(-Math.PI / 2);
+  HI.cap = new THREE.Group(); HI.cap.visible = false; g.add(HI.cap); [[1, 0], [.88, .14], [.75, .27], [.6, .39], [.43, .49], [.25, .56]].forEach(([k, y]) => { const m = new THREE.Mesh(capG, mat); m.scale.set(k, 1, k); m.position.y = y; HI.cap.add(m); });   // 층층이 둥근 하트 지붕
+  HI.arch = new THREE.Mesh(new THREE.TorusGeometry(.72, .2, 8, 18, Math.PI), mat); HI.arch.position.set(0, 1.4, HI.tipZ * .9); HI.arch.visible = false; g.add(HI.arch);
+  HI.top = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, fog: false })); HI.top.scale.setScalar(1.3); HI.top.visible = false; g.add(HI.top);
+  HI.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9ac4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); HI.glow.scale.setScalar(4); HI.glow.position.set(0, 1.2, HI.tipZ - .4); g.add(HI.glow);
+  HI.label = makeLabel('❤ 하트 이글루 짓기', '', 7.5); HI.label.position.set(HI.c.x, cy + 7.6, HI.c.z); scene.add(HI.label);
+  HI.blk = { x: HI.c.x, z: HI.c.z, r: 0, y: cy }; PROP_BLK.push(HI.blk);
+  const fw = new THREE.Vector3(Math.sin(HI.ry), 0, Math.cos(HI.ry));
+  HI.seat = { kind: 'sit', igloo: true, heartIgloo: true, pos: HI.c.clone().addScaledVector(fw, -.4), ry: HI.ry, out: HI.c.clone().addScaledVector(fw, HI.tipZ + 1.6), door: HI.c.clone().addScaledVector(fw, HI.tipZ + .9) };
+}
+function hiLabel() {
+  const u = HI.label.userData; u.title = HI.done ? '❤ 하트 이글루 완성!' : '❤ 하트 이글루 짓기';
+  u.sub = HI.done ? '문 앞에서 E · 들어가 앉기 (3분 뒤 사르르 녹아요)' : `눈덩이 ${HI.n}/${HI.N} 쌓기 · 완성하면 별사탕 ${HI.reward}개`; drawLabel(HI.label);
+}
+// L층 벽돌 놓기 (지붕 층은 HI.N-1)
+const _hiM = new THREE.Matrix4(), _hiX = new THREE.Vector3(), _hiY = new THREE.Vector3(), _hiZ = new THREE.Vector3(), _hiS = new THREE.Vector3(), _hiQ = new THREE.Quaternion();
+function hiLayer(L, animate) {
+  if (L >= HI.N - 1) { // 지붕
+    const y = (HI.N - 1) * HI.h, s = Math.sqrt(Math.max(.05, 1 - (y / HI.H) ** 2)) * .98;
+    HI.cap.visible = true; HI.cap.position.y = y; HI.cap.userData.s = s; HI.cap.scale.set(animate ? .01 : s, 1, animate ? .01 : s);
+    HI.top.visible = true; HI.top.position.set(0, y + 1.7, 0);
+    if (animate) HI.anim.push({ cap: true, t: 0, d: 0 }); return;
+  }
+  const y = L * HI.h, s = Math.sqrt(Math.max(.05, 1 - (y / HI.H) ** 2)), tilt = Math.min(.75, Math.asin(Math.min(1, y / HI.H)) * .9);
+  const pts = HI.outline(s); let len = 0; const cum = [0]; for (let i = 1; i <= pts.length; i++) { len += pts[i % pts.length].distanceTo(pts[i - 1]); cum.push(len); }
+  const n = Math.max(6, Math.round(len / .5)), step = len / n; let j = 0; const off = (L % 2) * .5;
+  for (let b = 0; b < n; b++) {
+    const d = (b + off) * step; while (j < pts.length - 1 && cum[j + 1] < d) j++;
+    const p0 = pts[j], p1 = pts[(j + 1) % pts.length], f = (d - cum[j]) / Math.max(1e-4, cum[j + 1] - cum[j]); const p = p0.clone().lerp(p1, f);
+    if (L < 4 && Math.abs(p.x) < .75 && p.z > 0) continue;   // 문 자리
+    _hiX.copy(p1).sub(p0).setY(0).normalize(); const inward = new THREE.Vector3(-p.x, 0, -p.z).normalize();
+    // 바깥쪽 법선 방향 기울기
+    _hiY.set(0, 1, 0).multiplyScalar(Math.cos(tilt)).addScaledVector(inward, Math.sin(tilt)).normalize();
+    _hiZ.crossVectors(_hiX, _hiY).normalize(); _hiX.crossVectors(_hiY, _hiZ).normalize();
+    _hiM.makeBasis(_hiX, _hiY, _hiZ); _hiQ.setFromRotationMatrix(_hiM);
+    const sc = new THREE.Vector3(R(.9, 1.08), R(.92, 1.05), 1);
+    const br = { p: p.setY(y), q: _hiQ.clone(), s: sc, i: HI.im.count++ };
+    HI.bricks.push(br); HI.im.setColorAt(br.i, new THREE.Color().setHSL(.95, R(.45, .9), R(.9, .97)));
+    _hiS.copy(sc).multiplyScalar(animate ? .001 : 1); _hiM.compose(br.p, br.q, _hiS); HI.im.setMatrixAt(br.i, _hiM);
+    if (animate) HI.anim.push({ br, t: 0, d: b * .02 });
+  }
+  if (L === 4) { HI.arch.visible = true; if (animate) HI.anim.push({ arch: true, t: 0, d: 0 }); }
+  HI.im.instanceMatrix.needsUpdate = true; if (HI.im.instanceColor) HI.im.instanceColor.needsUpdate = true;
+}
+function hiReset() {
+  HI.n = 0; HI.done = false; HI.doneT = 0; HI.melt = 0; HI.bricks.length = 0; HI.anim.length = 0; HI.im.count = 0; HI.g.scale.set(1, 1, 1);
+  HI.cap.visible = HI.arch.visible = HI.top.visible = false; HI.glow.material.opacity = 0; HI.ring.visible = true; HI.blk.r = 0; hiLabel(); hiSave();
+}
+function hiSave() { try { localStorage.setItem('santaworld.heartIgloo', JSON.stringify({ n: HI.done ? 0 : HI.n })); } catch (e) {} }
+function hiNear(r = 5.4) { return inCamp() && Math.hypot(P.pos.x - HI.c.x, P.pos.z - HI.c.z) < r; }
+function hiAdd() {
+  if (HI.done || HI.n >= HI.N || !SB.hold) return; snowDrop(); P.animLock = .55; P.animName = 'Push';
+  const L = HI.n++; hiLayer(L, true); hiSave(); hiLabel(); HI.blk.r = 3.1;
+  // 이글루 안쪽에 서 있으면 문 밖으로 살짝 밀어 줘요
+  const d = Math.hypot(P.pos.x - HI.c.x, P.pos.z - HI.c.z); if (d < 3.4) { const a = Math.atan2(P.pos.z - HI.c.z, P.pos.x - HI.c.x); P.pos.x = HI.c.x + Math.cos(a) * 3.5; P.pos.z = HI.c.z + Math.sin(a) * 3.5; }
+  const top = HI.c.clone().setY(HI.c.y + Math.min(L, HI.N - 1) * HI.h + .4); snowPuff(top, 16, 2.2); snowHitFx(top, false); sfx('jump');
+  if (HI.n >= HI.N) { setTimeout(hiComplete, 650); return; }
+  toast(`❤ 하트 이글루 ${HI.n}/${HI.N} · 눈을 더 모아 와요!`);
+  const c = COMP.filter(c => c.a.position.distanceTo(P.pos) < 16)[0]; if (c && Math.random() < .5) compSay(c, pick(['나도 눈 모아 올게!', '하트 모양 너무 예쁘다~', '조금만 더 쌓자!', '와, 벽이 쑥쑥 올라간다!']), 3);
+  if (HI.n === 1) say('하트 터에 첫 눈덩이를 쌓았구나! F로 눈을 뭉쳐 와서 열 번 쌓으면 하트 이글루가 완성된단다.', 5.5);
+}
+function hiComplete() {
+  HI.done = true; HI.doneT = 180; hiLabel(); hiSave(); starAdd(HI.reward, '하트 이글루 완성'); heartBurst(HI.c.clone().setY(HI.c.y + 2));
+  snowHitFx(HI.c.clone().setY(HI.c.y + 3.5), true); say('우와, 하트 이글루 완성이구나! 별사탕 다섯 개를 줄게. 문 앞에서 E 를 누르면 안에 들어가 앉을 수 있단다.', 6);
+  avPlay(player, 'Cheer', .2); P.animLock = 1.6; P.animName = 'Cheer';
+  COMP.forEach(c => { if (c.a.position.distanceTo(HI.c) < 30 && c.mode !== 'seat') { c.animLock = 1.6; c.animName = 'Cheer'; setTimeout(() => compSay(c, pick(['하트 이글루다!', '우리가 같이 지었어!', '안에 들어가 보고 싶어~', '세상에서 제일 예쁜 이글루!']), 3.5), R(0, 900)); } });
+}
+ACT_EXTRA.hiAdd = '❤ 하트 이글루에 눈 쌓기'; ACT_EXTRA.hiScoop = '❄ 눈 뭉치기 (하트 이글루 재료)'; ACT_EXTRA.hiSit = '❤ 하트 이글루에 들어가 앉기';
+ACT_FN.hiAdd = hiAdd; ACT_FN.hiScoop = snowScoop;
+ACT_FN.hiSit = () => { if (!HI.done) return; sitDown(HI.seat); camYaw = HI.ry; camDist = 8.5; camPitch = .3; say(pick(['내가 지은 하트 이글루 안은 정말 포근하구나!', '분홍빛 하트 이글루 안에서 쉬어 가자꾸나. 호호호!']), 4.5); };
+ACT_PROBES.unshift(() => {
+  if (!inCamp() || HI.melt > 0) return null;
+  if (HI.done) return Math.hypot(P.pos.x - HI.seat.door.x, P.pos.z - HI.seat.door.z) < 2.4 ? 'hiSit' : null;
+  if (!hiNear()) return null; ACT_EXTRA.hiAdd = `❤ 하트 이글루에 눈 쌓기 (${HI.n}/${HI.N})`;
+  return SB.hold ? 'hiAdd' : (SB.scoopT > 0 ? null : 'hiScoop');
+});
+tickers.push((t, dt) => {
+  for (let i = HI.anim.length - 1; i >= 0; i--) { const a = HI.anim[i]; a.t += dt; const u = Math.min(1, Math.max(0, (a.t - a.d) / .35)); const e = u < 1 ? 1 + Math.sin(u * Math.PI) * .25 - (1 - u) : 1; const k = Math.max(.001, e);
+    if (a.br) { _hiS.copy(a.br.s).multiplyScalar(k); _hiM.compose(a.br.p, a.br.q, _hiS); HI.im.setMatrixAt(a.br.i, _hiM); HI.im.instanceMatrix.needsUpdate = true; }
+    else if (a.cap) { const s = HI.cap.userData.s * k; HI.cap.scale.set(s, 1, s); }
+    else if (a.arch) HI.arch.scale.setScalar(k);
+    if (u >= 1) HI.anim.splice(i, 1); }
+  HI.ring.material.opacity = HI.done ? 0 : .55 + Math.sin(t * 3) * .3; HI.ring.visible = !HI.done;
+  if (HI.top.visible) { HI.top.position.y = (HI.N - 1) * HI.h + 1.7 + Math.sin(t * 2) * .15; }
+  if (HI.done) { HI.glow.material.opacity = .55 + Math.sin(t * 2.3) * .1;
+    if (HI.melt <= 0) { HI.doneT -= dt; if (HI.doneT <= 0 && seatOn !== HI.seat) { HI.melt = 3; if (Math.hypot(P.pos.x - HI.c.x, P.pos.z - HI.c.z) < 20) toast('❤ 하트 이글루가 사르르 녹았어요. 다시 지어 볼까요?'); } }
+    else { HI.melt -= dt; HI.g.scale.set(1, Math.max(.02, HI.melt / 3), 1); if (HI.melt <= 0) hiReset(); } }
+  // 터 가까이에서 눈덩이를 들고 있으면 ❄ 버튼이 '쌓기'로 바뀌어요
+  if (SB.hold && !HI.done && hiNear()) $('#snowBtn').textContent = '❤ 이글루에 쌓기'; else if (SB.hold) $('#snowBtn').textContent = '❄ 던지기';
+});
+{ let sv = null; try { sv = JSON.parse(localStorage.getItem('santaworld.heartIgloo') || 'null'); } catch (e) {} const n = sv && Math.min(HI.N - 1, Math.max(0, sv.n | 0)) || 0; for (let L = 0; L < n; L++) hiLayer(L, false); HI.n = n; if (n) HI.blk.r = 3.1; hiLabel(); }
+window.__hi = { HI, hiAdd, hiComplete, hiReset, hiLayer };
 
 // ---------- 🎣 눈꽃낚시터 (v2.9) ----------
 //   모닥불 곁 5군데: 눈덩이 의자 + 얼음 구멍 + 꽂아 둔 낚싯대. 의자에 앉으면 낚싯대를 들고,

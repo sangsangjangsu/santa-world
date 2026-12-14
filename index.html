@@ -3216,8 +3216,13 @@ $('#stopGo').addEventListener('click', () => { if (P.mode !== 'ride') reboard();
 function makeCandy(col, sc = 1) {
   const g = new THREE.Group(), m = fluffCandyMat(col);
   add(g, new THREE.CylinderGeometry(.018 * sc, .018 * sc, .55 * sc, 6), M.fur, 0, -.28 * sc, 0);
-  const puffs = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, rr = i ? .12 * sc : 0; puffs.push(add(g, new THREE.SphereGeometry(.13 * sc, 12, 10), m, Math.cos(a) * rr, .08 * sc + (i % 3) * .05 * sc, Math.sin(a) * rr * .8)); }
-  puffs.forEach(p => fuzz(p, col, 3, .07)); g.userData.puffs = puffs; return g;
+  // v3.3 구름처럼 몽글몽글: 크고 작은 솜뭉치 여러 개 + 보송보송 솜털 껍질 + 은은한 빛무리
+  const puffs = [], N = 17; for (let i = 0; i < N; i++) { const a = i * 2.39996, yy = 1 - i / (N - 1) * 2, rr = Math.sqrt(1 - yy * yy) * .17 * sc, r0 = (.085 + (i % 4) * .016) * sc;
+    const pf = add(g, new THREE.SphereGeometry(r0, 14, 10), m, Math.cos(a) * rr, .13 * sc + yy * .14 * sc, Math.sin(a) * rr * .85); pf.scale.set(1, .9, 1); puffs.push(pf); }
+  puffs.unshift(add(g, new THREE.SphereGeometry(.17 * sc, 16, 12), m, 0, .13 * sc, 0));
+  puffs.forEach(p => fuzz(p, col, 4, .06));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = .13 * sc; halo.scale.setScalar(.75 * sc); g.add(halo); g.userData.halo = halo;
+  g.userData.puffs = puffs; return g;
 }
 function takeCandy(i, gift) {
   if (candy) return; const [name, col] = CANDY[i]; const g = makeCandy(col); g.position.set(.58, -.14, -1.25); g.rotation.set(.15, 0, -.3); if (!camera.parent) scene.add(camera); camera.add(g);
@@ -3229,6 +3234,10 @@ function takeCandy(i, gift) {
   candyHud(); stopUi();
   if (atCloud) setTimeout(() => { if (ride.state === 'stopped' && ride.stop && ride.stop.id === 'cloud' && P.mode === 'ride') stopEnd(false); }, 2600);
 }
+// v3.3 휴대폰 세로 화면에서도 솜사탕이 화면 안에 보이게 (가로 폭에 맞춰 자리 잡기)
+function candyPlace() { if (!candy) return; const d = 1.25, hh = Math.tan(camera.fov * Math.PI / 360) * d, hw = hh * camera.aspect; const port = camera.aspect < 1;
+  candy.g.position.set(Math.min(.58, hw * (port ? .34 : .62)), port ? -hh * .4 : -.14, -d); candy.g.scale.setScalar(port ? Math.min(1, hw / .55) * .95 : 1); candy.g.rotation.z = port ? -.18 : -.3; }
+tickers.push(() => { if (candy) candyPlace(); });
 function candyDrop() { if (candy) { camera.remove(candy.g); candy = null; } candyHud(); }
 function candyHud() { const b = $('#candyBtn'); if (!b) return; b.textContent = candy ? `🍭 한 입 (${candy.bites}/3)` : '🍭 솜사탕'; b.classList.toggle('primary', !!candy); }
 function candyKey() { if (candy) biteCandy(); else takeCandy(Math.floor(Math.random() * 3)); }
@@ -3697,7 +3706,7 @@ function frame(now) {
   camVec.copy(camera.position); snowSystems.forEach(u => u.uCam.value.copy(camVec));
   timeUniforms.forEach(u => u.value = t);
   tickers.forEach(fn => fn(t, dt));
-  updateCharacters(dt, t); eatArm(); spaArm(); updateRoll(dt);
+  updateCharacters(dt, t); eatArm(); spaArm(); patArm(); updateRoll(dt);
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);
@@ -4003,7 +4012,7 @@ function fluffSnowMat() { return _fsm || (_fsm = new THREE.MeshPhysicalMaterial(
 let _smm = null;   // 눈사람 눈뭉치 재질 (이글루 같은 푸른빛 눈)
 SnowModel.snowMat = () => _smm || (_smm = (() => { const m = fluffSnowMat().clone(); m.color.set(0xf6f9ff); m.emissive.set(0xc8d8f0); m.emissiveIntensity = .16; m.bumpScale = .09; m.sheenColor.set(0xd8e6ff); return m; })());
 const _fcm = {};
-function fluffCandyMat(col) { return _fcm[col] || (_fcm[col] = new THREE.MeshPhysicalMaterial({ color: col, map: fluffTex, bumpMap: fluffTex, bumpScale: .06, roughness: 1, sheen: 1, sheenRoughness: .7, sheenColor: new THREE.Color(0xffffff), emissive: col, emissiveIntensity: .35 })); }
+function fluffCandyMat(col) { return _fcm[col] || (_fcm[col] = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(col).lerp(new THREE.Color(0xffffff), .25), map: fluffTex, bumpMap: fluffTex, bumpScale: .09, roughness: 1, sheen: 1, sheenRoughness: .55, sheenColor: new THREE.Color(0xffffff), emissive: col, emissiveIntensity: .42 })); }
 const _shell = {};
 function shellMat(col, k, n) { const key = col + ':' + k + ':' + n; if (_shell[key]) return _shell[key];
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uCol: { value: new THREE.Color(col) }, uCut: { value: .25 + .6 * k / n }, uA: { value: .85 - .45 * k / n } },
@@ -4175,7 +4184,7 @@ const SLED = { top: null, path: [], len: 0 };
   SHOPS.push({ id: 'hoppang', title: '따끈 호빵 가게', p: front(pH, 3.5), r: 4.5, btns: () => handItem && handItem.kind === 'food' ? [] : [['🥟 찐빵 사기 · 🍬1', () => takeFood('hoppang')]] });
   SHOPS.push({ id: 'candle', title: '소원 트리 양초 자판기', p: front(pC, 3), r: 4.2, btns: () => handItem && handItem.kind === 'candle' ? (handItem.lit ? [['🎄 촛불 선반에 올려두기', () => placeCandle()]] : [['🔥 불 붙이기', () => lightCandle()]]) : [['🕯 트리 양초 뽑기 · 🍬1', () => vendCandle(pC)]] });
   SHOPS.push({ id: 'heartvm', title: '말랑 하트 자판기', p: front(pV, 3), r: 4.2, btns: () => handItem && handItem.kind === 'heart' ? [['💗 꾹 눌러 보기', () => squishHeart()], ['🎁 친구에게 선물하기', () => giftHeart()]] : [['💗 말랑 하트 뽑기 · 🍬1', () => vendHeart(pV)]] });
-  SHOPS.push({ id: 'goods', title: '소원 굿즈샵', p: front(pG, 4), r: 5.5, btns: () => [['🔑 키링 진열대 보기', () => goWall()], ['📋 굿즈 목록', () => openGoods()]] });
+  SHOPS.push({ id: 'goods', title: '소원 굿즈샵', p: front(pG, 4), r: 5.5, btns: () => [...KEY_NEW.filter(i => !owned.includes(i)).map(i => [`✨ NEW ${KEYS[i][0]} · 🍬3`, () => buyKey(i)]), ['🔑 키링 진열대 보기', () => goWall()], ['📋 굿즈 목록', () => openGoods()]] });
   // 촛불 선반 (트리 촛불 가게)
   const shelfP = front(pC, 1.5).add(new THREE.Vector3(-4.2, 0, 0)); WINT.shelf = { p: shelfP, n: 0 };
   add(scene, new THREE.BoxGeometry(4.4, 1, 1.2), M.wood, shelfP.x, cy + .5, shelfP.z); add(scene, new THREE.BoxGeometry(4.6, .1, 1.4), M.gold, shelfP.x, cy + 1.02, shelfP.z);
@@ -4386,7 +4395,9 @@ function vendFire(kind, at) {
   const isEgg = kind === 'egg'; const m = s2Part(isEgg ? 4 : 5, isEgg ? .22 : .3); if (!m) return; if (!starSpend(1, isEgg ? '구운 계란' : '군고구마')) return;
   avPlay(player, 'Push', .1); P.animLock = .6; P.animName = 'Push'; sfx('gift'); dustBurst(at.clone().add(new THREE.Vector3(0, 1.2, 0)), 20, 2);
   if (!isEgg) m.rotation.z = Math.PI / 2.4;
-  const it = holdItem(m, 'food', { gain: isEgg ? 25 : 30, name: isEgg ? '구운 계란' : '군고구마', needFire: true });
+  { m.updateMatrixWorld(true); const cc = new THREE.Box3().setFromObject(m.children[0]).getCenter(new THREE.Vector3()); m.worldToLocal(cc); m.children[0].position.sub(cc); }   // v3.3 손에 쥘 수 있게 모델 가운데를 손 위치로
+  const it = holdItem(m, 'food', { gain: isEgg ? 25 : 30, name: isEgg ? '구운 계란' : '군고구마', needFire: true, oneHandL: true });
+  if (!holdLeftHand(m, false)) { it.oneHandL = false; m.position.set(.42, 1.05, .45); } else if (!isEgg) m.rotation.z += Math.PI / 2.4;   // v3.3 왼손으로 들고 먹어요
   it.steam = steamAdd({ p: v => m.getWorldPosition(v).add(new THREE.Vector3(0, .2, 0)), rate: 6, size: .3 });
   toast(isEgg ? '구운 계란 하나! 모닥불 옆에서 톡톡 눌러 먹어요' : '군고구마 하나! 모닥불 옆에서 톡톡 눌러 먹어요'); shopDirty = true;
 }
@@ -4410,10 +4421,21 @@ const KEYS = [
   ['목도리 캐릭터 인형', '포근한 목도리', 's2', 7, true], ['털모자 눈사람 키링', '빨간 털모자', 's2', 12, false], ['양동이 눈사람 키링', '파란 양동이', 's2', 13, false],
   ['인어 키링', '바다에서 온 친구', 's2', 11, false], ['미니 썰매 키링', '슝슝 썰매', 'town', 10, true], ['호빵집 키링', '김이 모락모락', 'town', 1, true],
   ['어묵 가게 키링', '따끈 어묵', 'town', 0, true], ['말랑 하트 키링', '꾹 누르면 말랑', 'town', 7, true],
+  // v3.3 새 3D 키링 (업로드 모델 · models/key_*.glb · 입장 뒤 로딩) · 6번째 true = 모델에 고리가 이미 달려 있어요
+  ['미움 쓰레기통 키링', '미운 마음 쏙!', 'x', 'key_hate', true, false], ['눈꽃버스 키링', '빵빵 눈꽃버스', 'x', 'key_bus', true, true], ['순딩하트곰 키링', '쿨쿨 하트곰', 'x', 'key_bear', true, true],
 ];
+const KEY_NEW = [11, 12, 13];
 let owned = []; try { owned = JSON.parse(localStorage.getItem('santaworld.keyrings') || '[]'); } catch (e) {}
 function keyModel(i, h, forceRing) {
-  const [, , src, si, ring0] = KEYS[i]; const ring = ring0 || forceRing; const g = new THREE.Group(); const m = src === 's2' ? s2Part(si, h * (ring ? .78 : 1)) : townPart(si, h * .7); if (!m) return null;
+  const [, , src, si, ring0, own] = KEYS[i]; const ring = ring0 || forceRing; const g = new THREE.Group();
+  if (src === 'x') {   // 업로드 3D 키링: 모델이 늦게 와도 자리(높이)는 바로 정해 둬요 (userData.top)
+    const hh = h * (own ? 1.05 : .8); xWhen(si, s => { const o = s.clone(true); o.scale.setScalar(hh / s.userData.h); g.add(o); });
+    if (!own && ring) { const gold = new THREE.MeshStandardMaterial({ color: 0xf2b830, metalness: .7, roughness: .3, envMap: envTex || null, emissive: 0x4a3000, emissiveIntensity: .4 });
+      add(g, new THREE.TorusGeometry(h * .055, h * .012, 8, 16), gold, 0, hh + h * .05, 0); add(g, new THREE.TorusGeometry(h * .1, h * .016, 8, 24), gold, 0, hh + h * .18, 0); g.userData.top = hh + h * .28; }
+    else g.userData.top = hh;
+    return g;
+  }
+  const m = src === 's2' ? s2Part(si, h * (ring ? .78 : 1)) : townPart(si, h * .7); if (!m) return null;
   if (ring) { // 고리 · 사슬을 달아 키링으로
     const gold = new THREE.MeshStandardMaterial({ color: 0xf2b830, metalness: .7, roughness: .3, envMap: envTex || null, emissive: 0x4a3000, emissiveIntensity: .4 });
     const top = h * (src === 's2' ? .78 : .7); m.position.y = 0; g.add(m);
@@ -4440,12 +4462,31 @@ whenS2(() => whenTown(() => { const sp = WINT.sp; if (!sp) return;
     const x = (c - (COLS - 1) / 2) * 1.0, y = 4.5 - r * 1.0;
     add(board, new THREE.CylinderGeometry(.025, .025, .3, 6), M.gold, x, y, .27).rotation.x = Math.PI / 2;
     const hang = new THREE.Group(); hang.position.set(x, y - .02, .36); board.add(hang);
-    const m = keyModel(i, .82, true); if (m) { const top = new THREE.Box3().setFromObject(m).max.y; m.position.y = -top; hang.add(m); }
+    const m = keyModel(i, .82, true); if (m) { const top = m.userData.top != null ? m.userData.top : new THREE.Box3().setFromObject(m).max.y; m.position.y = -top; hang.add(m); }
     WALL.slots.push({ i, hang, x, y, r, ph: Math.random() * 6, gone: 0 });
   }
   tickers.push((t, dt) => WALL.slots.forEach(o => { o.hang.rotation.z = Math.sin(t * 1.4 + o.ph) * .06; if (o.gone > 0) { o.gone -= dt; if (o.gone <= 0) { o.hang.visible = true; dustBurst(o.hang.getWorldPosition(new THREE.Vector3()), 20, 1.5); } } }));
   SHOPS.push({ id: 'keywall', title: '소원 키링 진열대', p: c.clone().addScaledVector(fw, 2.2), r: 5.2, btns: () => { const col = wallCol(); const out = col.map(i => owned.includes(i) ? [`✅ ${KEYS[i][0]}`, () => toast('이미 가지고 있는 키링이에요')] : [`🛍 ${KEYS[i][0]} · 🍬3`, () => buyKey(i)]); if (window.NFT_ON) out.push(['🪙 NFT로 소유하기 (가상화폐)', () => window.SantaNFT && SantaNFT.openShop(col, '진열대 굿즈 NFT')]); out.push(['📋 굿즈 목록', () => openGoods()]); return out; } });
   bagShow();
+}));
+// v3.3 굿즈샵 안쪽 진열대: 모델에 그려진(찌그러져 보이던) 키링 대신 진짜 3D 키링을 걸어요
+const SHELF = { slots: [] };
+whenS2(() => whenTown(() => { const sp = WINT.sp; if (!sp) return;
+  const g = new THREE.Group(); g.position.copy(sp.pG); g.rotation.y = sp.face(sp.pG); scene.add(g); SHELF.g = g;
+  const peg = canvasTex(512, 160, x => { const gr = x.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, '#fff3dc'); gr.addColorStop(1, '#f3dcb8'); x.fillStyle = gr; x.fillRect(0, 0, 512, 160); x.fillStyle = 'rgba(150,100,60,.35)'; for (let y = 10; y < 160; y += 20) for (let xx = 10; xx < 512; xx += 20) { x.beginPath(); x.arc(xx, y, 2.6, 0, 7); x.fill(); } });
+  add(g, new THREE.BoxGeometry(10.4, 3.5, .12), new THREE.MeshStandardMaterial({ map: peg, roughness: .9, emissive: 0xffe6c8, emissiveMap: peg, emissiveIntensity: .35 }), 0, 2.55, -1.52);
+  [4.35, .78].forEach(y => add(g, new THREE.BoxGeometry(10.6, .16, .3), M.gold, 0, y, -1.42));
+  [-5.25, 5.25].forEach(x => add(g, new THREE.BoxGeometry(.16, 3.7, .3), M.gold, x, 2.55, -1.42));
+  g.updateMatrixWorld(true); const lp = []; for (let k = 0; k <= 30; k++) lp.push(g.localToWorld(new THREE.Vector3(-5.1 + k * 10.2 / 30, 4.3, -1.2))); scene.add(lightPoints(lp, 'warm', .4));
+  const ids = [11, 0, 12, 4, 13, 6, 3, 5, 1, 2], COLS = 8, ROWS = 3; let n = 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = ids[(n++ + r * 3) % ids.length];
+    const x = (c - (COLS - 1) / 2) * 1.24, y = 4.14 - r * 1.13;
+    add(g, new THREE.CylinderGeometry(.02, .02, .26, 6), M.gold, x, y, -1.34).rotation.x = Math.PI / 2;
+    const hang = new THREE.Group(); hang.position.set(x, y - .02, -1.24); g.add(hang);
+    const m = keyModel(i, .9, true); if (m) { m.position.y = -(m.userData.top != null ? m.userData.top : new THREE.Box3().setFromObject(m).max.y); hang.add(m); }
+    SHELF.slots.push({ i, hang, ph: Math.random() * 6 });
+  }
+  tickers.push(t => { if (camera.position.distanceTo(sp.pG) > 60) return; SHELF.slots.forEach(o => { o.hang.rotation.z = Math.sin(t * 1.3 + o.ph) * .07; o.hang.rotation.y = Math.sin(t * .7 + o.ph) * .25; }); });
 }));
 function wallCol() { const o = wallSlot0(); if (!o) return []; const ids = []; WALL.slots.filter(q => Math.abs(q.x - o.x) < .3).sort((a, b) => a.r - b.r).forEach(q => { if (!ids.includes(q.i)) ids.push(q.i); }); return ids; }
 function wallSlot0() { if (!WALL.c) return null; const lx = (P.pos.x - WALL.c.x) * WALL.sd.x + (P.pos.z - WALL.c.z) * WALL.sd.z; const x = -lx; let best = null, bd = 9; WALL.slots.forEach(o => { const d = Math.abs(o.x - x); if (d < bd) { bd = d; best = o; } }); return best; }
@@ -4464,7 +4505,7 @@ function buyKey(i) {
 }
 function goodsDraw2() {
   $('#goodsBag').textContent = `🍬 별사탕 ${STAR.n}개 · 내 키링 ${owned.length}/${KEYS.length}개 · 눌러서 모자에 달기 · 하나에 별사탕 3개`;
-  $('#goodsGrid').innerHTML = KEYS.map(([n, d], i) => `<button class="g${owned.includes(i) ? ' own' : ''}" data-ki="${i}"><span>${['🧸', '🧸', '🧸', '🧣', '⛄', '⛄', '🧜', '🛷', '🥟', '🍢', '💗'][i]}</span><b>${n}</b><small>${owned.includes(i) ? '✅ 모자에 달 수 있어요' : d + ' · 🍬3'}</small></button>`).join('');
+  $('#goodsGrid').innerHTML = KEYS.map(([n, d], i) => `<button class="g${owned.includes(i) ? ' own' : ''}" data-ki="${i}"><span>${['🧸', '🧸', '🧸', '🧣', '⛄', '⛄', '🧜', '🛷', '🥟', '🍢', '💗', '🗑', '🚌', '🐻‍❄️'][i]}</span><b>${n}</b><small>${owned.includes(i) ? '✅ 모자에 달 수 있어요' : d + ' · 🍬3'}</small></button>`).join('');
 }
 $('#goodsGrid').addEventListener('click', e => { const b = e.target.closest('[data-ki]'); if (!b) return; const i = +b.dataset.ki; if (owned.includes(i)) { const k = owned.splice(owned.indexOf(i), 1)[0]; owned.push(k); try { localStorage.setItem('santaworld.keyrings', JSON.stringify(owned)); } catch (er) {} bagShow(); toast(`${KEYS[i][0]}를 모자 끝에 달았어요`); goodsDraw2(); return; } buyKey(i); });
 function openGoods() { wishOpen = true; $('#goodsTitle').textContent = '소원 굿즈샵 · 키링'; $('#goodsDlg').hidden = false; goodsDraw2(); }
@@ -4516,7 +4557,7 @@ tickers.push((t, dt) => {
 
 // ---------- 순록 · 고양이 (땅 아래 겨울 놀이터 · 캠핑장) ----------
 const PETS = []; const MOUNT = { on: false, a: null };
-const PET_KIND = { deer: { h: 1.95, back: .5, sp: 2.3, name: '순록', em: '🦌', lines: ['태워줄까?', '내 등에 타 볼래?', '같이 달릴까?'] }, cat: { h: 1.75, back: .44, seat: .62, sp: 1.9, name: '고양이', em: '🐱', lines: ['태워줄까? 냐옹', '폭신한 등에 타 볼래?', '냐아~ 같이 산책할래?'] } };
+const PET_KIND = { deer: { h: 1.95, back: .5, seat: .45, sp: 2.3,   /* v3.3 살짝 뒤로 앉아 뿔이 얼굴에 안 닿게 */ name: '순록', em: '🦌', lines: ['태워줄까?', '내 등에 타 볼래?', '같이 달릴까?'] }, cat: { h: 1.75, back: .44, seat: .62, sp: 1.9, name: '고양이', em: '🐱', lines: ['태워줄까? 냐옹', '폭신한 등에 타 볼래?', '냐아~ 같이 산책할래?'] } };
 function spawnPet(kind, home, R0, nm) {
   if (!MODELS[kind]) return; const K = PET_KIND[kind]; const m = instModel(kind); if (!m) return; m.scale.setScalar(K.h);
   const g = new THREE.Group(); g.add(m); const a = R(0, 6.28), rr = R(3, R0 * .8); g.position.set(home.x + Math.cos(a) * rr, home.y, home.z + Math.sin(a) * rr); g.rotation.y = R(0, 6.28); scene.add(g);
@@ -5859,7 +5900,8 @@ function iceFishMesh(kind) {
   return g;
 }
 X_LIST.push(['heartfish', 'models/heartfish.glb']);
-X_LIST.push(['bear', 'models/bear.glb']);   // 238KB · 순둥하트곰 (v3.1)   // 94KB · 입장 뒤 다른 장식 모델과 같이 받아요
+X_LIST.push(['bear', 'models/bear.glb']);
+X_LIST.push(['key_hate', 'models/key_hate.glb'], ['key_bus', 'models/key_bus.glb'], ['key_bear', 'models/key_bear.glb']);   // v3.3 새 키링 3종 (각 140~450KB)   // 238KB · 순둥하트곰 (v3.1)   // 94KB · 입장 뒤 다른 장식 모델과 같이 받아요
 {
   const C = CAMP.c, cy = C.y;
   const SPOTS = [[0, 2.35], [0, 3.85], [1, 4.35], [2, .3], [3, 3.85]];   // [모닥불 번호, 방향] · 의자·자판기·이글루·눈사람 자리를 피해 고른 자리
@@ -6330,11 +6372,14 @@ tickers.push((t, dt) => {
 });
 // 왼손에 든 음식: 애니메이션 뒤에 왼팔을 입 쪽으로 들어 올리고 고개를 살짝 숙여요
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3();
+const EAT_HOLD = new THREE.Vector3(.26, .86, .5), _a4 = new THREE.Vector3();   // v3.3 먹는 동안엔 팔을 가슴 앞까지 들어 꼭 쥐고 있어요
 function eatArm() {
-  const it = handItem; if (!it || !it.oneHandL || it.tw == null || P.mode !== 'walk') return; const k = Math.sin(Math.min(1, it.tw) * Math.PI); if (k <= .001) return;
+  const it = handItem; if (!it || !it.oneHandL || P.mode !== 'walk' || it.done) return; const k = it.tw == null ? 0 : Math.sin(Math.min(1, it.tw) * Math.PI);
   const ua = plBone('upperArm.L'), hd = plBone('hand.L'); if (!ua || !hd || !ua.parent) return; player.updateMatrixWorld(true);
-  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(it.name === '찐빵' ? _a3.set(.08, .74, .62) : _a3.set(.05, 1.0, .4)).sub(s).normalize();  // 찐빵은 얼굴에 묻히지 않게 입 앞·아래까지만
-  _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, k * .9);
+  const soft = it.name === '찐빵' || it.name === '구운 계란' || it.name === '군고구마';   // 동그란 음식은 얼굴에 묻히지 않게 입 앞·아래까지만
+  _a4.copy(EAT_HOLD).lerp(soft ? _a3.set(.08, .74, .62) : _a3.set(.05, 1.0, .4), k);
+  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(_a4).sub(s).normalize();
+  _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, .92);
   ua.parent.getWorldQuaternion(_qb).invert(); ua.quaternion.premultiply(ua.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qc).premultiply(_qb); ua.updateMatrixWorld(true);
   const hb = plBone('head'); if (hb) { hb.parent.getWorldQuaternion(_qb).invert(); _qa.setFromAxisAngle(_a1.set(1, 0, 0).applyQuaternion(player.quaternion), .22 * k); hb.quaternion.premultiply(hb.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qa).premultiply(_qb); hb.updateMatrixWorld(true); }
 }
@@ -6361,7 +6406,7 @@ function charmSet(av, i) {
   if (c0) { scene.remove(c0.g); CHARMS.splice(CHARMS.indexOf(c0), 1); av.userData.charm = null; }
   if (i == null || i < 0 || !KEYS[i]) return;
   const m = keyModel(i, .42, true); if (!m) return;
-  const bb = new THREE.Box3().setFromObject(m), h = bb.max.y - bb.min.y; m.position.y = -bb.max.y - .05;
+  const bb = new THREE.Box3().setFromObject(m); if (m.userData.top != null) { bb.min.y = 0; bb.max.y = m.userData.top; } const h = bb.max.y - bb.min.y; m.position.y = -bb.max.y - .05;
   const g = new THREE.Group(); g.add(m); add(g, new THREE.CylinderGeometry(.007, .007, .06, 5), M.gold, 0, -.025, 0); scene.add(g);
   const c = { av, i, g, L: .05 + h * .55, q: null, v: new THREE.Vector3(), ph: Math.random() * 6 }; av.userData.charm = c; CHARMS.push(c);
 }
@@ -6395,9 +6440,14 @@ window.addEventListener('santanft:owned', e => { const i = e.detail && e.detail.
 //   · 🤍 쓰다듬기 → 하트 뿅뿅 · 곰이 잠꼬대 · 가슴 하트가 반짝
 //   모델: models/bear.glb (업로드 '순둥하트곰' 3면 시트 중 앞모습만 · 238KB · 입장 뒤 로딩)
 // =====================================================================
-const BEARZ = { L: 13, yaw: 0, tilt: .3, g: null, b: null, o: null, ready: false, grid: null, breath: 1, squish: 0, glow: 0, love: 0, pats: 0, zT: 0, zs: [], lie: null, hop: null, noteT: 0, ni: 0, talkT: 0, rw: 0, seg: 0 };
+const BEARZ = { L: 17, yaw: 0, tilt: .06, patT: 0, fid: 0, fidT: 4, puffs: [], puffT: 0, lastBr: 0, g: null, b: null, o: null, ready: false, grid: null, breath: 1, squish: 0, glow: 0, love: 0, pats: 0, zT: 0, zs: [], lie: null, hop: null, noteT: 0, ni: 0, talkT: 0, rw: 0, seg: 0 };
 const BEAR_SURF = { kind: 'fn', zone: 'bear', belly: true, c: BEAR.c.clone(), top: BEAR.c.y,
   at: (x, z) => { const h = bearH(x, z); return h == null || h < 2.4 ? null : BEAR.c.y + h * BEARZ.breath; } };
+// v3.3 곰이 살포시 누운 작은 눈 동산 (높이: 바닥에서) · 곰 모델을 받은 뒤 크기를 정해요
+const BEAR_HILL = [];   // { a, c, b, y0 } 타원 언덕 (곰 좌표 u·v)
+function bearHillH(x, z) { if (!BEAR_HILL.length) return null; const [u, v] = bearLocal(x, z); let best = null;
+  for (const e of BEAR_HILL) { const q = 1 - (u / e.a) ** 2 - ((v - (e.cv || 0)) / e.c) ** 2; if (q <= 0) continue; const h = e.y0 + e.b * Math.sqrt(q); if (h > 0 && (best == null || h > best)) best = h; } return best; }
+const BEAR_MOUND = { kind: 'fn', zone: 'bear', c: BEAR.c.clone(), top: BEAR.c.y, at: (x, z) => { const h = bearHillH(x, z); return h == null ? null : BEAR.c.y + h; } };
 // 세계 좌표 → 곰 좌표 (u = 옆, v = 머리(-)~발(+))
 function bearLocal(x, z) { const dx = x - BEAR.c.x, dz = z - BEAR.c.z, c = Math.cos(BEARZ.yaw), s = Math.sin(BEARZ.yaw); return [dx * c - dz * s, dx * s + dz * c]; }
 function bearWorld(u, v, y = BEAR.c.y) { const c = Math.cos(BEARZ.yaw), s = Math.sin(BEARZ.yaw); return new THREE.Vector3(BEAR.c.x + u * c + v * s, y, BEAR.c.z - u * s + v * c); }
@@ -6422,7 +6472,7 @@ function bearBlocked(x, z, y) {
   const glowM = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffb0d0, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending });
   const gl = add(scene, new THREE.PlaneGeometry(30, 30), glowM, C.x, cy + .03, C.z); gl.rotation.x = -Math.PI / 2;
   surfaces.push({ kind: 'disc', c: new THREE.Vector3(C.x, 0, C.z), r: BEAR.r, top: cy, clampR: BEAR.r - 1.5, zone: 'bear' });
-  surfaces.push(BEAR_SURF);
+  surfaces.push(BEAR_SURF); surfaces.push(BEAR_MOUND);
   // 둘레: 눈 덮인 전나무 · 전구 줄 · 작은 등불
   for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2 + R(-.08, .08), rr = R(BEAR.r + 1, BEAR.r + 9), hh = R(6, 11); const x = C.x + Math.cos(a) * rr, z = C.z + Math.sin(a) * rr;
     if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < .22) continue;   // 남쪽 들어오는 길은 비워 둬요
@@ -6446,10 +6496,34 @@ function bearBlocked(x, z, y) {
   const sh = add(g, new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0xc9a8c4, transparent: true, opacity: .35, depthWrite: false }), 0, .02, 0); sh.rotation.x = -Math.PI / 2; sh.scale.set(BEARZ.L * .42, BEARZ.L * .62, 1);
   xWhen('bear', src => {
     const o = src.clone(true), sc = BEARZ.L / src.userData.h; o.scale.setScalar(sc); o.rotation.x = -Math.PI / 2 + BEARZ.tilt;
-    o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.setHex(0xdcd6e0); m.material.emissiveIntensity = .07; m.material.roughness = .95; BEARZ.mat = m.material; } });
+    // v3.3 눈꽃 미로처럼 하얗고 보송보송한 눈 재질 + 셰이더 리깅(숨 쉬는 배 · 꼼지락)
+    BEARZ.U = { uBr: { value: 0 }, uFid: { value: 0 }, uT: { value: 0 }, uMin: { value: new THREE.Vector3() }, uSz: { value: new THREE.Vector3(1, 1, 1) } };
+    o.traverse(m => { if (!m.isMesh) return; const m0 = m.material; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bx = m.geometry.boundingBox;
+      BEARZ.U.uMin.value.copy(bx.min); BEARZ.U.uSz.value.copy(bx.max).sub(bx.min);
+      const mt = new THREE.MeshPhysicalMaterial({ map: m0.map, color: 0xe6eeff, roughness: 1, metalness: 0, bumpMap: fluffTex, bumpScale: .045, sheen: 1, sheenRoughness: .85, sheenColor: new THREE.Color(0xdfeaff), emissive: 0xeef4ff, emissiveMap: m0.map, emissiveIntensity: .34, envMap: envTex || null, envMapIntensity: .35 });
+      mt.onBeforeCompile = sh => { Object.assign(sh.uniforms, BEARZ.U);
+        const wht = c => `${c}.rgb = mix(${c}.rgb, vec3(.965, .975, 1.0), smoothstep(.18, .5, dot(${c}.rgb, vec3(.3, .55, .15))) * (1.0 - max(smoothstep(.04, .14, ${c}.b - ${c}.g), smoothstep(.16, .3, ${c}.r - ${c}.g))) * .92);`;   // 크림빛 → 눈처럼 하얗게 (분홍 하트 · 볼 · 눈코입은 그대로)
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + wht('diffuseColor')).replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\nvec4 emissiveColor = texture2D(emissiveMap, vUv);\n' + wht('emissiveColor') + '\ntotalEmissiveRadiance *= emissiveColor.rgb;\n#endif');
+        sh.vertexShader = 'uniform float uBr, uFid, uT; uniform vec3 uMin, uSz;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec3 tq = (position - uMin) / uSz;
+          // 배: 몸통 앞쪽이 숨 따라 봉긋 · 옆으로도 살짝
+          float wb = smoothstep(.12, .32, tq.y) * smoothstep(.72, .5, tq.y) * smoothstep(.35, .85, tq.z);
+          transformed.z += uBr * wb * uSz.z * .09; transformed.x += (tq.x - .5) * uBr * wb * uSz.x * .05;
+          // 머리: 잠결에 살짝 끄덕 · 귀 쫑긋
+          float wh = smoothstep(.62, .82, tq.y);
+          transformed.z += wh * (sin(uT * .9) * .012 + uFid * .035) * uSz.z; transformed.x += wh * sin(uT * .5 + 1.3) * .01 * uSz.x;
+          float we = smoothstep(.86, .97, tq.y) * smoothstep(.22, .38, abs(tq.x - .5));
+          transformed.y += we * sin(uT * 7.0) * max(0., uFid) * .03 * uSz.y;
+          // 팔 · 발: 꼼지락
+          float wa = smoothstep(.36, .46, abs(tq.x - .5)) * smoothstep(.25, .4, tq.y) * smoothstep(.7, .55, tq.y);
+          transformed.z += wa * sin(uT * 5.0 + tq.x * 3.0) * uFid * .05 * uSz.z;
+          float wf = smoothstep(.2, .05, tq.y);
+          transformed.z += wf * sin(uT * 6.0 + step(.5, tq.x) * 3.1) * abs(uFid) * .06 * uSz.z; transformed.y += wf * max(0., sin(uT * 6.0 + step(.5, tq.x) * 3.1)) * abs(uFid) * .03 * uSz.y;`);
+      };
+      m.material = mt; BEARZ.mat = mt; });
     b.add(o); BEARZ.o = o; g.updateMatrixWorld(true);
     { const inv0 = new THREE.Matrix4().copy(g.matrixWorld).invert(), bb = new THREE.Box3().setFromObject(o).applyMatrix4(inv0);
-      o.position.x -= (bb.min.x + bb.max.x) / 2; o.position.z -= (bb.min.z + bb.max.z) / 2; o.position.y -= bb.min.y + .25; }   // 가운데 · 눈 속에 살짝 파묻히게
+      o.position.x -= (bb.min.x + bb.max.x) / 2; o.position.z -= (bb.min.z + bb.max.z) / 2; o.position.y -= bb.min.y + .75; }   // 가운데 · 눈 동산 속에 살포시 파묻히게
     g.updateMatrixWorld(true);
     // 몸 위 높이 지도 만들기 (아래로 광선)
     const lb = new THREE.Box3().setFromObject(o); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(); lb.applyMatrix4(inv);
@@ -6459,17 +6533,40 @@ function bearBlocked(x, z, y) {
     BEARZ.grid = { nu, nv, u0, v0, du, dv, h: H };
     BEARZ.rw = (lb.max.x - lb.min.x) * .42; BEARZ.seg = Math.max(0, (lb.max.z - lb.min.z) / 2 - BEARZ.rw * .9);
     BEARZ.headV = lb.min.z; BEARZ.top = Math.max(...H);
+    // v3.3 곰 밑 눈 동산: 몸 옆을 포근히 감싸는 언덕 + 넓고 낮은 언덕 (걸어 올라갈 수 있어요)
+    { const wU = (lb.max.x - lb.min.x) / 2, wV = (lb.max.z - lb.min.z) / 2, cv = (lb.max.z + lb.min.z) / 2;
+      BEAR_HILL.push({ a: wU * 1.22, c: wV * 1.1, b: 1.9, y0: -.55 }, { a: wU * 2.1, c: wV * 1.55, b: 1.15, y0: -.6 });
+      BEAR_HILL.forEach(e => e.cv = cv);
+      const snowM = fluffSnowMat().clone(); snowM.color.set(0xf4f9ff); snowM.emissive.set(0xdce9ff); snowM.emissiveIntensity = .3;
+      BEAR_HILL.forEach((e, k) => { const m = add(g, pillowGeo(2, 2, 2, 1, 1, 3.1 + k, 48, 20), snowM, 0, e.y0, cv); m.scale.set(e.a, e.b, e.c); });
+      // 동산 위 작은 눈뭉치들 (몸 옆에 소복소복)
+      for (let k = 0; k < 14; k++) { const sd = k % 2 ? 1 : -1, v = cv + R(-wV, wV) * .9, u = sd * (wU * R(.95, 1.25)); const r0 = R(.7, 1.4); const lm = add(g, pillowGeo(2, 2, 2, .9, .8, k * 1.7, 18, 10), snowM, u, R(.1, .5), v); lm.scale.set(r0 * 1.3, r0 * .7, r0); }
+    }
     // 머리 밑 폭신한 눈 베개
     { const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xc8d0ee, emissiveIntensity: .3 }); const pl = add(g, new THREE.SphereGeometry(1, 24, 16), pm, 0, 1.1, lb.min.z + 2.2); pl.scale.set(BEARZ.rw * 1.05, 1.9, 2.6); }
     // 가장 높은 배 자리 (가슴 하트 근처)
     { const bi = Math.floor(nu / 2), bj = Math.round((nv - 1) * .5); BEARZ.bellyU = u0 + bi * du; BEARZ.bellyV = v0 + bj * dv; BEARZ.bellyH = Math.max(0, H[bj * nu + bi]); }   // 가슴 하트 = 몸 길이 한가운데쯤
     // 코 (머리 쪽 끝에서 조금 안쪽, 얼굴 위)
     { let nb = -1, nj = 0; for (let j = 0; j < nv * .3; j++) { const h = H[j * nu + Math.floor(nu / 2)]; if (h > nb) { nb = h; nj = j; } } BEARZ.noseV = v0 + nj * dv; BEARZ.noseH = nb; }
+    // 진짜 코끝 (모델 머리 높이에서 가장 앞쪽 점) → 콧김이 나오는 자리
+    { let best = -1e9; const v3 = new THREE.Vector3(), U = BEARZ.U; o.traverse(m => { if (!m.isMesh) return; const pa = m.geometry.attributes.position;
+        for (let k = 0; k < pa.count; k++) { v3.fromBufferAttribute(pa, k); const ty = (v3.y - U.uMin.value.y) / U.uSz.value.y, tx = (v3.x - U.uMin.value.x) / U.uSz.value.x; if (ty < .62 || ty > .86 || Math.abs(tx - .5) > .12) continue; if (v3.z > best) { best = v3.z; BEARZ.noseW = m.localToWorld(v3.clone()); } } }); }
     BEARZ.ready = true;
   });
 }
 // Zzz · 하트 글자 그림
 const bearZTex = canvasTex(64, 64, g => { g.font = '900 52px "Jua",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#6a7ab8'; g.strokeText('Z', 32, 34); g.fillStyle = '#ffffff'; g.fillText('Z', 32, 34); });
+const bearPuffTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(250,252,255,.95)'); gr.addColorStop(.4, 'rgba(225,236,255,.62)'); gr.addColorStop(.75, 'rgba(200,215,245,.22)'); gr.addColorStop(1, 'rgba(200,215,245,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+// 쓰다듬는 손: 애니메이션 뒤에 오른팔을 곰 쪽으로 뻗어 살살 왔다 갔다 (스담스담)
+function patArm() {
+  const Z = BEARZ; if (!(Z.patT > 0) || !player || (P.mode !== 'walk' && P.mode !== 'lie')) return;
+  const ua = plBone('upperArm.R'), hd = plBone('hand.R'); if (!ua || !hd || !ua.parent) return; player.updateMatrixWorld(true);
+  const k = Math.min(1, (1.7 - Z.patT) * 5, Z.patT * 4), w = Math.sin((1.7 - Z.patT) * 10);
+  const tgt = P.mode === 'lie' ? _a3.set(-.75, .55 + w * .06, .15 + w * .25) : bearOnBelly() ? _a3.set(-.2 + w * .22, .45, .7) : _a3.set(-.12 + w * .14, 1.05 + w * .45, 1.0);
+  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(tgt).sub(s).normalize();
+  _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, k * .95);
+  ua.parent.getWorldQuaternion(_qb).invert(); ua.quaternion.premultiply(ua.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qc).premultiply(_qb); ua.updateMatrixWorld(true);
+}
 // 숲에만 내리는 크고 느린 함박눈 (누워서 보면 얼굴로 사르르)
 const bearSnow = (() => {
   const N = 700, pos = new Float32Array(N * 3), seed = new Float32Array(N * 3);
@@ -6515,7 +6612,10 @@ function bearPat() {
     for (let i = 0; i < 10; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, fog: false })); sp.position.copy(c0).add(new THREE.Vector3(R(-1.6, 1.6), R(0, 1.2), R(-1.6, 1.6))); sp.scale.setScalar(R(.4, .9)); scene.add(sp); hearts.push({ sp, v: new THREE.Vector3(R(-.5, .5), R(1.2, 2.2), R(-.5, .5)), life: 2.4 }); }
   }
   if (soundOn && AC) { const t = AC.currentTime; bell(NOTES[5], t, .09, 1.6); bell(NOTES[7], t + .12, .07, 1.8); }
-  if (P.mode === 'walk') { avPlay(player, 'Wave', .1); P.animLock = 1.1; P.animName = 'Wave'; }
+  // v3.3 손으로 스담스담: 곰 쪽으로 다가가 돌아서서 오른손으로 쓰다듬어요
+  Z.patT = 1.7; if (P.mode === 'walk') { avPlay(player, 'Idle', .1); P.animLock = 1.7; P.animName = 'Idle';
+    if (!bearOnBelly()) { const [u, v] = bearLocal(P.pos.x, P.pos.z), ax = bearWorld(0, Math.max(-Z.seg, Math.min(Z.seg, v))); const d = new THREE.Vector2(P.pos.x - ax.x, P.pos.z - ax.z); if (d.length() < .01) d.set(1, 0); d.normalize();
+      Z.patTo = new THREE.Vector3(ax.x + d.x * (Z.rw + .25), 0, ax.z + d.y * (Z.rw + .25)); if (Math.hypot(Z.patTo.x - P.pos.x, Z.patTo.z - P.pos.z) > 4) Z.patTo = null; P.facing = Math.atan2(ax.x - P.pos.x, ax.z - P.pos.z); } else Z.patTo = null; }
   if (Z.pats === 1 || Math.random() < .45) bearSay(Z.pats === 1 ? '…음냐? (하트곰이 잠결에 꼬옥 웃어요) 💗' : pick(BEAR_TALK));
   if (Z.pats % 10 === 0) toast(`🤍 하트곰을 ${Z.pats}번 쓰다듬었어요`);
 }
@@ -6562,9 +6662,22 @@ tickers.push((t, dt) => {
   if (!near || !Z.ready) { if (!bearPatBtn.hidden) bearPatBtn.hidden = true; return; }
   // 숨쉬기 (4.6초에 한 번) + 쓰다듬으면 몽글
   Z.squish = Math.max(0, Z.squish - dt * 1.6); Z.glow = Math.max(0, Z.glow - dt * .7); Z.love = Math.max(0, Z.love - dt);
-  const br = Math.sin(t * Math.PI * 2 / 4.6); Z.breath = 1 + br * .028 + Math.sin(Z.squish * Math.PI * 3) * Z.squish * .04;
-  Z.b.scale.set(1 + br * .012 + Z.squish * .015, Z.breath, 1);
-  if (Z.mat) { Z.mat.emissive.setRGB(1, 1 - Z.glow * .25, 1 - Z.glow * .12); Z.mat.emissiveIntensity = .07 + Z.glow * .25; }
+  const br = Math.sin(t * Math.PI * 2 / 4.6); Z.breath = 1 + br * .018 + Math.sin(Z.squish * Math.PI * 3) * Z.squish * .04;
+  Z.b.scale.set(1 + br * .008 + Z.squish * .015, Z.breath, 1);
+  // v3.3 셰이더 리깅: 배가 오르락내리락 · 가끔 꼼지락 (귀 쫑긋 · 앞발 · 뒷발)
+  if (Z.U) { Z.U.uT.value = t; Z.U.uBr.value = (br * .5 + .5) + Z.squish * .5;
+    Z.fidT -= dt; if (Z.fidT <= 0) { Z.fidT = R(5, 11) - Z.love; Z.fidA = R(.6, 1); Z.fidK = 0; }
+    if (Z.fidK != null) { Z.fidK += dt / 1.6; Z.fid = Math.sin(Math.min(1, Z.fidK) * Math.PI) * Z.fidA; if (Z.fidK >= 1) Z.fidK = null; } else Z.fid = 0;
+    Z.U.uFid.value = Math.max(Z.fid, Z.love > 0 ? .5 : 0); }
+  // 콧김: 숨을 내쉴 때 코에서 하얀 입김이 몽글몽글 (추운 숲이라서)
+  if (Z.noseW && br < Z.lastBr && br > -.6) { Z.puffT -= dt; if (Z.puffT <= 0) { Z.puffT = .16; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bearPuffTex, transparent: true, depthWrite: false, opacity: 0, fog: false }));
+    sp.position.copy(Z.noseW).add(new THREE.Vector3(R(-.1, .1), .1, R(-.1, .1))); sp.scale.setScalar(.5); scene.add(sp);
+    Z.puffs.push({ sp, t: 0, v: new THREE.Vector3(R(-.25, .25), R(.5, .8), -R(.25, .5)) }); } }
+  Z.lastBr = br;
+  Z.puffs = Z.puffs.filter(o => { o.t += dt; const k = o.t / 2.6; o.sp.position.addScaledVector(o.v, dt); o.v.multiplyScalar(1 - dt * .5); o.sp.scale.setScalar(.7 + k * 3.2); o.sp.material.opacity = Math.min(1, o.t * 3) * (1 - k) * .75; if (k >= 1) { scene.remove(o.sp); o.sp.material.dispose(); return false; } return true; });
+  // 쓰다듬기: 곰 곁으로 살짝 다가가기
+  if (Z.patT > 0) { Z.patT -= dt; if (Z.patTo && P.mode === 'walk') { const f = Math.min(1, dt * 5); P.pos.x += (Z.patTo.x - P.pos.x) * f; P.pos.z += (Z.patTo.z - P.pos.z) * f; } }
+  if (Z.mat) { Z.mat.emissive.setRGB(.93 + Z.glow * .07, .96 - Z.glow * .2, 1 - Z.glow * .1); Z.mat.emissiveIntensity = .34 + Z.glow * .2; }
   // Zzz (숨 내쉴 때) · 쓰다듬은 뒤엔 하트
   Z.zT -= dt; if (Z.zT <= 0) { Z.zT = Z.love > 0 ? .35 : 1.5; const nose = bearWorld(R(-.3, .3), Z.noseV, BEAR.c.y + Z.noseH * Z.breath + .4); if (seatOn && seatOn.bear) nose.y += 7; else if (nose.distanceTo(camera.position) < 6) nose.y += 5;   // 누워 있을 땐 얼굴을 가리지 않게 더 위에서
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: Z.love > 0 ? heartTex : bearZTex, transparent: true, depthWrite: false, fog: false })); sp.position.copy(nose); scene.add(sp); Z.zs.push({ sp, t: 0, x0: nose.x, ph: R(0, 6) }); }

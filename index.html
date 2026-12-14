@@ -6696,11 +6696,373 @@ tickers.push((t, dt) => {
   if (show) { const tx = isTouch ? '🤍 쓰다듬기' : '🤍 Q · 쓰다듬기'; if (bearPatBtn.textContent !== tx) bearPatBtn.textContent = tx; }
 });
 
+
+/* ================================================================
+   매일 밤 11시(한국 시간) 하늘쇼 🎆  (2026-12-14)
+   - 코딩으로 만든 폭죽(국화·버들·고리·하트·별·반짝이)이 랜덤하게 터지고
+   - 산타 할아버지 + 루돌프 썰매 홀로그램이 하늘을 빙글빙글 날고
+   - 드론 1200대가 앱 안의 3D 모델(산타·루돌프·하트·트리·고양이·하트곰·요정·눈꽃버스·딸기고양이·썰매…)과 글씨로 바뀌는 드론쇼
+   - 폭죽 소리·휘파람·타닥타닥·박수 소리(WebAudio 합성), 마지막엔 산타 "메리 크리스마스"
+   - 시간은 한국 시간 기준이라 모든 친구가 같은 순간에 같은 쇼를 봐요 (그날 날짜로 폭죽 순서가 정해짐)
+   미리 보기: 주소 뒤에 ?skyshow (또는 ?skyshow=120 → 120초 지점부터), 또는 🎆 칩을 빠르게 5번 톡톡
+   ================================================================ */
+(() => {
+const SKY = { hour: 23, dur: 300, D: 135 };            // 시작 시각(KST)·길이(초)·쇼까지 거리
+const KST = 9 * 3600e3;
+const showStartMs = now => { const k = new Date(now + KST); return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), SKY.hour, 0, 0) - KST; };
+const dayKey = now => { const k = new Date(now + KST); return k.getUTCFullYear() * 10000 + (k.getUTCMonth() + 1) * 100 + k.getUTCDate(); };
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), rr = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- 칩 (오늘 밤 11시 하늘쇼) ---------- */
+const st = document.createElement('style');
+st.textContent = `#skyChip{cursor:pointer}#skyChip.live{animation:skyPulse 1.1s ease-in-out infinite;border-color:#ffd6f4;color:#fff3c4}
+@keyframes skyPulse{0%,100%{box-shadow:0 0 10px rgba(255,180,240,.5)}50%{box-shadow:0 0 26px rgba(255,220,120,.95)}}`;
+document.head.appendChild(st);
+const chip = document.createElement('button'); chip.className = 'chip btn'; chip.id = 'skyChip'; chip.type = 'button'; chip.textContent = '🎆 밤 11시 하늘쇼';
+const tl = document.getElementById('tl'); if (tl) tl.appendChild(chip);
+const localTime = ms => { const off = new Date().getTimezoneOffset(); if (off === -540) return '밤 11시'; try { return new Date(ms).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return '밤 11시(한국)'; } };
+
+/* ---------- 상태 ---------- */
+const S = { on: false, preview: false, t0: 0, last: -1, built: false, look: true, lookK: 0, alpha: 0, root: null, ann: {}, forms: [], fw: [], applause: [], says: [], formIdx: -1, seed: 1 };
+const U = { time: { value: 0 }, alpha: { value: 0 }, scale: { value: 800 }, dAlpha: { value: 1 } };
+
+/* ---------- 반짝이 점 셰이더 (폭죽·드론 공용) ---------- */
+function pointsMat(glow) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: U.time, uScale: U.scale, uA: glow ? U.dAlpha : { value: 1 } },
+    vertexShader: `attribute float aSize; attribute float aAlpha; attribute float aBlink; attribute vec3 aCol; uniform float uTime, uScale, uA; varying vec3 vC; varying float vA;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(72.0, aSize * uScale / max(1.0, -mv.z));
+        float bl = aBlink > 0.5 ? step(.45, fract(uTime * 11.0 + aBlink * 7.31)) : 1.0; vC = aCol; vA = aAlpha * bl * uA; if (aAlpha <= 0.001) gl_PointSize = 0.0; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .0, d); a *= a; float core = smoothstep(.22, .0, d);
+      gl_FragColor = vec4(vC * (1.0 + core * .7) + core * .08, a * vA); }`,
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+}
+function pointsObj(n, glow) {
+  const g = new THREE.BufferGeometry();
+  const at = (k, sz) => { const a = new THREE.BufferAttribute(new Float32Array(n * sz), sz); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a.array; };
+  const o = new THREE.Points(g, pointsMat(glow)); o.frustumCulled = false; o.renderOrder = 6;
+  return { o, g, pos: at('position', 3), col: at('aCol', 3), size: at('aSize', 1), alpha: at('aAlpha', 1), blink: at('aBlink', 1) };
+}
+const dirty = p => ['position', 'aCol', 'aSize', 'aAlpha', 'aBlink'].forEach(k => p.g.attributes[k].needsUpdate = true);
+
+/* ---------- 폭죽 ---------- */
+const NP = 6500; let FW = null, fwI = 0; const vel = new Float32Array(NP * 3), life = new Float32Array(NP), maxL = new Float32Array(NP), drag = new Float32Array(NP), grav = new Float32Array(NP), bsz = new Float32Array(NP);
+const rockets = [];
+const PAL = [[1, .35, .45], [1, .8, .3], [.45, .85, 1], [.75, .5, 1], [.4, 1, .6], [1, .55, .85], [1, 1, .85], [1, .6, .25]];
+function spark(p, v, c, l, sz, dg = 1.6, gr = 6, blink = 0) {
+  const i = fwI; fwI = (fwI + 1) % NP; const j = i * 3;
+  FW.pos[j] = p.x; FW.pos[j + 1] = p.y; FW.pos[j + 2] = p.z; vel[j] = v.x; vel[j + 1] = v.y; vel[j + 2] = v.z;
+  FW.col[j] = c[0]; FW.col[j + 1] = c[1]; FW.col[j + 2] = c[2]; life[i] = maxL[i] = l; sz *= 1.35; bsz[i] = sz; drag[i] = dg; grav[i] = gr; FW.blink[i] = blink ? Math.random() + .01 : 0; FW.alpha[i] = 1; FW.size[i] = sz;
+}
+const tv = new THREE.Vector3();
+function sphereDir() { const u = rr(-1, 1), a = rr(0, 6.283), s = Math.sqrt(1 - u * u); return tv.set(s * Math.cos(a), u, s * Math.sin(a)); }
+function planeVec(x, y) { return tv.set(x, y, 0).applyQuaternion(S.root.quaternion); }
+function burst(p, type, c1, c2) {
+  const R = rr(.85, 1.15) * 1.45; let n = 0;
+  if (type === 'peony' || type === 'double') { n = 150; for (let k = 0; k < n; k++) { const d = sphereDir().multiplyScalar(rr(19, 25) * R); spark(p, d, type === 'double' && k % 2 ? c2 : c1, rr(1.5, 2.2), 2.6); } }
+  if (type === 'willow') { n = 170; for (let k = 0; k < n; k++) { const d = sphereDir().multiplyScalar(rr(14, 19) * R); spark(p, d, [1, .78, .35], rr(3, 3.8), 2.2, 1.2, 3.2, k % 3 === 0); } }
+  if (type === 'ring') { n = 90; const ax = sphereDir().clone(), b1 = new THREE.Vector3(0, 1, 0).cross(ax).normalize(), b2 = ax.clone().cross(b1); for (let k = 0; k < n; k++) { const a = k / n * 6.283; spark(p, b1.clone().multiplyScalar(Math.cos(a) * 22 * R).addScaledVector(b2, Math.sin(a) * 22 * R), c1, 1.9, 2.8); }
+    for (let k = 0; k < 30; k++) spark(p, sphereDir().multiplyScalar(6), c2, 1.4, 2); }
+  if (type === 'heart') { n = 110; for (let k = 0; k < n; k++) { const a = k / n * 6.283, x = 16 * Math.pow(Math.sin(a), 3), y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); spark(p, planeVec(x * 1.25 * R, y * 1.25 * R).clone(), [1, .4, .7], 2.1, 2.9, 1.6, 2.4); }
+    for (let k = 0; k < 24; k++) spark(p, sphereDir().multiplyScalar(5), [1, .85, .95], 1.6, 2, 1.6, 2, 1); }
+  if (type === 'star') { n = 100; const pts = []; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283 + Math.PI / 2, r = k % 2 ? .42 : 1; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    for (let k = 0; k < n; k++) { const s = k / n * 10, i0 = Math.floor(s), f = s - i0, A = pts[i0 % 10], B = pts[(i0 + 1) % 10]; spark(p, planeVec((A[0] + (B[0] - A[0]) * f) * 24 * R, (A[1] + (B[1] - A[1]) * f) * 24 * R).clone(), [1, .92, .45], 2, 2.9, 1.6, 2.2); } }
+  if (type === 'crackle') { n = 130; for (let k = 0; k < n; k++) { const d = sphereDir().multiplyScalar(rr(14, 22) * R); spark(p, d, [1, 1, .9], rr(1.6, 2.3), 2.2, 1.8, 5, 1); } }
+  if (type === 'palm') { n = 8; for (let k = 0; k < n; k++) { const d = sphereDir(); d.y = Math.abs(d.y) * .6 + .2; d.normalize(); for (let m = 0; m < 14; m++) spark(p, d.clone().multiplyScalar(10 + m * 1.2), m < 4 ? [1, 1, .85] : c1, 2.4, 3 - m * .1, 1.3, 5); } }
+  // 가운데 하얀 섬광
+  for (let k = 0; k < 14; k++) spark(p, sphereDir().multiplyScalar(rr(1, 4)), [1, 1, 1], .35, 7, 3, 0);
+}
+function launch(ev) {
+  if (!S.root) return; const L = V3(ev.x, -10, ev.z).applyMatrix4(S.root.matrixWorld), B = V3(ev.x + ev.dx, ev.h, ev.z).applyMatrix4(S.root.matrixWorld);
+  rockets.push({ L, B, t: 0, fuse: ev.fuse, type: ev.type, c1: ev.c1, c2: ev.c2, big: ev.big }); if (ev.whistle) sndWhistle(L, ev.fuse); sndLaunch(L);
+}
+function fwTick(dt) {
+  for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.t += dt; const k = Math.min(1, r.t / r.fuse), e = 1 - (1 - k) * (1 - k);
+    const p = r.L.clone().lerp(r.B, e); for (let m = 0; m < 2; m++) spark(p, sphereDir().multiplyScalar(1.2).setY(-2), [1, .7, .35], rr(.35, .6), 1.8, 2, 2);
+    if (k >= 1) { burst(r.B, r.type, r.c1, r.c2); sndBoom(r.B, r.big, r.type === 'crackle' || r.type === 'willow'); rockets.splice(i, 1); } }
+  const ed = Math.exp(-dt);
+  for (let i = 0; i < NP; i++) { if (life[i] <= 0) { if (FW.alpha[i] !== 0) { FW.alpha[i] = 0; FW.size[i] = 0; } continue; }
+    const j = i * 3; life[i] -= dt; const dk = Math.pow(ed, drag[i]); vel[j] *= dk; vel[j + 1] = vel[j + 1] * dk - grav[i] * dt; vel[j + 2] *= dk;
+    FW.pos[j] += vel[j] * dt; FW.pos[j + 1] += vel[j + 1] * dt; FW.pos[j + 2] += vel[j + 2] * dt;
+    const f = Math.max(0, life[i] / maxL[i]); FW.alpha[i] = Math.pow(f, .6); FW.size[i] = bsz[i] * (.45 + .55 * f); }
+  dirty(FW);
+}
+
+/* ---------- 소리 (WebAudio 합성) ---------- */
+let NB = null;
+const canSnd = () => soundOn && AC && master;
+function noise() { if (!NB) { const n = AC.sampleRate * 2; NB = AC.createBuffer(1, n, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } return NB; }
+const distTo = p => camera.position.distanceTo(p);
+function sndBoom(p, big, crackle) {
+  if (!canSnd()) return; const d = distTo(p), t = AC.currentTime + Math.min(.7, d / 340), vol = (big ? .85 : .6) / (1 + d / 220);
+  const s = AC.createBufferSource(); s.buffer = noise(); const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(big ? 1100 : 1500, t); f.frequency.exponentialRampToValueAtTime(70, t + 1.3);
+  const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + (big ? 2.4 : 1.6)); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * .3, 2.4);
+  const o = AC.createOscillator(), g2 = AC.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(32, t + .55); g2.gain.setValueAtTime(vol * 1.1, t); g2.gain.exponentialRampToValueAtTime(.0005, t + .65); o.connect(g2).connect(master); o.start(t); o.stop(t + .7);
+  if (crackle) for (let k = 0; k < 34; k++) { const tt = t + .5 + Math.random() * 1.6, c = AC.createBufferSource(); c.buffer = NB; const h = AC.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 2500 + Math.random() * 3000; const gg = AC.createGain(); gg.gain.setValueAtTime(vol * rr(.15, .4), tt); gg.gain.exponentialRampToValueAtTime(.0005, tt + .03); c.connect(h).connect(gg).connect(master); c.start(tt, Math.random() * 1.8, .035); }
+}
+function sndLaunch(p) { if (!canSnd()) return; const d = distTo(p), t = AC.currentTime + Math.min(.6, d / 340), vol = .14 / (1 + d / 220); const s = AC.createBufferSource(); s.buffer = noise(); const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = .8; const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0005, t + .35); s.connect(f).connect(g).connect(master); s.start(t, Math.random(), .4); }
+function sndWhistle(p, dur) { if (!canSnd()) return; const d = distTo(p), t = AC.currentTime + Math.min(.6, d / 340), vol = .045 / (1 + d / 260); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(rr(700, 950), t); o.frequency.exponentialRampToValueAtTime(rr(1900, 2600), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .1); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05); }
+function sndApplause(dur, vol) {
+  if (!canSnd()) return; const t0 = AC.currentTime + .05, env = x => Math.min(1, x / .6) * Math.min(1, (dur - x) / (dur * .45));
+  const n = Math.round(dur * 46); for (let k = 0; k < n; k++) { const x = Math.random() * dur, tt = t0 + x, c = AC.createBufferSource(); c.buffer = noise(); const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rr(900, 2600); f.Q.value = rr(1, 2.2);
+    const g = AC.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(vol * rr(.25, .6) * Math.max(0, env(x)), tt + .003); g.gain.exponentialRampToValueAtTime(.0005, tt + rr(.04, .08)); c.connect(f).connect(g).connect(master); c.start(tt, Math.random() * 1.8, .1); }
+  const b = AC.createBufferSource(); b.buffer = noise(); b.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = .6; const g = AC.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * .22, t0 + .8); g.gain.setValueAtTime(vol * .22, t0 + dur * .6); g.gain.linearRampToValueAtTime(0, t0 + dur); b.connect(f).connect(g).connect(master); b.start(t0); b.stop(t0 + dur + .1);
+  // "와아~" 하는 사람들 목소리 느낌 (모음 소리 필터)
+  [[650, 1100], [500, 900], [750, 1250]].forEach(([f1, f2], i) => { const src = AC.createBufferSource(); src.buffer = noise(); src.loop = true; const tt = t0 + i * .12; [f1, f2].forEach(fr => { const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(fr * .85, tt); bp.frequency.linearRampToValueAtTime(fr, tt + .5); bp.Q.value = 9; const gg = AC.createGain(); gg.gain.setValueAtTime(0, tt); gg.gain.linearRampToValueAtTime(vol * .5, tt + .35); gg.gain.linearRampToValueAtTime(0, tt + Math.min(2.2, dur * .5)); src.connect(bp).connect(gg).connect(master); }); src.start(tt); src.stop(tt + 2.5); });
+}
+
+/* ---------- 홀로그램 재질 ---------- */
+function holoMat(color, src) {
+  const m = new THREE.MeshPhongMaterial({ color: 0x000000, map: src && src.map || null, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const uC = { value: new THREE.Color(color) };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uHT = U.time; sh.uniforms.uHA = U.alpha; sh.uniforms.uHC = uC;
+    sh.vertexShader = 'varying vec3 vHW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vHW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float uHT; uniform float uHA; uniform vec3 uHC; varying vec3 vHW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      vec3 tex_ = vec3(1.0);
+      #ifdef USE_MAP
+        tex_ = texture2D(map, vUv).rgb;
+      #endif
+      float fr_ = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6);
+      float scan_ = .6 + .4 * sin(vHW.y * 4.0 - uHT * 7.0);
+      float sweep_ = smoothstep(.93, 1.0, fract(vHW.y * .035 - uHT * .35));
+      float flick_ = .88 + .12 * sin(uHT * 37.0) * sin(uHT * 11.0);
+      vec3 c_ = (tex_ * .75 + uHC * .3) * (.18 + .42 * scan_) + uHC * fr_ * 1.4 + vec3(.6, .9, 1.0) * sweep_ * .6;
+      gl_FragColor = vec4(c_ * flick_, uHA);`);
+  };
+  return m;
+}
+const srcOf = k => (MODELS[k] && MODELS[k].scene) || (typeof XMODELS !== 'undefined' && XMODELS[k]) || null;
+function cloneOf(k) { const s = srcOf(k); if (!s) return null; const o = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(s) : s.clone(true); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.visible = true; return o; }
+function fitH(o, h) { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), s = h / Math.max(.001, b.max.y - b.min.y); o.scale.setScalar(s); o.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3()); o.position.set(-c.x, -b2.min.y, -c.z); const g = new THREE.Group(); g.add(o); return g; }
+function holo(k, h, color) { const o = cloneOf(k); if (!o) return null; o.traverse(m => { if (m.isMesh) { m.material = holoMat(color, m.material); m.frustumCulled = false; m.renderOrder = 5; } }); return { g: fitH(o, h), o }; }
+
+let HS = null;   // 홀로그램 썰매
+function buildHolo() {
+  const g = new THREE.Group(); const deer = [];
+  const sl = holo('lead', 7, 0xffb070); if (sl) { sl.g.rotation.y = LEAD_ROT + Math.PI; g.add(sl.g); }
+  const sa = holo('santa', 7.5, 0xff6a7a); let rig = null;
+  if (sa) { sa.g.position.set(0, 2.2, -.6); g.add(sa.g); try { rig = rigOf(sa.o, 'santa'); rig.play('SitWave', 0); } catch (e) { rig = null; } }
+  for (let k = 0; k < 4; k++) { const d = holo('deer', 6.5, 0x7fe8ff); if (!d) break; d.g.position.set(k % 2 ? 2.6 : -2.6, 0, 10 + Math.floor(k / 2) * 8); g.add(d.g); deer.push(d.g);
+    try { if (MODELS.deer.animations && MODELS.deer.animations.length) { const r = rigOf(d.o, 'deer'), nm = MODELS.deer.animations.map(a => a.name), pk = nm.find(n => /run|gallop/i.test(n)) || nm.find(n => /walk/i.test(n)); if (pk) r.play(pk, 0); } } catch (e) {} }
+  // 고삐 (빛나는 선)
+  const lg = new THREE.BufferGeometry().setFromPoints([V3(-.8, 3.2, 2), V3(-2.6, 3.4, 18), V3(.8, 3.2, 2), V3(2.6, 3.4, 18)]);
+  const reins = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); g.add(reins);
+  g.scale.setScalar(3.6); g.visible = false; S.root.add(g);
+  HS = { g, rig, deer, reins, prev: new THREE.Vector3() };
+}
+
+/* ---------- 드론쇼 ---------- */
+const ND = 1200; let DR = null; const dFrom = new Float32Array(ND * 3), dTo = new Float32Array(ND * 3), cFrom = new Float32Array(ND * 3), cTo = new Float32Array(ND * 3), dDelay = new Float32Array(ND);
+let dGroup = null, dSpin = 0, dForm = null, dStart = 0;
+const texCache = {};
+function texData(map) { if (!map || !map.image) return null; const id = map.uuid; if (id in texCache) return texCache[id];
+  try { const im = map.image, w = Math.min(512, im.width || 512), h = Math.min(512, im.height || 512), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h); texCache[id] = { w, h, d: x.getImageData(0, 0, w, h).data, flip: map.flipY }; } catch (e) { texCache[id] = null; }
+  return texCache[id]; }
+const formCache = {};
+function sampleModel(k, size, tint) {
+  const key = k + size; if (formCache[key]) return formCache[key];
+  const src = cloneOf(k); if (!src) return null; src.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(src.matrixWorld).invert(), tris = []; let tot = 0; const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), mtx = new THREE.Matrix4();
+  src.traverse(m => { if (!m.isMesh || !m.geometry.attributes.position) return; const ps = m.geometry.attributes.position, uv = m.geometry.attributes.uv, ix = m.geometry.index; mtx.multiplyMatrices(inv, m.matrixWorld);
+    const td = texData(m.material && m.material.map), base = m.material && m.material.color ? m.material.color : new THREE.Color(1, 1, 1), nT = ix ? ix.count / 3 : ps.count / 3;
+    const step = Math.max(1, Math.floor(nT / 9000));
+    for (let t = 0; t < nT; t += step) { const i0 = ix ? ix.getX(t * 3) : t * 3, i1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, i2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2;
+      a.fromBufferAttribute(ps, i0).applyMatrix4(mtx); b.fromBufferAttribute(ps, i1).applyMatrix4(mtx); c.fromBufferAttribute(ps, i2).applyMatrix4(mtx);
+      const ar = b.clone().sub(a).cross(c.clone().sub(a)).length() * .5; if (!(ar > 0)) continue; tot += ar;
+      tris.push({ acc: tot, a: a.clone(), b: b.clone(), c: c.clone(), uv: uv ? [uv.getX(i0), uv.getY(i0), uv.getX(i1), uv.getY(i1), uv.getX(i2), uv.getY(i2)] : null, td, base }); } });
+  if (!tris.length) return null;
+  const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3), bb = new THREE.Box3();
+  const pick = r => { let lo = 0, hi = tris.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (tris[m].acc < r) lo = m + 1; else hi = m; } return tris[lo]; };
+  const pts = [];
+  for (let i = 0; i < ND; i++) { const T = pick(Math.random() * tot); let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v;
+    const p = T.a.clone().multiplyScalar(w).addScaledVector(T.b, u).addScaledVector(T.c, v); pts.push(p); bb.expandByPoint(p);
+    let col = [T.base.r, T.base.g, T.base.b];
+    if (T.td && T.uv) { let tu = T.uv[0] * w + T.uv[2] * u + T.uv[4] * v, tvv = T.uv[1] * w + T.uv[3] * u + T.uv[5] * v; tu = tu - Math.floor(tu); tvv = tvv - Math.floor(tvv); if (T.td.flip) tvv = 1 - tvv;
+      const px = Math.min(T.td.w - 1, Math.floor(tu * T.td.w)), py = Math.min(T.td.h - 1, Math.floor(tvv * T.td.h)), o = (py * T.td.w + px) * 4; col = [T.td.d[o] / 255 * T.base.r, T.td.d[o + 1] / 255 * T.base.g, T.td.d[o + 2] / 255 * T.base.b]; }
+    if (tint) col = col.map((x, j) => x * .5 + tint[j] * .6);
+    const mx = Math.max(.05, ...col), boost = Math.min(2.4, .95 / mx) * .8 + .35; C.set(col.map(x => Math.min(1, x * boost + .04)), i * 3); }
+  const ctr = bb.getCenter(V3(0, 0, 0)), sz = bb.getSize(V3(0, 0, 0)), s = size / Math.max(sz.x, sz.y, sz.z * .7);
+  pts.forEach((p, i) => P.set([(p.x - ctr.x) * s, (p.y - ctr.y) * s, (p.z - ctr.z) * s], i * 3));
+  return formCache[key] = { P, C, spin: true };
+}
+function sampleCanvas(key, draw, W, colorFn) {
+  if (formCache[key]) return formCache[key];
+  const cw = 640, ch = 200, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d'); draw(x, cw, ch);
+  const d = x.getImageData(0, 0, cw, ch).data, cand = []; for (let y = 0; y < ch; y += 2) for (let xx = 0; xx < cw; xx += 2) if (d[(y * cw + xx) * 4 + 3] > 140) cand.push([xx, y]);
+  if (!cand.length) return null; let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9; cand.forEach(([a, b]) => { minx = Math.min(minx, a); maxx = Math.max(maxx, a); miny = Math.min(miny, b); maxy = Math.max(maxy, b); });
+  const s = W / Math.max(1, maxx - minx), cx = (minx + maxx) / 2, cy = (miny + maxy) / 2, P = new Float32Array(ND * 3), C = new Float32Array(ND * 3);
+  for (let i = 0; i < ND; i++) { const [a, b] = cand[i < cand.length ? Math.floor(i / ND * cand.length) + Math.floor(Math.random() * Math.max(1, cand.length / ND)) : Math.floor(Math.random() * cand.length)] || cand[0];
+    const X = (a - cx) * s + rr(-.4, .4), Y = -(b - cy) * s + rr(-.4, .4); P.set([X, Y, rr(-1.5, 1.5)], i * 3); C.set(colorFn((a - minx) / Math.max(1, maxx - minx), (b - miny) / Math.max(1, maxy - miny)), i * 3); }
+  return formCache[key] = { P, C, spin: false };
+}
+const FONT = "'Gaegu', 'Jua', 'Nanum Pen Script', sans-serif";
+const textForm = (txt, W, pal) => sampleCanvas('t' + txt, (x, w, h) => { let fs = 150; x.font = `bold ${fs}px ${FONT}`; while (x.measureText(txt).width > w - 20 && fs > 30) { fs -= 6; x.font = `bold ${fs}px ${FONT}`; } x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2); }, W,
+  (u, v) => pal === 'pink' ? [1, .45 + .3 * v, .75 + .2 * u] : pal === 'ice' ? [.5 + .4 * u, .85, 1] : [1, .75 + .2 * (1 - v), .35 + .45 * u]);
+const starForm = () => sampleCanvas('star', (x, w, h) => { x.fillStyle = '#fff'; x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 38 : 92; x.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } x.closePath(); x.fill(); }, 62, (u, v) => [1, .85 + .15 * v, .35 + .3 * v]);
+const flakeForm = () => sampleCanvas('flake', (x, w, h) => { x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 9; x.translate(w / 2, h / 2); for (let k = 0; k < 6; k++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -90); [-40, -62].forEach(y => { x.moveTo(0, y); x.lineTo(-20, y - 20); x.moveTo(0, y); x.lineTo(20, y - 20); }); x.stroke(); } }, 70, (u, v) => [.6 + .3 * u, .88, 1]);
+const treeForm = () => sampleCanvas('tree', (x, w, h) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(w / 2, 6); x.lineTo(w / 2 + 70, h - 30); x.lineTo(w / 2 - 70, h - 30); x.fill(); x.fillRect(w / 2 - 12, h - 30, 24, 26); }, 50, (u, v) => v > .86 ? [.8, .5, .3] : Math.random() < .12 ? [1, .4, .4] : Math.random() < .1 ? [1, .9, .4] : [.35, 1, .5]);
+function riseForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3), n = Math.ceil(Math.sqrt(ND)); for (let i = 0; i < ND; i++) { P.set([(i % n - n / 2) * 3.2, -28 + rr(0, 1), (Math.floor(i / n) - n / 2) * 2.4], i * 3); C.set([.5, .8, 1], i * 3); } return { P, C, spin: false }; }
+function sphereForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3); for (let i = 0; i < ND; i++) { const y = 1 - 2 * (i + .5) / ND, r = Math.sqrt(1 - y * y), a = i * 2.39996; P.set([Math.cos(a) * r * 30, y * 30, Math.sin(a) * r * 30], i * 3); const k = (y + 1) / 2; C.set([1 - k * .5, .6 + k * .3, .7 + k * .3], i * 3); } return { P, C, spin: true }; }
+function scatterForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3); for (let i = 0; i < ND; i++) { P.set([rr(-140, 140), rr(30, 80), rr(-120, 40)], i * 3); C.set([1, .95, .8], i * 3); } return { P, C, spin: false }; }
+
+// 드론쇼 순서 (초): 모델이 아직 없으면 다음 후보로
+const FORM_LIST = [
+  [0, () => riseForm()],
+  [6, () => textForm('산타월드 하늘쇼', 96, 'gold'), '호호호! 산타월드 하늘쇼를 시작한단다! 하늘을 올려다보렴~'],
+  [20, () => starForm()],
+  [34, () => sampleModel('santa', 50)],
+  [48, () => sampleModel('deer', 46)],
+  [62, () => sampleModel('heart', 42, [1, .3, .55])],
+  [76, () => textForm('메리 크리스마스', 100, 'pink'), '메리 크리스마스! 모두 박수~!'],
+  [90, () => sampleModel('xtree', 52) || treeForm()],
+  [104, () => sampleModel('cat', 44)],
+  [118, () => sampleModel('bear', 54) || sampleModel('heart', 42, [1, .6, .8])],
+  [132, () => sampleModel('elf', 46)],
+  [146, () => sampleModel('snowbus', 56) || sampleModel('fishes', 50)],
+  [160, () => sampleModel('strawcat', 46) || sampleModel('cat', 44)],
+  [174, () => flakeForm()],
+  [188, () => textForm('친구야 고마워', 92, 'ice'), '친구랑 같이 보니까 더 예쁘지? 호호.'],
+  [202, () => sampleModel('lead', 60)],
+  [216, () => sphereForm()],
+  [230, () => sampleModel('santa', 56)],
+  [244, () => textForm('소원이 이루어지길', 100, 'gold')],
+  [258, () => sampleModel('heart', 48, [1, .35, .6])],
+  [270, () => textForm('내일 밤 11시에 또 만나요', 104, 'pink')],
+  [286, () => scatterForm()],
+];
+function setForm(f, instant) {
+  if (!f) return; dForm = f; dStart = S.t; for (let i = 0; i < ND * 3; i++) { dFrom[i] = DR.pos[i]; cFrom[i] = DR.col[i]; dTo[i] = f.P[i]; cTo[i] = f.C[i]; }
+  for (let i = 0; i < ND; i++) dDelay[i] = instant ? -9 : Math.random() * .9;
+}
+function drTick(dt) {
+  if (!dForm) return; const t = S.t - dStart;
+  for (let i = 0; i < ND; i++) { const k = Math.max(0, Math.min(1, (t - dDelay[i]) / 3)), e = k * k * (3 - 2 * k), j = i * 3, arc = Math.sin(Math.PI * e) * 5;
+    DR.pos[j] = dFrom[j] + (dTo[j] - dFrom[j]) * e; DR.pos[j + 1] = dFrom[j + 1] + (dTo[j + 1] - dFrom[j + 1]) * e + arc; DR.pos[j + 2] = dFrom[j + 2] + (dTo[j + 2] - dFrom[j + 2]) * e;
+    DR.col[j] = cFrom[j] + (cTo[j] - cFrom[j]) * e; DR.col[j + 1] = cFrom[j + 1] + (cTo[j + 1] - cFrom[j + 1]) * e; DR.col[j + 2] = cFrom[j + 2] + (cTo[j + 2] - cFrom[j + 2]) * e;
+    DR.size[i] = 2.5 * (.8 + .35 * Math.sin(S.t * 3 + i)); DR.alpha[i] = .72; }
+  dSpin += ((dForm.spin ? Math.sin(S.t * .45) * .55 : 0) - dSpin) * Math.min(1, dt * 1.5); dGroup.rotation.y = dSpin;
+  dirty(DR);
+}
+
+/* ---------- 폭죽 일정 (날짜로 정해져서 모두 같은 쇼) ---------- */
+function plan(seed) {
+  const R = rng(seed), ev = [], T = ['peony', 'double', 'willow', 'ring', 'heart', 'star', 'crackle', 'palm'], pc = () => PAL[Math.floor(R() * PAL.length)];
+  const add = (t, o = {}) => ev.push(Object.assign({ t, x: (R() * 2 - 1) * 105, z: -40 + R() * 45, dx: (R() * 2 - 1) * 8, h: 45 + R() * 50, fuse: 1.2 + R() * .7, type: T[Math.floor(R() * T.length)], c1: pc(), c2: pc(), whistle: R() < .35, big: R() < .2 }, o));
+  for (let k = 0; k < 8; k++) add(2.5 + k * .45, { type: k % 2 ? 'ring' : 'peony' });
+  for (let t = 9; t < 262; t += .9 + R() * 2.4) { add(t); if (R() < .25) add(t + .15); }
+  FORM_LIST.forEach(([t]) => { if (t > 5 && t < 280) { add(t + 3.6, { type: 'heart', x: -60, big: true }); add(t + 3.7, { type: 'star', x: 60, big: true }); } });
+  for (let t = 262; t < 284; t += .25 + R() * .35) add(t, { big: R() < .4 });
+  for (let k = 0; k < 10; k++) add(284 + k * .18, { type: 'willow', x: -90 + k * 20, h: 90, big: true, fuse: 1.6 });
+  add(287, { type: 'heart', x: 0, h: 100, big: true });
+  return ev.sort((a, b) => a.t - b.t);
+}
+const APPLAUSE = [[19, 4, .5], [79, 4, .55], [135, 3.5, .45], [205, 4, .5], [273, 4, .55], [288, 8, .85]];
+
+/* ---------- 쇼 만들기·시작·끝 ---------- */
+function build() {
+  if (S.built) return true; if (!MODELS.santa) return false;
+  S.root = new THREE.Group(); scene.add(S.root);
+  FW = pointsObj(NP, false); scene.add(FW.o);
+  DR = pointsObj(ND, true); dGroup = new THREE.Group(); dGroup.position.y = 50; dGroup.scale.setScalar(1.3); try { document.fonts && document.fonts.load(`bold 100px ${FONT}`, '산타월드 하늘쇼'); } catch (e) {} dGroup.add(DR.o); S.root.add(dGroup);
+  { const f = riseForm(); DR.pos.set(f.P); DR.col.set(f.C); }
+  buildHolo(); S.built = true; return true;
+}
+function place(snap) {
+  const fwd = S.fwd; const want = V3(P.pos.x + fwd.x * SKY.D, P.pos.y, P.pos.z + fwd.z * SKY.D);
+  if (snap || S.root.position.distanceTo(want) > 60) S.root.position.lerp(want, snap ? 1 : .02);
+  S.root.rotation.y = Math.atan2(P.pos.x - S.root.position.x, P.pos.z - S.root.position.z); S.root.updateMatrixWorld(true);
+}
+function start(offset, preview) {
+  if (!build()) { S.pending = [offset, preview]; return; }
+  S.on = true; S.preview = !!preview; S.t0 = performance.now() / 1000 - offset; S.t = offset; S.last = offset - .001; S.look = true;
+  S.fwd = V3(-Math.sin(camYaw), 0, -Math.cos(camYaw)); if (P.mode === 'intro') S.fwd.set(0, 0, -1); place(true);
+  S.seed = preview ? Math.floor(Math.random() * 1e9) : dayKey(Date.now()); S.ev = plan(S.seed); S.evI = S.ev.findIndex(e => e.t >= offset); if (S.evI < 0) S.evI = S.ev.length;
+  S.apI = APPLAUSE.findIndex(a => a[0] >= offset); if (S.apI < 0) S.apI = APPLAUSE.length;
+  S.formIdx = -1; for (let i = 0; i < FORM_LIST.length; i++) if (FORM_LIST[i][0] <= offset) S.formIdx = i;
+  if (S.formIdx >= 0) { const f = FORM_LIST[S.formIdx][1](); setForm(f, offset > 0); }
+  S.santaSaid = offset > 285; chip.classList.add('live'); toast(offset < 3 ? '🎆 하늘쇼가 시작돼요! 하늘을 올려다보세요' : '🎆 하늘쇼 진행 중! 하늘을 보세요');
+}
+function stop() {
+  S.on = false; S.pending = null; chip.classList.remove('live'); if (S.root) S.root.visible = false; if (FW) { life.fill(0); rockets.length = 0; }
+  if (musicDuck === .5) musicDuck = 1; toast('하늘쇼 끝! 내일 밤 11시에 또 만나요');
+}
+function showTick(dt) {
+  const t = S.t = performance.now() / 1000 - S.t0; U.time.value = t; S.root.visible = true;
+  if (t >= SKY.dur) { stop(); return; }
+  place(false);
+  // 폭죽 발사
+  while (S.evI < S.ev.length && S.ev[S.evI].t <= t) { const e = S.ev[S.evI++]; if (t - e.t < 1) launch(e); }
+  while (S.apI < APPLAUSE.length && APPLAUSE[S.apI][0] <= t) { const a = APPLAUSE[S.apI++]; sndApplause(a[1], a[2]); }
+  // 드론 모양 바꾸기
+  while (S.formIdx + 1 < FORM_LIST.length && FORM_LIST[S.formIdx + 1][0] <= t) { const it = FORM_LIST[++S.formIdx]; const f = it[1](); if (f) setForm(f, false); if (it[2] && P.mode !== 'intro') say(it[2], 4.5); }
+  if (t > 285 && !S.santaSaid) { S.santaSaid = true; say('메리 크리스마스! 내일 밤 11시에 또 만나자꾸나. 호호호!', 6); try { santaGreeting(); } catch (e) {} }
+  U.dAlpha.value = t > 290 ? Math.max(0, 1 - (t - 290) / 8) : Math.min(1, t / 2);
+  drTick(dt);
+  // 홀로그램 썰매: 20초부터 빙글빙글, 마지막엔 하늘 위로 떠나요
+  if (HS) { const on = t > 20 && t < 282; U.alpha.value += ((on ? 1 : 0) - U.alpha.value) * Math.min(1, dt * (on ? .8 : 1.5)); HS.g.visible = U.alpha.value > .01;
+    if (HS.g.visible) { const a = (t - 20) * (6.283 / 36), up = t > 276 ? (t - 276) * 8 : 0; const p = V3(Math.sin(a) * 75, 76 + Math.sin(a * 2) * 6 + up, -10 + Math.cos(a) * 34);
+      const d = p.clone().sub(HS.prev); HS.prev.copy(p); HS.g.position.copy(p); if (d.lengthSq() > 1e-6) { HS.g.rotation.y = Math.atan2(d.x, d.z); HS.g.rotation.z = -Math.cos(a) * .25; }
+      HS.deer.forEach((dg, i) => dg.position.y = Math.abs(Math.sin(t * 6 + i * 1.3)) * .7);
+      if (Math.random() < .9) { const w = V3(0, 3, -6).applyMatrix4(HS.g.matrixWorld); for (let k = 0; k < 3; k++) spark(w, V3(rr(-1.5, 1.5), rr(-2, .5), rr(-1.5, 1.5)), Math.random() < .5 ? [1, .85, .4] : [.6, .9, 1], rr(1.2, 2), 1.7, .6, 1.2, Math.random() < .3); } } }
+  fwTick(dt);
+  if (soundOn && musicDuck > .5) musicDuck = .5;
+}
+
+/* ---------- 카메라: 하늘 보기 (살짝 위로) ---------- */
+const lkV = new THREE.Vector3(), lkF = new THREE.Vector3();
+function lookTick(dt) {
+  const want = S.on && S.look && (P.mode === 'walk' || P.mode === 'sit' || P.mode === 'sled') ? 1 : 0; S.lookK += (want - S.lookK) * Math.min(1, dt * 2.5);
+  if (S.lookK > .001 && dGroup) { dGroup.getWorldPosition(lkV); lkV.y += 6; lkV.sub(camera.position).normalize(); camera.getWorldDirection(lkF);
+    const want_ = Math.max(0, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, lkV.y))) - Math.asin(Math.max(-1, Math.min(1, lkF.y))))); camera.rotateX(want_ * S.lookK); }
+}
+
+/* ---------- 안내 (칩·토스트) ---------- */
+let chipT = 0, taps = [];
+function annTick(dt) {
+  chipT -= dt; if (chipT > 0) return; chipT = .5;
+  const now = Date.now(), s0 = showStartMs(now), el = (now - s0) / 1000, day = dayKey(now);
+  if (!S.on && !S.pending && el >= 0 && el < SKY.dur - 2 && P.mode !== 'intro') start(el, false);
+  let txt;
+  if (S.on) txt = S.look ? '🎆 하늘쇼 진행 중!' : '🎆 하늘쇼 · 하늘 보기';
+  else if (el < 0) { const m = Math.ceil(-el / 60); txt = m <= 60 ? (m <= 1 ? `🎆 하늘쇼 ${Math.ceil(-el)}초 전` : `🎆 하늘쇼까지 ${m}분`) : `🎆 오늘 ${localTime(s0)} 하늘쇼`; }
+  else txt = `🎆 내일 ${localTime(s0 + 864e5)} 하늘쇼`;
+  if (chip.textContent !== txt) chip.textContent = txt;
+  chip.hidden = P.mode === 'selfie';
+  if (P.mode === 'intro') return;
+  const once = (k, fn) => { const id = day + k; if (S.ann[id]) return; S.ann[id] = 1; try { const key = 'santaworld.sky.' + id; if (k === 'hello') { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } } catch (e) {} fn(); };
+  if (el < 0 && -el > 600 && !S.on) { if (!S.enterT) S.enterT = now; if (now - S.enterT > 25000) once('hello', () => { toast(`🎆 오늘 ${localTime(s0)}에 하늘쇼가 열려요!`); setTimeout(() => say(`오늘 ${localTime(s0)}에 하늘에서 폭죽이랑 홀로그램 썰매 쇼가 열린단다. 꼭 보러 오렴!`, 5.5), 2800); }); }
+  if (el < 0 && -el <= 600 && -el > 300) once('m10', () => toast('🎆 10분 뒤 하늘쇼가 시작돼요!'));
+  if (el < 0 && -el <= 300 && -el > 60) once('m5', () => { toast('🎆 5분 뒤 하늘쇼! 하늘이 잘 보이는 곳으로 가요'); say('곧 하늘쇼가 열린단다! 친구들이랑 하늘이 잘 보이는 곳에 모여 보렴.', 5); });
+  if (el < 0 && -el <= 60 && -el > 11) once('m1', () => toast('🎆 1분 뒤 하늘쇼!'));
+  if (el < 0 && -el <= 10.5) { const n = Math.ceil(-el); once('c' + n, () => { toast(`🎆 ${n}`); if (canSnd()) bell(NOTES[n % 8], AC.currentTime, .12, .6); }); }
+}
+chip.addEventListener('click', () => {
+  if (S.on) { S.look = !S.look; toast(S.look ? '하늘을 올려다봐요' : '원래 화면으로'); chipT = 0; return; }
+  const n = performance.now(); taps = taps.filter(x => n - x < 2200); taps.push(n);
+  if (taps.length >= 5) { taps = []; toast('🎆 하늘쇼 미리 보기!'); start(0, true); return; }
+  const s0 = showStartMs(Date.now()), el = (Date.now() - s0) / 1000; toast(el < 0 ? `🎆 오늘 ${localTime(s0)}에 하늘쇼가 열려요` : `🎆 내일 ${localTime(s0 + 864e5)}에 또 열려요`);
+});
+
+tickers.push((t, dt) => {
+  try {
+    U.scale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    annTick(dt);
+    if (S.pending && build()) { const [o, p] = S.pending; S.pending = null; start(o, p); }
+    if (S.on) showTick(dt);
+    lookTick(dt);
+  } catch (e) { console.error('하늘쇼', e); S.on = false; }
+});
+window.skyShow = (offset = 0) => start(offset, true);
+window.__sky = S; window.__skyDbg = () => ({ DR, FW, HS, U, dGroup });
+{ const m = /[?&]skyshow(?:=(\d+))?/.exec(location.search); if (m) { const off = +(m[1] || 0); const go = () => { if (P.mode === 'intro') return setTimeout(go, 500); start(off, true); }; setTimeout(go, 1500); } }
+})();
+
 window.__ui = { SPAWNS, P, doJump, player, get handItem() { return handItem; }, eval: s => eval(s), cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
 window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
 })();
 </script>
-
 <!-- NFT(가상화폐) 기능: 지금은 꺼 둠 (2026-12-11 사용자 요청, 무료 앱으로 운영). 다시 켜려면 위 NFT_ON 을 true 로 -->
 <script>if (window.NFT_ON) { ['nft/config.js', 'nft/nft.js'].forEach(src => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.appendChild(sc); }); }</script>
 <script>

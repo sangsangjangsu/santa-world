@@ -2938,7 +2938,7 @@ function musicTick(dt) {
   for (const [k, tr] of Object.entries(tracks)) {
     const target = musicOn && k === want ? .6 * musicDuck * volume : 0; tr.v += (target - tr.v) * Math.min(1, dt * 1.6);
     if (k === 'bus' && tr.v > .01) { const ct = tr.a.currentTime; if (ct < BUS_SEG[0] - .3 || ct > BUS_SEG[1]) { try { tr.a.currentTime = BUS_SEG[0]; } catch (e) {} } }
-    if (tr.v > .01) { if (tr.a.paused) tr.a.play().catch(() => {}); tr.a.volume = Math.min(1, tr.v) * (k === 'bus' ? Math.min(1, (BUS_SEG[1] - tr.a.currentTime) / .8, (tr.a.currentTime - BUS_SEG[0] + .2) / .6) : 1); } else if (!tr.a.paused) { tr.a.pause(); tr.a.volume = 0; }
+    if (tr.v > .01) { if (tr.a.paused) tr.a.play().catch(() => {}); tr.a.volume = Math.max(0, Math.min(1, tr.v * (k === 'bus' ? Math.min(1, (BUS_SEG[1] - tr.a.currentTime) / .8, (tr.a.currentTime - BUS_SEG[0] + .2) / .6) : 1))); } else if (!tr.a.paused) { tr.a.pause(); tr.a.volume = 0; }
   }
 }
 
@@ -6789,21 +6789,19 @@ const BUS_STOPS = [];
     add(cab, new THREE.BoxGeometry(.12, .5, .12), goldM, x, Y0 + .3, z + .05); }));
   // v4.0 운전석 + 운전사 눈꽃이 + 같이 탄 승객 친구들 (앉아서 창밖 구경)
   add(cab, new THREE.BoxGeometry(.8, .2, .6), seatM, .72, Y0 + .5, 1.95); add(cab, new THREE.BoxGeometry(.8, .75, .16), seatM, .72, Y0 + .95, 1.62).rotation.x = -.12;
-  const seatAv = (coat, x, y, z, ry = 0) => { const a = makeAvatar(coat, { seated: true }); a.position.set(x, y, z); a.rotation.y = ry; cab.add(a); a.traverse(m => { m.frustumCulled = false; }); return a; };
-  BUS.driver = seatAv(0x2e4f7a, .72, Y0 + .6, 2.02); BUS.driver.userData.name = '운전사 눈꽃이';
-  { const cap = new THREE.Group(); cap.position.set(0, 1.62, -.02); BUS.driver.add(cap);   // 운전사 모자 (파란 모자 + 금색 눈꽃 배지)
-    add(cap, new THREE.CylinderGeometry(.3, .32, .16, 20), M(0x2e4f7a, .3), 0, 0, 0); add(cap, new THREE.BoxGeometry(.42, .04, .22), M(0x22385a, .3), 0, -.06, .3); add(cap, new THREE.SphereGeometry(.06, 10, 8), goldM, 0, .02, .31); }
-  BUS.riders = [[0xff70a8, .98, 1.05, '딸기'], [0x40b8f0, .98, -.15, '솜솜'], [0xe0b030, -.98, -1.35, '호빵'], [0x90c040, .98, -2.55, '방울'], [0x8a5ad0, -.98, -2.55, '별사탕']]
+  const seatAv = (coat, x, y, z, ry = 0, sc = .74) => { const a = makeAvatar(coat, { seated: true }); a.position.set(x, y, z); a.rotation.y = ry; a.scale.setScalar(sc); cab.add(a); a.traverse(m => { m.frustumCulled = false; }); return a; };
+  BUS.driver = seatAv(0x2e4f7a, .72, Y0 + .6, 2.02, 0, .8); BUS.driver.userData.name = '운전사 눈꽃이';
+  BUS.riders = [[0xff70a8, -.98, -1.35, '딸기'], [0x40b8f0, -.98, 1.05, '솜솜'], [0xe0b030, .98, -.15, '호빵'], [0x90c040, .98, -1.35, '방울'], [0x8a5ad0, -.98, -2.55, '별사탕']]
     .map(([c, x, z, nm]) => { const a = seatAv(c, x, Y0 + .73, z + .08); a.userData.name = nm; return a; });
   // 천장에 매달린 하트 장식 (흔들흔들)
-  const hg = new THREE.Group(); hg.position.set(.2, Y1 + .2, 2.2); cab.add(hg); BUS.cabHeart = hg;
+  const hg = new THREE.Group(); hg.position.set(-1.15, Y1 + .2, 2.4); cab.add(hg); BUS.cabHeart = hg;
   add(hg, new THREE.CylinderGeometry(.012, .012, .6, 4), goldM, 0, -.3, 0);
   { const hs = new THREE.Shape(); hs.moveTo(0, -.22); hs.bezierCurveTo(.1, -.1, .32, .02, .26, .17); hs.bezierCurveTo(.2, .3, .05, .3, 0, .18); hs.bezierCurveTo(-.05, .3, -.2, .3, -.26, .17); hs.bezierCurveTo(-.32, .02, -.1, -.1, 0, -.22);
     add(hg, new THREE.ExtrudeGeometry(hs, { depth: .08, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), M(0xff3d8b, .8), 0, -.82, -.04); }
 }
 function busViewSet(on) {
   BUS.inside = !!on && P.mode === 'bus'; BUS.cabin.visible = BUS.inside; if (BUS.model) BUS.model.visible = !BUS.inside; BUS.glow.visible = !BUS.inside;
-  if (BUS.inside) { BUS.inYaw = 0; BUS.inPitch = -.05; } shopDirty = true;
+  if (BUS.inside) { BUS.inYaw = 0; BUS.inPitch = -.1; } shopDirty = true;
   busViewBtn.hidden = P.mode !== 'bus'; pxLabel(busViewBtn, BUS.inside ? 'bus' : 'win', BUS.inside ? '밖에서 보기' : '버스 안에서 보기');
 }
 const busViewBtn = document.createElement('button'); busViewBtn.id = 'busView'; busViewBtn.className = 'btn primary'; busViewBtn.hidden = true; document.body.appendChild(busViewBtn);
@@ -6811,15 +6809,15 @@ busViewBtn.addEventListener('click', () => { busViewSet(!BUS.inside); if (BUS.in
 document.head.insertAdjacentHTML('beforeend', `<style>#busView{position:fixed;z-index:7;right:calc(env(safe-area-inset-right,0px) + 14px);top:50%;transform:translateY(-50%);font-size:16px;padding:10px 16px;white-space:nowrap}
 @media (max-width:700px) and (orientation:portrait),(max-width:520px){#busView{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 300px);font-size:14px;padding:8px 12px}}</style>`);
 const _busQ = new THREE.Quaternion(), _busE = new THREE.Euler(0, 0, 0, 'YXZ');
-function busInsideCam(dt) {   // v4.0 둘째 줄 오른쪽 의자 눈높이 (앞 유리 · 운전사 · 앞자리 친구 · 옆 동그란 창이 보여요). 눈높이 흔들림 없음
+function busInsideCam(dt) {   // v4.0 셋째 줄 통로 쪽 눈높이 (앞 유리 · 운전사 · 앞자리 친구들 · 옆 동그란 창이 보여요). 눈높이 흔들림 없음
   const g = BUS.g; g.updateMatrixWorld(true); const t = performance.now() / 1000;
-  const eye = g.localToWorld(new THREE.Vector3(-.78, 3.3, -.2)); camera.position.copy(eye);
+  const eye = g.localToWorld(new THREE.Vector3(-.1, 3.62, -1.7)); camera.position.copy(eye);
   if (!dragging) { BUS.inYaw *= 1 - Math.min(1, dt * .25); }
   _busE.set(BUS.inPitch, BUS.inYaw + Math.PI, 0); _busQ.setFromEuler(_busE); g.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_busQ);
   if (BUS.cabHeart) BUS.cabHeart.rotation.z = Math.sin(t * 1.1) * .12 + (BUS.bank || 0) * .4;
 }
 // v4.0 운전사·승객 말풍선 (버스 안이 좁아서 작게)
-function busBubble(a, text, dur) { if (!a) return; showBubble(a, text, a.userData.name, dur); const b = a.userData.bub; if (b) { b.sp.scale.multiplyScalar(.36); b.sp.position.y = 1.45 + b.sp.scale.y / 2; } }
+function busBubble(a, text, dur) { if (!a) return; showBubble(a, text, a.userData.name, dur); const b = a.userData.bub; if (b) { b.sp.scale.multiplyScalar(.4); b.sp.position.y = 1.7 + b.sp.scale.y / 2; if (a === BUS.driver) b.sp.position.x = -.75; } }
 function busDriverSay(text, dur = 3.5) { busBubble(BUS.driver, text, dur); avPlay(BUS.driver, 'SitCheer', .2); setTimeout(() => avPlay(BUS.driver, 'Sit', .4), 1400); }
 const BUS_TALK = ['우와~ 하늘을 날아!', '창밖에 눈 오는 것 좀 봐!', '저기 미로가 보여!', '눈꽃버스 최고야~', '구름 위로 슝~', '반짝반짝 예쁘다!', '다음엔 어디 내릴까?', '메리 크리스마스~'];
 function busRiderSay() { const a = pick(BUS.riders || []); if (!a) return; busBubble(a, pick(BUS_TALK), 3.2); avPlay(a, 'SitCheer', .2); setTimeout(() => avPlay(a, 'Sit', .4), 1300); }

@@ -4901,17 +4901,24 @@ tickers.push((t, dt) => {
 // ---------- 순록 · 고양이 (땅 아래 겨울 놀이터 · 캠핑장) ----------
 const PETS = []; const MOUNT = { on: false, a: null };
 const PET_KIND = { deer: { h: 1.95, back: .5, seat: .45, sp: 2.3,   /* v3.3 살짝 뒤로 앉아 뿔이 얼굴에 안 닿게 */ name: '순록', em: '🦌', lines: ['태워줄까?', '내 등에 타 볼래?', '같이 달릴까?'] }, cat: { h: 1.75, back: .44, seat: .62, sp: 1.9, name: '고양이', em: '🐱', lines: ['태워줄까? 냐옹', '폭신한 등에 타 볼래?', '냐아~ 같이 산책할래?'] } };
-function spawnPet(kind, home, R0, nm) {
+function spawnPet(kind, home, R0, nm, opt) {
   if (!MODELS[kind]) return; const K = PET_KIND[kind]; const m = instModel(kind); if (!m) return; m.scale.setScalar(K.h);
-  const g = new THREE.Group(); g.add(m); const a = R(0, 6.28), rr = R(3, R0 * .8); g.position.set(home.x + Math.cos(a) * rr, home.y, home.z + Math.sin(a) * rr); g.rotation.y = R(0, 6.28); scene.add(g);
+  const g = new THREE.Group(); g.add(m); scene.add(g);
   const tag = makeNameTag(nm, K.name + ' 친구', 2.4); tag.position.set(0, K.h + .3, 0); g.add(tag);
-  const o = { kind, K, g, m, rig: rigOf(m, kind), home, R0, tgt: null, wait: R(0, 3), state: 'wander', cool: 0, name: nm, tag }; o.rig.play('Idle', 0); PETS.push(o);
+  const o = { kind, K, g, m, rig: rigOf(m, kind), home, R0, minR: (opt && opt.minR) || 0, face: opt && opt.face, tgt: null, wait: R(0, 3), state: 'wander', cool: 0, name: nm, tag }; o.rig.play('Idle', 0); PETS.push(o);
+  const s0 = petTarget(o); g.position.copy(s0); g.rotation.y = o.face ? Math.atan2(o.face.x - s0.x, o.face.z - s0.z) : R(0, 6.28);
 }
-function petTarget(o) { const a = R(0, 6.28), rr = Math.sqrt(Math.random()) * o.R0; return new THREE.Vector3(o.home.x + Math.cos(a) * rr, o.home.y, o.home.z + Math.sin(a) * rr); }
+// v4.0 캠핑장 친구는 이글루·눈사람·낚시터 사이로 들어가 숨지 않게, 빈 자리(minR~R0 고리)에서만 돌아다녀요
+function petTarget(o) { for (let k = 0; k < 12; k++) { const a = R(0, 6.28), rr = Math.sqrt(R(o.minR * o.minR / (o.R0 * o.R0), 1)) * o.R0; const v = new THREE.Vector3(o.home.x + Math.cos(a) * rr, o.home.y, o.home.z + Math.sin(a) * rr);
+  if (o.home === CAMP.c || o.face) { const dc = Math.hypot(v.x - CAMP.c.x, v.z - CAMP.c.z); if (dc < 8.5 || dc > 21) continue; if (FIRES.some(f => Math.hypot(v.x - f.p.x, v.z - f.p.z) < 2.4) || CAMPVM.some(m => Math.hypot(v.x - m.p.x, v.z - m.p.z) < 2.6)) continue; }
+  return v; } return new THREE.Vector3(o.home.x + o.minR, o.home.y, o.home.z); }
 function petsInit() {
   if (PETS.length || !MODELS.deer) return;
   spawnPet('deer', WINT.c, 40, '루돌'); spawnPet('deer', WINT.c, 40, '방울이'); spawnPet('cat', WINT.c, 38, '귤냥'); spawnPet('cat', WINT.c, 38, '호떡');
-  spawnPet('deer', CAMP.c, CAMP.r - 10, '별순록'); spawnPet('cat', CAMP.c, CAMP.r - 10, '모닥냥');
+  spawnPet('deer', CAMP.c, 20, '별순록', { minR: 9 });
+  // v4.0 모닥냥은 이름처럼 도착 지점에서 가까운 모닥불 곁을 지켜요 (예전엔 캠핑장 끝 이글루·눈사람 사이로 가서 안 보였어요)
+  const mf = FIRES.length ? FIRES.reduce((b, f) => Math.hypot(f.p.x - CAMP.c.x, f.p.z - CAMP.c.z - 21) < Math.hypot(b.p.x - CAMP.c.x, b.p.z - CAMP.c.z - 21) ? f : b) : null;
+  if (mf) spawnPet('cat', new THREE.Vector3(mf.p.x, CAMP.c.y, mf.p.z), 5.2, '모닥냥', { minR: 2.8, face: mf.p }); else spawnPet('cat', CAMP.c, 20, '모닥냥', { minR: 9 });
 }
 (function waitPets() { if (MODELS.deer || MODELS.cat) petsInit(); else if (!loaded) setTimeout(waitPets, 400); else petsInit(); })();
 tickers.push((t, dt) => { if (!PETS.length) return;
@@ -4921,7 +4928,7 @@ tickers.push((t, dt) => { if (!PETS.length) return;
     if (o.state === 'ask') { const yaw = Math.atan2(P.pos.x - p.x, P.pos.z - p.z); let d = yaw - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 5);
       if (dP > 6.5 || MOUNT.on) { o.state = 'wander'; o.cool = 10; o.rig.play('Idle', .3); shopDirty = true; } return; }
     if (!MOUNT.on && o.cool <= 0 && P.mode === 'walk' && dP < 4.2 && Math.abs(P.pos.y - p.y) < 2 && !PETS.some(q => q.state === 'ask')) { o.state = 'ask'; o.rig.play('Ask', .25); showBubble(o.g, pick(o.K.lines), o.name, 4); sfx('jump'); shopDirty = true; return; }
-    if (o.wait > 0) { o.wait -= dt; if (o.rig.cur !== o.rig.acts.Idle) o.rig.play('Idle', .4); return; }
+    if (o.wait > 0) { o.wait -= dt; if (o.face) { let d = Math.atan2(o.face.x - p.x, o.face.z - p.z) - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 3); } if (o.rig.cur !== o.rig.acts.Idle) o.rig.play('Idle', .4); return; }
     if (!o.tgt) o.tgt = petTarget(o);
     const dx = o.tgt.x - p.x, dz = o.tgt.z - p.z, dd = Math.hypot(dx, dz);
     if (dd < .6) { o.tgt = null; o.wait = R(1.5, 5); return; }

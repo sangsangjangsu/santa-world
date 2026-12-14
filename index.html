@@ -570,6 +570,15 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 .space .ic::after{left:6px;top:7px;width:6px;height:6px;border-radius:0;transform:none;background:#fff}
 .space.here .ic{outline:3px solid #ffd45a;outline-offset:4px}
 
+/* v3.6 버튼 속 그림: 이모지 대신 선명한 픽셀아트 */
+.pxi{display:inline-block;width:20px;height:20px;margin:-4px 7px -4px 0;vertical-align:middle;background:var(--pxi) center/contain no-repeat;image-rendering:pixelated;flex:none}
+.space .ic.px{font-size:0}
+.space .ic.px::before{content:"";width:74%;height:74%;background:var(--pxi) center/contain no-repeat;image-rendering:pixelated}
+.space .ic.px::after{display:none}
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+  #tr .btn.pxBtn[data-ic]::before,#chatBtn.pxBtn[data-ic]::before{content:"";width:24px;height:24px;background:var(--pxi) center/contain no-repeat;image-rendering:pixelated}
+  #tr .btn.pxBtn .pxi,#chatBtn.pxBtn .pxi{display:none}
+}
 /* ===== 로딩(입장) 화면: 손글씨 서체 + 짧은 안내 ===== */
 #intro .card{font-family:'Gaegu','Nanum Pen Script',var(--body);width:min(420px,100%);padding:30px 24px 22px;text-align:center}
 #intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);margin:22px 0 8px}
@@ -2608,6 +2617,7 @@ canvas.addEventListener('pointerdown', e => { if (isTouch && e.clientX < innerWi
 canvas.addEventListener('pointermove', e => {
   if (!dragging || e.pointerId !== dragId) return; const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
   if (P.mode === 'ride') { ride.yaw = Math.max(-2.4, Math.min(2.4, ride.yaw - dx * .005)); ride.pitch = Math.max(-.9, Math.min(.7, ride.pitch - dy * .004)); }
+  else if (P.mode === 'bus' && BUS.inside) { BUS.inYaw = Math.max(-2.7, Math.min(2.7, BUS.inYaw - dx * .005)); BUS.inPitch = Math.max(-.6, Math.min(.65, BUS.inPitch - dy * .004)); }
   else { camYaw -= dx * .006; camPitch = Math.max(-.15, Math.min(1.2, camPitch + dy * .004)); }
 });
 const endDrag = e => { if (e.pointerId === dragId) { dragging = false; dragId = null; } };
@@ -2636,27 +2646,270 @@ function enter(rideNow) {
   if (!rideNow) { P.pos.set(0, HUB_TOP, 16); P.vy = 0; camYaw = 0; }
   if (rideNow) boardPlayer(true); else say('메리 크리스마스! 산타월드에 온 걸 환영한단다. 오른쪽에 있는 나에게 와 보렴.', 6);
 }
-if (document.fullscreenEnabled) { $('#fsBtn').hidden = false; $('#fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); }); document.addEventListener('fullscreenchange', () => { $('#fsBtn').textContent = document.fullscreenElement ? '창 모드' : '전체 화면'; }); }
+if (document.fullscreenEnabled) { $('#fsBtn').hidden = false; $('#fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); }); document.addEventListener('fullscreenchange', () => { pxLabel($('#fsBtn'), 'full', document.fullscreenElement ? '창 모드' : '전체 화면'); }); }
 $('#enterBtn').addEventListener('click', () => enter(false));
 $('#introRide').addEventListener('click', () => enter(true));
 $('#rideBtn').addEventListener('click', () => { if (P.mode === 'intro') { enter(true); return; } boardPlayer(true); });
 $('#menuBtn').addEventListener('click', () => { const m = $('#menu'); m.hidden = !m.hidden; $('#menuBtn').setAttribute('aria-expanded', String(!m.hidden)); });
 /* ---------- 공간 바로가기 독: 새 공간은 SPACES 에 한 줄 추가 + SPAWNS 에 스폰 위치 추가 ---------- */
+// v3.6 버튼 속 그림도 픽셀아트로 (2026-12-14): 12x12, 선명한 색 + 진한 테두리. . 투명 · k 테두리 · 나머지는 각 아이콘 팔레트
+const PXI = {
+ tree: { p: { k: '#2b1416', g: '#22c55e', G: '#15803d', y: '#ffd400', r: '#ff2e4d', b: '#a0522d', w: '#ffffff' }, r: [
+  '.....kk.....',
+  '....kyyk....',
+  '....kkkk....',
+  '...kgggGk...',
+  '..kgwgrgGk..',
+  '..kkgggGkk..',
+  '..kggyggGk..',
+  '.kgrgggwgGk.',
+  '.kkggggrgkk.',
+  'kgggyggggGGk',
+  'kkkkkkkkkkkk',
+  '....kbbk....'] },
+ heart: { p: { k: '#2b1416', p: '#ff3d8b', P: '#d61f6b', w: '#ffffff', l: '#7dd3fc' }, r: [
+  '............',
+  '.kkk....kkk.',
+  'kpwpk..kpppk',
+  'kwpppkkppppk',
+  'kpppppppppPk',
+  'kpppppppppPk',
+  '.kpppppppPk.',
+  '..kpppppPk..',
+  '...kpppPk...',
+  '....kpPk....',
+  '.....kk.....',
+  '............'] },
+ frame: { p: { k: '#2b1416', o: '#ffb000', O: '#c97a00', s: '#38bdf8', g: '#22c55e', w: '#ffffff', r: '#ff2e4d' }, r: [
+  'kkkkkkkkkkkk',
+  'koooooooooOk',
+  'kokkkkkkkkOk',
+  'koksssswskOk',
+  'kokswsssskOk',
+  'koksssrsskOk',
+  'koksgrrrgkOk',
+  'kokggggggkOk',
+  'kokkkkkkkkOk',
+  'koOOOOOOOOOk',
+  'kkkkkkkkkkkk',
+  '............'] },
+ gift: { p: { k: '#2b1416', r: '#ff2e4d', R: '#c4122e', y: '#ffd400', w: '#ffffff' }, r: [
+  '...kk..kk...',
+  '..kyykkkyyk.',
+  '...kkyykk...',
+  'kkkkkyykkkkk',
+  'krwrryyrrrRk',
+  'kkkkkyykkkkk',
+  '.krrryyrrRk.',
+  '.krrryyrrRk.',
+  '.krrryyrrRk.',
+  '.kRRRyyRRRk.',
+  '.kkkkkkkkkk.',
+  '............'] },
+ sled: { p: { k: '#2b1416', r: '#ff2e4d', R: '#c4122e', y: '#ffd400', w: '#ffffff' }, r: [
+  '............',
+  '............',
+  '..kkkkkkk...',
+  '.krwrrrrrk..',
+  '.krrrrrrrRk.',
+  '.kRRRRRRRRk.',
+  '..kkkkkkkkk.',
+  '...k...k..k.',
+  'kk.k...k..k.',
+  'kykkkkkkkkyk',
+  '.kyyyyyyyyk.',
+  '..kkkkkkkk..'] },
+ candy: { p: { k: '#2b1416', p: '#ff3d8b', w: '#ffffff', y: '#ffd400', b: '#fff1c1' }, r: [
+  '...kkkkk....',
+  '..kpwwppk...',
+  '.kpwpppwpk..',
+  '.kwppwwpwk..',
+  '.kwpwppwpk..',
+  '.kpwppwppk..',
+  '..kpwwppk...',
+  '...kkkkk....',
+  '.....kbk....',
+  '.....kbk....',
+  '.....kbk....',
+  '.....kkk....'] },
+ skate: { p: { k: '#2b1416', c: '#38bdf8', C: '#0284c7', w: '#ffffff', s: '#cbd5e1', r: '#ff2e4d' }, r: [
+  '..kkkk......',
+  '..kcwk......',
+  '..kcck......',
+  '..krrk......',
+  '..kcckkkk...',
+  '..kcccccckk.',
+  '..kccccccCk.',
+  '..kCCCCCCCk.',
+  '..kkkkkkkkk.',
+  '....k...k...',
+  '.kkkkkkkkkkk',
+  '..sssssssss.'] },
+ tent: { p: { k: '#2b1416', v: '#8b5cf6', V: '#6d28d9', y: '#ffd400', o: '#ff8a00', w: '#ffffff' }, r: [
+  '.....kk.....',
+  '....kvVk....',
+  '....kvVk....',
+  '...kvvVVk...',
+  '...kvvVVk...',
+  '..kvvkkVVk..',
+  '..kvkyykVk..',
+  '.kvvkyokVVk.',
+  '.kvkyoyykVk.',
+  'kvvkyyyykVVk',
+  'kkkkkkkkkkkk',
+  '............'] },
+ bear: { p: { k: '#2b1416', w: '#ffffff', s: '#e2e8f0', p: '#ff3d8b', P: '#ffa8c8', n: '#2b1416' }, r: [
+  '.kkk....kkk.',
+  'kwPwk..kwPwk',
+  'kwwwkkkkwwwk',
+  '.kwwwwwwwwk.',
+  'kwwwwwwwwwwk',
+  'kwkwwwwwwkwk',
+  'kwwwwkkwwwwk',
+  'kPwwwkkwwwPk',
+  'kwwwwwwwwwsk',
+  '.kwwpwwpwsk.',
+  '..kkpppkkk..',
+  '.....p......'] },
+ flake: { p: { k: '#2b1416', c: '#38bdf8', w: '#ffffff', C: '#0ea5e9' }, r: [
+  '.....kk.....',
+  '..kk.kck.kk.',
+  '..kckkckkck.',
+  '...kcwwck...',
+  '.kkkcwwckkk.',
+  'kcccwwwwccck',
+  'kcccwwwwccck',
+  '.kkkcwwckkk.',
+  '...kcwwck...',
+  '..kckkckkck.',
+  '..kk.kck.kk.',
+  '.....kk.....'] },
+ crayon: { p: { k: '#2b1416', o: '#ff8a00', O: '#d45f00', y: '#ffd400', w: '#ffffff', b: '#fff1c1' }, r: [
+  '.........kk.',
+  '........kook',
+  '.......kooOk',
+  '......kowOk.',
+  '.....kyyyk..',
+  '....kooOk...',
+  '...kowOk....',
+  '..kyyyk.....',
+  '.kbbbk......',
+  'kbbbk.......',
+  'kokk........',
+  'kk..........'] },
+ coaster: { p: { k: '#2b1416', r: '#ff2e4d', y: '#ffd400', c: '#38bdf8', w: '#ffffff' }, r: [
+  '..kkk.......',
+  '.kyyyk......',
+  'kyk.kyk.....',
+  'yk...kyk....',
+  'k.....kyk...',
+  '.......kyk..',
+  '...kkkkkkyk.',
+  '..krwrrrrk..',
+  '..krrrrrrrk.',
+  '..kkkkkkkkk.',
+  '...kck.kck..',
+  '....k...k...'] },
+ gear: { p: { k: '#2b1416', s: '#ffb000', S: '#c97a00', w: '#ffffff' }, r: [
+  '.....kk.....',
+  '..kk.kssk.kk',
+  '..kskkssksk.',
+  '...kswsssk..',
+  'kkkskkkkskkk',
+  'kssk....kssk',
+  'kssk....kSSk',
+  'kkkskkkkSkkk',
+  '...ksssSSk..',
+  '..kskkSSkSk.',
+  '..kk.kSSk.kk',
+  '.....kk.....'] },
+ chat: { p: { k: '#2b1416', w: '#ffffff', s: '#cfe8ff', p: '#ff3d8b' }, r: [
+  '............',
+  '.kkkkkkkkkk.',
+  'kwwwwwwwwwsk',
+  'kwwwwwwwwwsk',
+  'kwpwwpwwpwsk',
+  'kwwwwwwwwwsk',
+  'kwwwwwwwwwsk',
+  '.kkwwkkkkkk.',
+  '..kwk.......',
+  '..kk........',
+  '............',
+  '............'] },
+ full: { p: { k: '#2b1416', y: '#ffd400' }, r: [
+  'kkkkk..kkkkk',
+  'kyyyk..kyyyk',
+  'kykk....kkyk',
+  'kyk......kyk',
+  'kkk......kkk',
+  '............',
+  '............',
+  'kkk......kkk',
+  'kyk......kyk',
+  'kykk....kkyk',
+  'kyyyk..kyyyk',
+  'kkkkk..kkkkk'] },
+ win: { p: { k: '#2b1416', p: '#ff7aa8', s: '#38bdf8', S: '#0369a1', w: '#ffffff' }, r: [
+  '...kkkkkk...',
+  '..kppppppk..',
+  '.kppkkkkppk.',
+  'kppksswsskpk',
+  'kpksswswsskk',
+  'kpkswwwwsskk',
+  'kpksswswsSkk',
+  'kppkssssSkpk',
+  '.kppkkkkppk.',
+  '..kppppppk..',
+  '...kkkkkk...',
+  '............'] },
+ bus: { p: { k: '#2b1416', w: '#ffffff', s: '#cfe8ff', r: '#ff2e4d', g: '#22c55e', c: '#7dd3fc' }, r: [
+  '............',
+  '...kkkkk....',
+  '..krrrrwk...',
+  '.kkkkkkkkkk.',
+  'kwwwwwwwwwwk',
+  'kwkckkckwwck',
+  'kwkckkckwwsk',
+  'kwwwwwwwwwsk',
+  'kssssssssssk',
+  '.kkgkkkkgkk.',
+  '..kgk..kgk..',
+  '...k....k...'] },
+ pat: { p: { k: '#2b1416', p: '#ff3d8b', w: '#ffffff', P: '#d61f6b' }, r: [
+  '............',
+  '..kk...kk...',
+  '.kwpk.kppk..',
+  '.kppppppPk..',
+  '.kppppppPk..',
+  '..kppppPk...',
+  '...kppPk....',
+  '....kPk.....',
+  '.....k......',
+  '............',
+  '............',
+  '............'] },
+};
+function pxUrl(n) { const I = PXI[n]; let s = '';
+  I.r.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const c = row[x]; if (c === '.' || !I.p[c]) continue; let w = 1; while (row[x + w] === c) w++; s += `<rect x='${x}' y='${y}' width='${w}' height='1' fill='${I.p[c]}'/>`; x += w - 1; } });
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'>${s}</svg>`)}")`; }
+function pxLabel(el, key, text) { if (!el) return; el.style.setProperty('--pxi', pxUrl(key)); el.classList.add('pxBtn');
+  const t = text != null ? text : el.textContent.replace(/^[^0-9A-Za-z가-힣]+/, '').trim(); el.innerHTML = '<i class="pxi" aria-hidden="true"></i>'; el.appendChild(document.createTextNode(t)); }
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
-  { go: 'hub', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
-  { go: 'spa', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
-  { go: 'snowgal', ic: '🖼️', nm: '미술관', full: '눈꽃미술관', c1: '#e3f4ff', c2: '#6aa8d8' },
-  { go: 'hall', ic: '🎁', nm: '라운지', full: '대기 라운지', c1: '#ffc9cf', c2: '#c8434f' },
-  { go: 'dock', ic: '🛷', nm: '승강장', full: '공중 승강장', c1: '#c9dcff', c2: '#4a72b8' },
-  { go: 'candy', ic: '🍭', nm: '솜사탕', full: '솜사탕 점핑장', c1: '#ffd0ec', c2: '#c0569a' },
-  { go: 'winter', ic: '⛸️', nm: '놀이터', full: '겨울 놀이터·가게 거리', c1: '#c8eef5', c2: '#3b8fa8' },
-  { go: 'camp', ic: '🏕️', nm: '캠핑장', full: '별빛 캠핑장', c1: '#d6d2ff', c2: '#5b55a8' },
-  { go: 'bear', ic: '🐻‍❄️', nm: '하트곰', full: '순둥하트곰 숲', c1: '#fff0f6', c2: '#e889b0' },
-  { go: 'maze', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
-  { go: 'gallery', ic: '🖍️', nm: '드로잉', full: '눈꽃낙서 전시장', c1: '#ffe6bd', c2: '#c08a3a' },
+  { go: 'hub', px: 'tree', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
+  { go: 'spa', px: 'heart', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
+  { go: 'snowgal', px: 'frame', ic: '🖼️', nm: '미술관', full: '눈꽃미술관', c1: '#e3f4ff', c2: '#6aa8d8' },
+  { go: 'hall', px: 'gift', ic: '🎁', nm: '라운지', full: '대기 라운지', c1: '#ffc9cf', c2: '#c8434f' },
+  { go: 'dock', px: 'sled', ic: '🛷', nm: '승강장', full: '공중 승강장', c1: '#c9dcff', c2: '#4a72b8' },
+  { go: 'candy', px: 'candy', ic: '🍭', nm: '솜사탕', full: '솜사탕 점핑장', c1: '#ffd0ec', c2: '#c0569a' },
+  { go: 'winter', px: 'skate', ic: '⛸️', nm: '놀이터', full: '겨울 놀이터·가게 거리', c1: '#c8eef5', c2: '#3b8fa8' },
+  { go: 'camp', px: 'tent', ic: '🏕️', nm: '캠핑장', full: '별빛 캠핑장', c1: '#d6d2ff', c2: '#5b55a8' },
+  { go: 'bear', px: 'bear', ic: '🐻‍❄️', nm: '하트곰', full: '순둥하트곰 숲', c1: '#fff0f6', c2: '#e889b0' },
+  { go: 'maze', px: 'flake', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
+  { go: 'gallery', px: 'crayon', ic: '🖍️', nm: '드로잉', full: '눈꽃낙서 전시장', c1: '#ffe6bd', c2: '#c08a3a' },
 ];
 function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'bus' && window.busExit) busExit('space'); if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
-SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
+SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = sp.px ? `<span class="ic px" aria-hidden="true"></span><span class="nm">${sp.nm}</span>` : `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; if (sp.px) b.querySelector('.ic').style.setProperty('--pxi', pxUrl(sp.px)); b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
+[['#rideBtn', 'coaster'], ['#nftBtn', 'frame'], ['#menuBtn', 'gear'], ['#chatBtn', 'chat'], ['#fsBtn', 'full']].forEach(([q, k]) => pxLabel($(q), k));
 function dockTick(zone) { const d = $('#spaceDock'); const show = P.mode === 'walk'; if (d.hidden === show) d.hidden = !show; if (!show) return; d.querySelectorAll('.space').forEach(b => b.classList.toggle('here', b.dataset.go === zone)); }
 document.querySelectorAll('[data-snow]').forEach(b => b.addEventListener('click', () => { snowSystems.forEach(u => u.uDensity.value = +b.dataset.snow); document.querySelectorAll('[data-snow]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
 $('#lowGlow').addEventListener('change', e => { bloom.strength = e.target.checked ? .35 : .95; snowSystems[1].uDensity.value = e.target.checked ? .4 : 1; });
@@ -3615,6 +3868,7 @@ function updateCamera(dt) {
   }
   if (P.mode === 'lie') { const head = P.pos.clone().add(new THREE.Vector3(0, .9, 0)).addScaledVector(new THREE.Vector3(Math.sin(P.facing), 0, Math.cos(P.facing)), -1.1); const pch = Math.max(.25, Math.min(1.5, camPitch)), yw = camYaw + Math.PI;
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
+  if (P.mode === 'bus' && BUS.inside) { busInsideCam(dt); return; }
   if (P.mode === 'selfie') { const t = performance.now() / 1000; camera.position.copy(BOOTH.camW); camera.position.y += Math.sin(t * .9) * .03; camera.lookAt(BOOTH.frameW); return; }
   if (P.mode === 'intro') { const t = performance.now() / 1000 * .06; camera.position.set(Math.sin(t) * 46, 20, Math.cos(t) * 46 - 4); camera.lookAt(0, 6, -8); return; }
   const target = P.pos.clone().add(new THREE.Vector3(0, 1.7 - EAT.k * .62, 0));
@@ -6310,6 +6564,67 @@ const BUS_STOPS = [];
   xWhen('snowbus', src => { const o = src.clone(true); o.scale.setScalar(5.4 / src.userData.h); BUS.inner.add(o); BUS.g.visible = true; BUS.model = o; });
   setTimeout(() => { if (BUS.model) return; const g = new THREE.Group(); add(g, new THREE.BoxGeometry(8, 4, 3.8), new THREE.MeshStandardMaterial({ color: 0xf4f9ff, emissive: 0x6080a0, emissiveIntensity: .3 }), 0, 2.6, 0); BUS.inner.add(g); BUS.g.visible = true; BUS.model = g; }, 25000);
 }
+// v3.6 🪟 눈꽃버스 안에서 창밖 보기: 폭신한 빨간 의자 · 동그란 창 · 반짝이 줄전구 (버스 안 시점일 때만 보여요)
+//   버스(BUS.g) 기준: 앞 +z, 폭 x ±2, 바닥 0 ~ 지붕 5.4. 동그란 창은 바깥 모델의 창 자리와 비슷하게.
+{
+  const cab = new THREE.Group(); cab.visible = false; BUS.g.add(cab); BUS.cabin = cab; BUS.inside = false; BUS.inYaw = 0; BUS.inPitch = 0;
+  const M = (c, e = .35, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, emissive: c, emissiveIntensity: e, side: THREE.DoubleSide }, o));
+  const wallM = M(0xfff3f6, .55), trimM = M(0xffb3cc, .5), floorM = M(0xc98a5a, .35), seatM = M(0xe8455a, .42), seatM2 = M(0xff8fa8, .45), goldM = M(0xffd45a, .6), snowM = M(0xffffff, .7);
+  const Y0 = 1.55, Y1 = 4.55, X = 1.72, Z0 = -3.45, Z1 = 3.35, WY = 3.05, WR = .6, WZ = [-2.35, -.8, .75, 2.3];
+  // 옆벽 (동그란 창 4개씩 뚫린 벽)
+  const side = new THREE.Shape(); side.moveTo(Z0, Y0); side.lineTo(Z1, Y0); side.lineTo(Z1, Y1); side.lineTo(Z0, Y1); side.lineTo(Z0, Y0);
+  WZ.forEach(z => { const h = new THREE.Path(); h.absarc(z, WY, WR, 0, Math.PI * 2, true); side.holes.push(h); });
+  const sideG = new THREE.ShapeGeometry(side, 24);
+  [1, -1].forEach(sx => { const w = new THREE.Mesh(sideG, wallM); w.position.x = sx * X; w.rotation.y = -sx * Math.PI / 2; if (sx < 0) w.scale.x = -1; cab.add(w);
+    WZ.forEach(z => { const r = add(cab, new THREE.TorusGeometry(WR + .03, .055, 8, 32), trimM, sx * (X - .05), WY, z); r.rotation.y = Math.PI / 2;
+      const sill = add(cab, new THREE.BoxGeometry(.22, .08, .9), snowM, sx * (X - .1), WY - WR - .06, z); });   // 창틀 위 소복한 눈
+    // 벽 아래 분홍 띠 · 위 줄전구
+    add(cab, new THREE.BoxGeometry(.06, .5, Z1 - Z0), trimM, sx * (X - .03), Y0 + .25, (Z0 + Z1) / 2);
+    for (let k = 0; k < 13; k++) { const z = Z0 + .3 + k * (Z1 - Z0 - .6) / 12, b = add(cab, new THREE.SphereGeometry(.07, 8, 6), M([0xff4f7a, 0xffd45a, 0x7dd3fc, 0x8ef0a8][k % 4], 1.4), sx * (X - .12), Y1 - .18 - Math.sin(k * .52) * .06, z); }
+  });
+  // 바닥 · 천장 (둥근 지붕 느낌으로 가장자리 기울임)
+  { const f = add(cab, new THREE.PlaneGeometry(X * 2, Z1 - Z0), floorM, 0, Y0, (Z0 + Z1) / 2); f.rotation.x = -Math.PI / 2;
+    const c = add(cab, new THREE.PlaneGeometry(X * 1.4, Z1 - Z0), wallM, 0, Y1 + .22, (Z0 + Z1) / 2); c.rotation.x = Math.PI / 2;
+    [1, -1].forEach(sx => { const c2 = add(cab, new THREE.PlaneGeometry(.75, Z1 - Z0), wallM, sx * (X - .3), Y1 + .1, (Z0 + Z1) / 2); c2.rotation.order = 'ZXY'; c2.rotation.set(Math.PI / 2, 0, sx * .45); });
+    const rug = add(cab, new THREE.PlaneGeometry(.9, Z1 - Z0 - .4), M(0xff8fa8, .4), 0, Y0 + .01, (Z0 + Z1) / 2); rug.rotation.x = -Math.PI / 2; }
+  // 앞 유리 (큰 둥근 창) · 뒷벽 (하트 창)
+  { const fr = new THREE.Shape(); fr.moveTo(-X, Y0); fr.lineTo(X, Y0); fr.lineTo(X, Y1 + .3); fr.lineTo(-X, Y1 + .3); fr.lineTo(-X, Y0);
+    const h = new THREE.Path(), w = 1.3, y0 = 2.45, y1 = 4.25, r = .45; h.moveTo(-w + r, y0); h.lineTo(w - r, y0); h.quadraticCurveTo(w, y0, w, y0 + r); h.lineTo(w, y1 - r); h.quadraticCurveTo(w, y1, w - r, y1); h.lineTo(-w + r, y1); h.quadraticCurveTo(-w, y1, -w, y1 - r); h.lineTo(-w, y0 + r); h.quadraticCurveTo(-w, y0, -w + r, y0); fr.holes.push(h);
+    const fm = new THREE.Mesh(new THREE.ShapeGeometry(fr, 12), wallM); fm.position.z = Z1; cab.add(fm);
+    add(cab, new THREE.BoxGeometry(2.9, .5, .7), M(0xffb3cc, .45), 0, 2.15, Z1 - .4);   // 계기판
+    const wh = add(cab, new THREE.TorusGeometry(.32, .05, 8, 24), goldM, .7, 2.62, Z1 - .75); wh.rotation.x = -.6;   // 운전대 (왼쪽 운전석)
+    const bk = new THREE.Shape(); bk.moveTo(-X, Y0); bk.lineTo(X, Y0); bk.lineTo(X, Y1 + .3); bk.lineTo(-X, Y1 + .3); bk.lineTo(-X, Y0);
+    const hh = new THREE.Path(), hy = 3.1; hh.moveTo(0, hy - .55); hh.bezierCurveTo(.2, hy - .3, .75, hy, .62, hy + .4); hh.bezierCurveTo(.5, hy + .7, .12, hy + .7, 0, hy + .42); hh.bezierCurveTo(-.12, hy + .7, -.5, hy + .7, -.62, hy + .4); hh.bezierCurveTo(-.75, hy, -.2, hy - .3, 0, hy - .55); bk.holes.push(hh);
+    const bm = new THREE.Mesh(new THREE.ShapeGeometry(bk, 16), wallM); bm.position.z = Z0; cab.add(bm); }
+  // 의자: 통로 양쪽으로 4줄 (앞을 보고)
+  [-1, 1].forEach(sx => [-2.55, -1.35, -.15, 1.05].forEach((z, i) => { const x = sx * .98;
+    add(cab, new THREE.BoxGeometry(1.05, .22, .62), seatM, x, Y0 + .62, z + .05);
+    add(cab, new THREE.BoxGeometry(1.05, .7, .18), seatM, x, Y0 + 1.02, z - .3).rotation.x = -.12;
+    add(cab, new THREE.BoxGeometry(1.05, .14, .24), seatM2, x, Y0 + 1.42, z - .34);   // 등받이 위 폭신한 띠
+    add(cab, new THREE.BoxGeometry(.12, .5, .12), goldM, x, Y0 + .3, z + .05); }));
+  // 천장에 매달린 하트 장식 (흔들흔들)
+  const hg = new THREE.Group(); hg.position.set(.2, Y1 + .2, 2.2); cab.add(hg); BUS.cabHeart = hg;
+  add(hg, new THREE.CylinderGeometry(.012, .012, .6, 4), goldM, 0, -.3, 0);
+  { const hs = new THREE.Shape(); hs.moveTo(0, -.22); hs.bezierCurveTo(.1, -.1, .32, .02, .26, .17); hs.bezierCurveTo(.2, .3, .05, .3, 0, .18); hs.bezierCurveTo(-.05, .3, -.2, .3, -.26, .17); hs.bezierCurveTo(-.32, .02, -.1, -.1, 0, -.22);
+    add(hg, new THREE.ExtrudeGeometry(hs, { depth: .08, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }), M(0xff3d8b, .8), 0, -.82, -.04); }
+}
+function busViewSet(on) {
+  BUS.inside = !!on && P.mode === 'bus'; BUS.cabin.visible = BUS.inside; if (BUS.model) BUS.model.visible = !BUS.inside; BUS.glow.visible = !BUS.inside;
+  if (BUS.inside) { BUS.inYaw = 0; BUS.inPitch = -.05; } shopDirty = true;
+  busViewBtn.hidden = P.mode !== 'bus'; pxLabel(busViewBtn, BUS.inside ? 'bus' : 'win', BUS.inside ? '밖에서 보기' : '버스 안에서 보기');
+}
+const busViewBtn = document.createElement('button'); busViewBtn.id = 'busView'; busViewBtn.className = 'btn primary'; busViewBtn.hidden = true; document.body.appendChild(busViewBtn);
+busViewBtn.addEventListener('click', () => { busViewSet(!BUS.inside); if (BUS.inside) say('창밖을 봐요! 화면을 끌면 버스 안을 둘러볼 수 있어요.', 3.5, '눈꽃버스'); canvas.focus(); });
+document.head.insertAdjacentHTML('beforeend', `<style>#busView{position:fixed;z-index:7;right:calc(env(safe-area-inset-right,0px) + 14px);top:50%;transform:translateY(-50%);font-size:16px;padding:10px 16px;white-space:nowrap}
+@media (max-width:700px) and (orientation:portrait),(max-width:520px){#busView{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 300px);font-size:14px;padding:8px 12px}}</style>`);
+const _busQ = new THREE.Quaternion(), _busE = new THREE.Euler(0, 0, 0, 'YXZ');
+function busInsideCam(dt) {   // 맨 앞줄 오른쪽 의자에 앉은 눈높이에서 (앞 유리 · 옆 동그란 창이 잘 보여요)
+  const g = BUS.g; g.updateMatrixWorld(true); const t = performance.now() / 1000;
+  const eye = g.localToWorld(new THREE.Vector3(-.7, 3.25 + Math.sin(t * 2.3) * .015, .9)); camera.position.copy(eye);
+  if (!dragging) { BUS.inYaw *= 1 - Math.min(1, dt * .25); }
+  _busE.set(BUS.inPitch, BUS.inYaw + Math.PI, 0); _busQ.setFromEuler(_busE); g.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_busQ);
+  if (BUS.cabHeart) BUS.cabHeart.rotation.z = Math.sin(t * 1.7) * .25 + (BUS.bank || 0) * .6;
+}
 function busClock() { if (window.__busT != null) return window.__busT; return ((Date.now() / 1000) % BUS.cycle + BUS.cycle) % BUS.cycle; }
 function busState(tt = busClock()) {
   const [a, b, c, d] = BUS.T;
@@ -6371,7 +6686,7 @@ function busShop() {
   if (P.mode === 'bus') {
     if (st.st === 'park' && st.at === 'snowgal' && BUS.flew) return { id: 'busIn', title: `🚌 눈꽃미술관 정류장 · ${Math.ceil(st.left)}초 뒤 출발`, btns: () => [['🖼 여기서 내리기', () => busExit('stop')], ['🚌 계속 타고 캠핑장으로', () => toast('좋아요! 광장 하늘을 지나 캠핑장까지 같이 가요')]] };
     if (st.st === 'park') return { id: 'busIn', title: `🚌 눈꽃버스 · ${Math.ceil(st.left)}초 뒤 출발`, btns: () => [['⬇ 내리기', () => busExit('stop')]] };
-    return { id: 'busIn', title: `🚌 눈꽃버스 · 다음 정류장: ${st.leg === 0 ? '눈꽃미술관' : '별빛 캠핑장'}`, btns: () => [['👀 화면을 끌어서 창밖 구경해요', () => toast('화면을 끌면 빙글 둘러볼 수 있어요')]] };
+    return { id: 'busIn', title: `🚌 눈꽃버스 · 다음 정류장: ${st.leg === 0 ? '눈꽃미술관' : '별빛 캠핑장'}`, btns: () => [[BUS.inside ? '🚌 밖에서 버스 보기' : '🪟 버스 안에서 창밖 보기', () => busViewSet(!BUS.inside)]] };
   }
   if (!P.onGround) return null;
   for (const s of BUS_STOPS) {
@@ -6387,12 +6702,12 @@ function busBoard() {
   if (!starSpend(BUS.fare, '눈꽃버스 타기')) return;
   if (MOUNT.on) dismount(true); if (SK.on) skateOff(); dropItem(); if (seatOn) standUp();
   P.mode = 'bus'; BUS.riding = true; BUS.flew = false; BUS.said = {}; player.visible = false; actionKind = null; $('#act').hidden = true;
-  BUS.cam = camDist; camDist = 16; camPitch = .36; camYaw = BUS.yaw + Math.PI; sfx('portal'); busHorn(); shopDirty = true;
+  BUS.cam = camDist; camDist = 16; camPitch = .36; camYaw = BUS.yaw + Math.PI; sfx('portal'); busHorn(); shopDirty = true; busViewSet(false);
   say(st.at === 'camp' ? '눈꽃버스에 탄 걸 환영해요! 하늘을 날아 눈꽃미술관까지 가요~' : '눈꽃버스에 탄 걸 환영해요! 광장 하늘을 한 바퀴 돌아 캠핑장으로 가요~', 5, '눈꽃버스');
 }
 function busExit(why) {
   if (P.mode !== 'bus') return; const st = BUS.cur || busState();
-  P.mode = 'walk'; BUS.riding = false; player.visible = true; camDist = BUS.cam || 9.5; P.vy = 0; shopDirty = true;
+  P.mode = 'walk'; BUS.riding = false; player.visible = true; camDist = BUS.cam || 9.5; P.vy = 0; shopDirty = true; busViewSet(false);
   if (why === 'space') return;
   const s = busStop(st.st === 'park' ? st.at : 'camp'); P.pos.copy(s.off); P.onGround = true; P.facing = s.offYaw; camYaw = s.offYaw + Math.PI;
   if (st.st !== 'park') { teleport(s.off.clone(), camYaw); }
@@ -6400,7 +6715,7 @@ function busExit(why) {
   else if (s.id === 'snowgal') say('눈꽃미술관에 도착! 입구의 딸기고양이에게도 인사해 보렴.', 4.5);
 }
 window.busShop = busShop; window.busExit = busExit;
-window.__bus = { IGLOO_SEATS, BUS, BUS_STOPS, busState, busBoard, busExit, busEta, XMODELS, XTREES, IGLOOS, STRAWCAT, PROP_BLK };
+window.__bus = { busViewSet, IGLOO_SEATS, BUS, BUS_STOPS, busState, busBoard, busExit, busEta, XMODELS, XTREES, IGLOOS, STRAWCAT, PROP_BLK };
 xLoad();
 // =====================================================================
 // v1.6 한 입씩 먹기 (화면 톡 · 클릭 · E) · 산타 모자 끝 굿즈 달랑달랑
@@ -6613,18 +6928,23 @@ function bearBlocked(x, z, y) {
   xWhen('bear', src => {
     const o = src.clone(true), sc = BEARZ.L / src.userData.h; o.scale.setScalar(sc); o.rotation.x = -Math.PI / 2 + BEARZ.tilt;
     // v3.3 눈꽃 미로처럼 하얗고 보송보송한 눈 재질 + 셰이더 리깅(숨 쉬는 배 · 꼼지락)
-    BEARZ.U = { uBr: { value: 0 }, uFid: { value: 0 }, uT: { value: 0 }, uMin: { value: new THREE.Vector3() }, uSz: { value: new THREE.Vector3(1, 1, 1) } };
+    BEARZ.U = { uBr: { value: 0 }, uFid: { value: 0 }, uHug: { value: 0 }, uT: { value: 0 }, uMin: { value: new THREE.Vector3() }, uSz: { value: new THREE.Vector3(1, 1, 1) } };
     o.traverse(m => { if (!m.isMesh) return; const m0 = m.material; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bx = m.geometry.boundingBox;
       BEARZ.U.uMin.value.copy(bx.min); BEARZ.U.uSz.value.copy(bx.max).sub(bx.min);
       const mt = new THREE.MeshPhysicalMaterial({ map: m0.map, color: 0xe6eeff, roughness: 1, metalness: 0, bumpMap: fluffTex, bumpScale: .045, sheen: 1, sheenRoughness: .85, sheenColor: new THREE.Color(0xdfeaff), emissive: 0xeef4ff, emissiveMap: m0.map, emissiveIntensity: .34, envMap: envTex || null, envMapIntensity: .35 });
       mt.onBeforeCompile = sh => { Object.assign(sh.uniforms, BEARZ.U);
         const wht = c => `${c}.rgb = mix(${c}.rgb, vec3(.965, .975, 1.0), smoothstep(.18, .5, dot(${c}.rgb, vec3(.3, .55, .15))) * (1.0 - max(smoothstep(.04, .14, ${c}.b - ${c}.g), smoothstep(.16, .3, ${c}.r - ${c}.g))) * .92);`;   // 크림빛 → 눈처럼 하얗게 (분홍 하트 · 볼 · 눈코입은 그대로)
         sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + wht('diffuseColor')).replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\nvec4 emissiveColor = texture2D(emissiveMap, vUv);\n' + wht('emissiveColor') + '\ntotalEmissiveRadiance *= emissiveColor.rgb;\n#endif');
-        sh.vertexShader = 'uniform float uBr, uFid, uT; uniform vec3 uMin, uSz;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        sh.vertexShader = `uniform float uBr, uFid, uHug, uT; uniform vec3 uMin, uSz;
+void bearHugTh(vec3 tq, out float sx, out float th) { sx = sign(tq.x - .5); float ax = abs(tq.x - .5);
+  float w = smoothstep(.22, .36, ax) * smoothstep(.14, .27, tq.y) * smoothstep(.64, .52, tq.y) * uHug; th = w * (1.9 + .7 * smoothstep(.34, .5, ax)); }
+` + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+          { vec3 tq0 = (position - uMin) / uSz; float sx0, th0; bearHugTh(tq0, sx0, th0); float c0 = cos(th0), s0 = sin(th0), nx0 = objectNormal.x * sx0, nz0 = objectNormal.z;
+            objectNormal.x = sx0 * (nx0 * c0 - nz0 * s0); objectNormal.z = nx0 * s0 + nz0 * c0; }`).replace('#include <begin_vertex>', `#include <begin_vertex>
           vec3 tq = (position - uMin) / uSz;
           // 배: 몸통 앞쪽이 숨 따라 봉긋 · 옆으로도 살짝
           float wb = smoothstep(.12, .32, tq.y) * smoothstep(.72, .5, tq.y) * smoothstep(.35, .85, tq.z);
-          transformed.z += uBr * wb * uSz.z * .09; transformed.x += (tq.x - .5) * uBr * wb * uSz.x * .05;
+          transformed.z += uBr * wb * uSz.z * .028; transformed.x += (tq.x - .5) * uBr * wb * uSz.x * .012;   // v3.6 아주 살짝만
           // 머리: 잠결에 살짝 끄덕 · 귀 쫑긋
           float wh = smoothstep(.62, .82, tq.y);
           transformed.z += wh * (sin(uT * .9) * .012 + uFid * .035) * uSz.z; transformed.x += wh * sin(uT * .5 + 1.3) * .01 * uSz.x;
@@ -6633,6 +6953,10 @@ function bearBlocked(x, z, y) {
           // 팔 · 발: 꼼지락
           float wa = smoothstep(.36, .46, abs(tq.x - .5)) * smoothstep(.25, .4, tq.y) * smoothstep(.7, .55, tq.y);
           transformed.z += wa * sin(uT * 5.0 + tq.x * 3.0) * uFid * .05 * uSz.z;
+          // v3.6 포옹: 배 위에 누우면 두 팔이 안쪽 · 위로 둥글게 와서 포근히 감싸요 (팔 끝일수록 더 많이)
+          float sx, th; bearHugTh(tq, sx, th); float lx = abs(tq.x - .5) - .28, lz = tq.z - .68, cs = cos(th), sn = sin(th), wg = th / 2.6;   // 어깨(옆구리)를 축으로 팔을 들어 배 위로 둥글게
+          float nx = lx * cs - lz * sn, nz = lx * sn + lz * cs;
+          transformed.x += sx * (nx - lx) * uSz.x; transformed.z += (nz - lz) * uSz.z; transformed.y -= wg * (tq.y - .44) * uSz.y * .3;
           float wf = smoothstep(.2, .05, tq.y);
           transformed.z += wf * sin(uT * 6.0 + step(.5, tq.x) * 3.1) * abs(uFid) * .06 * uSz.z; transformed.y += wf * max(0., sin(uT * 6.0 + step(.5, tq.x) * 3.1)) * abs(uFid) * .03 * uSz.y;`);
       };
@@ -6701,7 +7025,7 @@ const bearSnow = (() => {
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); return { pts, u };
 })();
 // 화면: 쓰다듬기 버튼 · 누웠을 때 포근한 가장자리
-const bearPatBtn = document.createElement('button'); bearPatBtn.id = 'bearPat'; bearPatBtn.className = 'btn'; bearPatBtn.hidden = true; bearPatBtn.textContent = '🤍 쓰다듬기'; document.body.appendChild(bearPatBtn);
+const bearPatBtn = document.createElement('button'); bearPatBtn.id = 'bearPat'; bearPatBtn.className = 'btn'; bearPatBtn.hidden = true; pxLabel(bearPatBtn, 'pat', '쓰다듬기'); document.body.appendChild(bearPatBtn);
 const bearDream = document.createElement('div'); bearDream.id = 'bearDream'; document.body.appendChild(bearDream);
 { const st = document.createElement('style'); st.textContent = `
 #bearPat{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);font-size:17px;padding:10px 22px;background:linear-gradient(180deg,#fff6fa,#ffc4dc)!important;color:#a3123f!important;border-color:#fff!important;white-space:nowrap;box-shadow:0 4px 18px rgba(255,120,170,.45)}
@@ -6778,8 +7102,12 @@ tickers.push((t, dt) => {
   if (!near || !Z.ready) { if (!bearPatBtn.hidden) bearPatBtn.hidden = true; return; }
   // 숨쉬기 (4.6초에 한 번) + 쓰다듬으면 몽글
   Z.squish = Math.max(0, Z.squish - dt * 1.6); Z.glow = Math.max(0, Z.glow - dt * .7); Z.love = Math.max(0, Z.love - dt);
-  const br = Math.sin(t * Math.PI * 2 / 4.6); Z.breath = 1 + br * .018 + Math.sin(Z.squish * Math.PI * 3) * Z.squish * .04;
-  Z.b.scale.set(1 + br * .008 + Z.squish * .015, Z.breath, 1);
+  const br = Math.sin(t * Math.PI * 2 / 4.6); Z.breath = 1 + br * .004 + Math.sin(Z.squish * Math.PI * 3) * Z.squish * .025;   // v3.6 숨은 아주 살짝
+  Z.b.scale.set(1 + br * .002 + Z.squish * .01, Z.breath, 1);
+  // v3.6 배 위에 누우면 두 팔로 포근히 꼬옥 (천천히 감싸고, 숨 따라 살짝 토닥)
+  Z.hug = Z.hug || 0; Z.hug += ((seatOn && seatOn.bear ? 1 : 0) - Z.hug) * Math.min(1, dt * (seatOn && seatOn.bear ? .9 : 2.2));
+  if (Z.U) Z.U.uHug.value = Z.hug * (1 + br * .04);
+  if (seatOn && seatOn.bear && Z.hug > .9 && !Z.hugHi) { Z.hugHi = 1; Z.talkT = Math.max(Z.talkT, 6); bearSay('…꼬옥. 포근하지…? 같이 눈 구경하자…', 4); } else if (!(seatOn && seatOn.bear)) Z.hugHi = 0;
   // v3.3 셰이더 리깅: 배가 오르락내리락 · 가끔 꼼지락 (귀 쫑긋 · 앞발 · 뒷발)
   if (Z.U) { Z.U.uT.value = t; Z.U.uBr.value = (br * .5 + .5) + Z.squish * .5;
     Z.fidT -= dt; if (Z.fidT <= 0) { Z.fidT = R(5, 11) - Z.love; Z.fidA = R(.6, 1); Z.fidK = 0; }
@@ -6806,7 +7134,7 @@ tickers.push((t, dt) => {
   } else if (Z.lie) bearLieEnd();
   // 쓰다듬기 버튼: 곰 곁 · 배 위 · 누워 있을 때
   const show = (P.mode === 'walk' && bearNear()) || (seatOn && seatOn.bear); if (bearPatBtn.hidden === !!show) bearPatBtn.hidden = !show;
-  if (show) { const tx = isTouch ? '🤍 쓰다듬기' : '🤍 Q · 쓰다듬기'; if (bearPatBtn.textContent !== tx) bearPatBtn.textContent = tx; }
+  if (show) { const tx = isTouch ? '쓰다듬기' : 'Q · 쓰다듬기'; if (bearPatBtn.textContent !== tx) pxLabel(bearPatBtn, 'pat', tx); }
 });
 
 

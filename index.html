@@ -27,7 +27,7 @@
 <meta name="twitter:image" content="https://santa-world.vercel.app/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Gaegu:wght@400;700&display=swap">
 <style>
 /* 한 화면 3D 앱: 캔버스 전체 + 가장자리 HUD. 따뜻한 밤 금빛 단일 테마 */
 :root{
@@ -376,24 +376,14 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <section id="intro">
   <div class="card" role="dialog" aria-labelledby="introTitle">
     <span class="bow" aria-hidden="true"></span>
-    <p class="eyebrow">산타월드 · 스폰 공간 v0.4</p>
     <h1 id="introTitle">산타월드</h1>
-    <p>눈 내리는 마을 위에 떠 있는 HUB 광장에 직접 들어가 걸어 다녀 보세요. 들어가면 배경음악이 함께 켜져요.</p>
-    <ol>
-      <li>HUB 광장에서 <b>산타 할아버지</b>가 손을 흔들며 맞이해요.</li>
-      <li>정면 <b>화환 포털</b>로 들어가면 스노우글로브 대기 라운지예요. <b>선물상자 점프맵</b>과 <b>소원 우체통</b>이 있어요.</li>
-      <li>라운지 동쪽 끝 <b>하트 전망대</b>에서 아래를 내려다보면 <b>눈꽃하트탕</b>이 보여요. 따듯한 하트탕에 앉아 기도하고, 나무 우체통에 사랑 편지를 넣어 보세요.</li>
-      <li><b>공중 포털 승강장</b>에서 산타가 끄는 15인 썰매에 타요.</li>
-      <li>점프맵 꼭대기의 <b>가장 커다란 선물상자</b> 안에서 셀카를 찍을 수 있어요.</li>
-      <li>라이드 중 <b>인어의 바다</b>에서 천천히 헤엄치며 인어 친구와 인사하고 놀아요. 썰매 뒤로 별가루가 흩날려요.</li>
-      <li>왼쪽 아래 <b>말하기</b>(또는 Enter)로 말주머니를 띄워 함께 있는 사람들과 이야기해요.</li>
-    </ol>
-    <p id="loadMsg">3D 모델과 음악을 불러오는 중이에요 0%</p>
+    <p class="lead">눈 내리는 하늘 마을에서<br>친구들이랑 썰매 타고 놀아요! ⛄</p>
+    <p class="keys"><span class="kPc"><kbd>WASD</kbd> 걷기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 하기</span><span class="kTouch">조이스틱으로 걷고, 점프 버튼으로 폴짝!</span></p>
+    <p id="loadMsg">불러오는 중… 0%</p>
     <div id="loadBar"><i></i></div>
-    <p class="keys"><kbd>W A S D</kbd> 이동 · <kbd>Space</kbd> 점프 · 드래그로 시점 · <kbd>E</kbd> 상호작용. 휴대폰에서는 왼쪽 조이스틱과 점프 버튼을 쓰세요.</p>
     <div class="actions">
       <button class="btn primary" id="enterBtn" disabled>입장하기</button>
-      <button class="btn" id="introRide" disabled>바로 롤러코스터 타기</button>
+      <button class="btn" id="introRide" disabled>바로 썰매 타기</button>
     </div>
   </div>
 </section>
@@ -553,6 +543,54 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   .smd-btn{min-height:38px}.smd-btn.gold{min-height:42px;font-size:19px}.smd-pill{font-size:15px;padding:4px 12px}.smd-round{width:40px;height:40px}.smd-lights i{width:11px;height:11px}
 }
 @media (prefers-reduced-motion:reduce){.smd-overlay,.smd-lights i,.smd-thumb-wait{animation:none}}
+</style>
+<style id="pixelUi">
+/* ===== 픽셀아트 버튼 (2026-12-14): 각진 픽셀 테두리 + 위쪽 밝은 줄 + 아래 그림자 줄 ===== */
+.btn,#heartBar .hb,#biteBtn,#shopHint{
+  --pf:#ffe1cc;--ph:#fff6ec;--ps:#f0b896;--pt:#5a2418;--po:#2b1416;
+  border:0!important;border-radius:0!important;background:var(--pf)!important;color:var(--pt)!important;text-shadow:none!important;
+  box-shadow:0 -3px 0 0 var(--po),0 3px 0 0 var(--po),-3px 0 0 0 var(--po),3px 0 0 0 var(--po),inset 0 3px 0 0 var(--ph),inset 0 -4px 0 0 var(--ps)!important;
+  filter:drop-shadow(0 4px 0 rgba(43,20,22,.38));letter-spacing:.02em
+}
+.btn.primary,.btn.red,#heartBar .hb{--pf:#f2584a;--ph:#ff9c78;--ps:#c93a30;--pt:#fff8ee;text-shadow:2px 2px 0 #8e2419!important}
+#heartBar .hb.gold{--pf:#ffe1cc;--ph:#fff6ec;--ps:#f0b896;--pt:#5a2418;text-shadow:none!important}
+.btn.on{--pf:#ffd45a;--ph:#fff0a8;--ps:#d9a02a;--pt:#4a2408}
+.btn:hover,#heartBar .hb:hover{filter:drop-shadow(0 4px 0 rgba(43,20,22,.38)) brightness(1.05)}
+.btn:active,#heartBar .hb:active{filter:none;translate:0 3px}
+.btn[disabled]{filter:grayscale(.5) drop-shadow(0 4px 0 rgba(43,20,22,.25))}
+#jumpBtn{border-radius:0!important;font-size:20px;width:74px!important;height:66px!important}
+#vol{border:0!important;border-radius:0!important;background:#ffe1cc!important;color:#5a2418!important;box-shadow:0 -3px 0 0 #2b1416,0 3px 0 0 #2b1416,-3px 0 0 0 #2b1416,3px 0 0 0 #2b1416,inset 0 3px 0 0 #fff6ec,inset 0 -4px 0 0 #f0b896!important;filter:drop-shadow(0 4px 0 rgba(43,20,22,.38))}
+#vol #volNum{color:#5a2418}
+#jumpBtn::after{content:"";position:absolute;left:50%;top:-20px;width:27px;height:24px;margin-left:-13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23ffd0b8'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23ffd0b8'/%3E%3C/svg%3E") no-repeat center/contain;image-rendering:pixelated;pointer-events:none}
+#biteBtn i{border-radius:0;box-shadow:0 0 0 2px #2b1416}
+#shopHint{padding:6px 12px}
+/* 아래 바로가기 아이콘도 픽셀 네모로 */
+.space .ic{border-radius:0!important;border:0!important;background:var(--c1,#ffd6e0)!important;
+  box-shadow:0 -3px 0 0 #2b1416,0 3px 0 0 #2b1416,-3px 0 0 0 #2b1416,3px 0 0 0 #2b1416,inset 0 3px 0 0 rgba(255,255,255,.75),inset 0 -4px 0 0 var(--c2,#c56b84)!important}
+.space .ic::after{left:6px;top:7px;width:6px;height:6px;border-radius:0;transform:none;background:#fff}
+.space.here .ic{outline:3px solid #ffd45a;outline-offset:4px}
+
+/* ===== 로딩(입장) 화면: 손글씨 서체 + 짧은 안내 ===== */
+#intro .card{font-family:'Gaegu','Nanum Pen Script',var(--body);width:min(420px,100%);padding:30px 24px 22px;text-align:center}
+#intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);margin:22px 0 8px}
+#intro .card .eyebrow{font-family:'Gaegu',var(--body);font-weight:700;font-size:17px;letter-spacing:.06em;margin:0}
+#intro .card .lead{font-size:22px;line-height:1.35;color:#fff1d6;margin:0 0 12px}
+#intro .card .keys{font-size:19px;line-height:1.4;color:#f3e3c0;margin:0 0 14px}
+#intro .card kbd{font-family:'Gaegu',var(--body);font-weight:700;font-size:16px;border-radius:0;border:2px solid #2b1416;background:#ffe1cc;color:#5a2418;padding:0 5px}
+#intro .kTouch{display:none}
+body.touch #intro .kPc{display:none}body.touch #intro .kTouch{display:inline}
+@media (pointer:coarse){#intro .kPc{display:none}#intro .kTouch{display:inline}}
+#intro #loadMsg{font-family:'Gaegu',var(--body);font-weight:700;font-size:19px;color:#ffe08a;margin:0 0 30px}
+#intro .actions{justify-content:center}
+#intro .actions .btn{font-family:'Gaegu',var(--display);font-weight:700;font-size:23px;padding:8px 20px;margin:3px}
+/* 픽셀 하트 로딩 바 */
+#loadBar{position:relative;height:12px;margin:0 14px 22px;border-radius:0;overflow:visible;background:#ffd9c0;
+  box-shadow:0 -3px 0 0 #2b1416,0 3px 0 0 #2b1416,-3px 0 0 0 #2b1416,3px 0 0 0 #2b1416}
+#loadBar i{position:relative;background:#f2584a!important;box-shadow:inset 0 3px 0 0 #ff9c78}
+#loadBar i::after{content:"";position:absolute;right:-13px;top:-30px;width:27px;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23ffd0b8'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23ffd0b8'/%3E%3C/svg%3E") no-repeat center/contain;image-rendering:pixelated;animation:pxHop .7s steps(2) infinite}
+@keyframes pxHop{50%{translate:0 -3px}}
+@media (max-height:600px){#intro .card{padding:22px 20px 16px}#intro .card h1{font-size:42px}#intro .card .lead{font-size:19px}}
+
 </style>
 <script>
 /* ---- snow-data.js ---- */
@@ -1175,11 +1213,11 @@ function lightPoints(positions, palette = 'warm', size = .5) {
 
 /* ---------- 라벨(스프라이트) ---------- */
 const labels = [];
-function makeLabel(title, sub, width = 14) {
+function makeLabel(title, sub, width = 14, plain = false) {
   const tex = canvasTex(1024, 300, () => {}, true);
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false });
   const s = new THREE.Sprite(mat); s.scale.set(width, width * 300 / 1024, 1);
-  s.userData = { tex, title, sub }; drawLabel(s); labels.push(s); return s;
+  s.userData = { tex, title, sub, plain }; drawLabel(s); labels.push(s); return s;
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function drawHolly(g, x, y, sc, flip) {
@@ -1197,7 +1235,20 @@ function drawBow(g, x, y, sc) {
   g.fillStyle = '#a3121c'; g.beginPath(); g.moveTo(-6, 4); g.lineTo(-30, 52); g.lineTo(-16, 46); g.lineTo(-8, 58); g.lineTo(4, 6); g.fill(); g.stroke(); g.beginPath(); g.moveTo(6, 4); g.lineTo(30, 52); g.lineTo(16, 46); g.lineTo(8, 58); g.lineTo(-4, 6); g.fill(); g.stroke();
   g.fillStyle = '#e02a36'; g.beginPath(); g.ellipse(0, 0, 12, 11, 0, 0, 6.3); g.fill(); g.stroke(); g.restore();
 }
+// 캐릭터 이름표: 배경 바 없이 글씨만 (하얀 글씨 + 진한 테두리 + 그림자)
+function makeNameTag(name, sub, width) { return makeLabel(name, sub || '', width, true); }
+function drawNameTag(s) {
+  const { tex, title, sub } = s.userData; const c = tex.userData.canvas; const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const y = sub ? 120 : 160, fs = sub ? 120 : 150;
+  g.font = `${fs}px Jua, "Gowun Dodum", sans-serif`;
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.lineWidth = 22; g.strokeStyle = '#2b1416'; g.strokeText(title, c.width / 2, y, c.width - 60);
+  g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; g.fillStyle = '#ffffff'; g.fillText(title, c.width / 2, y, c.width - 60);
+  if (sub) { g.font = '62px Jua, "Gowun Dodum", sans-serif'; g.lineWidth = 14; g.strokeStyle = '#2b1416'; g.strokeText(sub, c.width / 2, 236, c.width - 60); g.fillStyle = '#ffe08a'; g.fillText(sub, c.width / 2, 236, c.width - 60); }
+  tex.needsUpdate = true;
+}
 function drawLabel(s) {
+  if (s.userData.plain) return drawNameTag(s);
   const { tex, title, sub } = s.userData; const c = tex.userData.canvas; const g = c.getContext('2d');
   g.clearRect(0, 0, c.width, c.height);
   const pad = 30, w = c.width - pad * 2, h = c.height - pad * 2;
@@ -2305,7 +2356,7 @@ function applyModels() {
     santaRide = { obj: s, rig: rigOf(s, 'santa'), yaw: Math.PI, wave: 0 }; santaRide.rig.play('SitWave', 0);
     const hs = instModel('santa'); hs.scale.setScalar(2.1); hs.position.set(5.5, HUB_TOP - .08, 8.5); hs.rotation.y = Math.atan2(0 - 5.5, 16 - 8.5); scene.add(hs);
     santaHub = { obj: hs, rig: rigOf(hs, 'santa'), greeted: false, t: 0 }; santaHub.rig.play('Wave', 0);
-    const lb = makeLabel('산타 할아버지', '가까이 가면 인사해요', 6.5); lb.position.set(5.5, 6.4, 8.5); scene.add(lb);
+    const lb = makeNameTag('산타 할아버지', '가까이 가면 인사해요', 4.2); lb.position.set(5.5, 5.4, 8.5); scene.add(lb);
   }
   if (MODELS.elf) { (function addHold1() { const A = MODELS.elf.animations || []; const f = n => A.find(c => c.name === n); const idle = f('Idle'), walk = f('Walk'), h2 = f('Hold2'), h2w = f('Hold2Walk'); if (!idle || !h2 || f('Hold1')) return;
     const isR = t => /^(upperArm\.?R|hand\.?R)\./.test(t.name); const mk = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isR(t)).concat(hold.tracks.filter(isR)));
@@ -3373,7 +3424,7 @@ function onlineCount() { const n = room && room.count ? room.count() : 0, c = $(
 let room = null; const peers = new Map(); let lastPres = 0, lastPresKey = '';
 function peerAvatar(pr) {
   let e = peers.get(pr.peer); const ps = pr.presence || {};
-  if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeLabel(String(ps.nm || '친구').slice(0, 10), '', 3.2); tag.position.set(0, 2.5, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
+  if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeNameTag(String(ps.nm || '친구').slice(0, 10), '', 2.8); tag.position.set(0, 2.2, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
   e.walk = ps.md === 'walk'; e.a.visible = e.walk && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); return e;
@@ -3657,8 +3708,8 @@ function frame(now) {
 placeTrain(ride.s); setRiders(ride.filled);
 requestAnimationFrame(frame);
 let loaded = false;
-const readyUp = () => { if (loaded) return; loaded = true; $('#enterBtn').disabled = false; $('#introRide').disabled = false; $('#loadMsg').textContent = Object.keys(MODELS).length === MODEL_LIST.length ? '준비 완료! 입장해 보세요.' : '일부 모델을 불러오지 못해 기본 모델로 보여 드려요.'; $('#loadBar i').style.width = '100%'; };
-loadModels(f => { $('#loadBar i').style.width = Math.round(f * 100) + '%'; if (!loaded) $('#loadMsg').textContent = `3D 모델과 음악을 불러오는 중이에요 ${Math.round(f * 100)}%`; }).then(() => { applyModels(); readyUp(); });
+const readyUp = () => { if (loaded) return; loaded = true; $('#enterBtn').disabled = false; $('#introRide').disabled = false; $('#loadMsg').textContent = Object.keys(MODELS).length === MODEL_LIST.length ? '준비 완료! 들어가 볼까요?' : '준비 완료! (일부는 기본 모양이에요)'; $('#loadBar i').style.width = '100%'; };
+loadModels(f => { $('#loadBar i').style.width = Math.round(f * 100) + '%'; if (!loaded) $('#loadMsg').textContent = `불러오는 중… ${Math.round(f * 100)}%`; }).then(() => { applyModels(); readyUp(); });
 setTimeout(readyUp, 20000);
 
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight); });
@@ -3692,7 +3743,7 @@ const spotTaken = i => SM_OFF.has(i) || SNOWMEN.some(o => o.i === i) || (smb && 
 function placeSnowman(o) {
   if (!window.SnowModel || SM_OFF.has(o.i)) return null; const p = SM_SPOTS[o.i]; const k = 1.25 * (o.size || 1);
   const g = SnowModel.buildSnowman(o.cfg || { slots: {} }); g.scale.setScalar(k); g.position.copy(p); g.rotation.y = Math.atan2(CAMP.c.x - p.x, CAMP.c.z - p.z) + R(-.3, .3); scene.add(g);
-  const tag = makeLabel(smTitle(o), o.mine ? '다시 꾸미려면 E' : '', 4.6); tag.position.set(p.x, CY + SnowModel.height * k + 1, p.z); scene.add(tag);
+  const tag = makeNameTag(smTitle(o), o.mine ? '다시 꾸미려면 E' : '', 3.4); tag.position.set(p.x, CY + SnowModel.height * k + 1, p.z); scene.add(tag);
   o.obj = g; o.tag = tag; SM_RINGS[o.i].visible = false; SNOWMEN.push(o); return o;
 }
 function removeSnowman(o) { scene.remove(o.obj); scene.remove(o.tag); SM_RINGS[o.i].visible = !SM_OFF.has(o.i); const j = SNOWMEN.indexOf(o); if (j >= 0) SNOWMEN.splice(j, 1); }
@@ -3702,7 +3753,7 @@ function freeSpot(pref) { if (pref >= 0 && !spotTaken(pref)) return pref; for (l
 /* ---------- 친구 NPC 5명: 늘 근처에 있고, 심심해 보이면 다가와 말을 걸어요 ---------- */
 const COMP = [['진저', 3], ['쿠키', 0], ['방울', 2], ['호두', 6], ['별님', 9]].map(([name, ci], j) => {
   const a = makeAvatar(COATS[ci]); a.position.set(-6 + j * 3, HUB_TOP, 10 + (j % 2) * 3); scene.add(a);
-  const tag = makeLabel(name, '', 2.4); tag.scale.multiplyScalar(.55); tag.position.set(0, 2.1, 0); a.add(tag);
+  const tag = makeNameTag(name, '', 2.6); tag.position.set(0, 2.15, 0); a.add(tag);
   return { a, name, tag, goal: a.position.clone(), wait: R(0, 2), mode: 'follow', j, animLock: 0, animName: 'Idle', revenge: 0, talkT: 0 };
 });
 [['진저', 0], ['쿠키', 4], ['방울', 7], ['호두', 9]].forEach(([nm, i]) => placeSnowman({ i, cfg: SnowState ? SnowState.random() : null, size: R(.85, 1.25), name: nm, npc: true }));
@@ -4469,7 +4520,7 @@ const PET_KIND = { deer: { h: 1.95, back: .5, sp: 2.3, name: '순록', em: '🦌
 function spawnPet(kind, home, R0, nm) {
   if (!MODELS[kind]) return; const K = PET_KIND[kind]; const m = instModel(kind); if (!m) return; m.scale.setScalar(K.h);
   const g = new THREE.Group(); g.add(m); const a = R(0, 6.28), rr = R(3, R0 * .8); g.position.set(home.x + Math.cos(a) * rr, home.y, home.z + Math.sin(a) * rr); g.rotation.y = R(0, 6.28); scene.add(g);
-  const tag = makeLabel(nm, K.name + ' 친구', 3.4); tag.position.set(0, K.h + .4, 0); tag.scale.multiplyScalar(.42); g.add(tag);
+  const tag = makeNameTag(nm, K.name + ' 친구', 2.4); tag.position.set(0, K.h + .3, 0); g.add(tag);
   const o = { kind, K, g, m, rig: rigOf(m, kind), home, R0, tgt: null, wait: R(0, 3), state: 'wander', cool: 0, name: nm, tag }; o.rig.play('Idle', 0); PETS.push(o);
 }
 function petTarget(o) { const a = R(0, 6.28), rr = Math.sqrt(Math.random()) * o.R0; return new THREE.Vector3(o.home.x + Math.cos(a) * rr, o.home.y, o.home.z + Math.sin(a) * rr); }
@@ -4596,7 +4647,7 @@ CANDYP.pads.forEach((pd, i) => { const v = pd.bounce, apex = v * v / 52; const c
 const SHOPNPC = [];
 function shopNpc(p, yaw, coat, name, line) {
   const a = makeAvatar(coat); a.position.set(p.x, p.y, p.z); a.rotation.y = yaw; scene.add(a);
-  const tag = makeLabel(name, '', 2.4); tag.scale.multiplyScalar(.5); tag.position.set(0, 2.1, 0); a.add(tag);
+  const tag = makeNameTag(name, '', 2.6); tag.position.set(0, 2.15, 0); a.add(tag);
   SHOPNPC.push({ a, yaw0: yaw, name, line, near: false, t: 0 });
 }
 

@@ -3269,6 +3269,39 @@ function reboard() {
 let liftT = 0;
 function liftClick(dt) { if (!ride.lift || !soundOn || !AC) return; liftT -= dt; if (liftT <= 0) { liftT = .16; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = 1400; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .03); o.connect(g); g.connect(master); o.start(t); o.stop(t + .04); } }
 
+/* ---------- 포토존 도착 별사탕 5개 (30분에 한 번) + 사진 찍을 때 랜덤 포즈 3가지 ---------- */
+const BOOTH_STAR = { n: 5, cd: 30 * 60 * 1000, key: 'santaworld.boothStar' };
+function boothStar() {
+  let last = 0; try { last = +localStorage.getItem(BOOTH_STAR.key) || 0; } catch (e) {}
+  const left = BOOTH_STAR.cd - (Date.now() - last);
+  if (left > 0) { setTimeout(() => toast(`포토존 별사탕은 ${Math.ceil(left / 60000)}분 뒤에 다시 받을 수 있어요`), 1600); return; }
+  try { localStorage.setItem(BOOTH_STAR.key, String(Date.now())); } catch (e) {}
+  setTimeout(() => { starAdd(BOOTH_STAR.n, '선물상자 포토존 도착'); if (typeof heartBurst === 'function') heartBurst(P.pos.clone().add(new THREE.Vector3(0, 2, 0))); }, 900);
+}
+// 포즈: 이름, 기본 애니메이션, 팔 목표점(캐릭터 기준 L·R, 없으면 애니메이션 그대로)
+const POSES = [
+  { name: '만세!', clip: 'Cheer', L: [.5, 1.15, .2], R: [-.5, 1.15, .2] },
+  { name: '안녕~ 손 흔들기', clip: 'Wave', R: [-.55, 1.1, .35], wave: 1 },
+  { name: '짠! 양팔 활짝', clip: 'Idle', L: [1, .62, .3], R: [-1, .62, .3] },
+];
+const POSE = { cur: null, k: 0, last: -1 };
+function posePick() { let i; do i = Math.floor(Math.random() * POSES.length); while (i === POSE.last && POSES.length > 1); POSE.last = i; POSE.cur = POSES[i]; avPlay(player, POSE.cur.clip, .25); return POSE.cur; }
+window.__pose = { POSES, POSE, get pick() { return posePick; }, get boothStar() { return boothStar; }, get spot() { return poseSpot; } };
+function poseClear() { POSE.cur = null; if (P.mode === 'selfie') avPlay(player, 'Idle', .3); }
+function poseArm1(bn, hn, tgt, k) {
+  const ua = plBone(bn), hd = plBone(hn); if (!ua || !hd || !ua.parent) return;
+  const s = ua.getWorldPosition(_a1), d1 = hd.getWorldPosition(_a2).sub(s).normalize(), d2 = player.localToWorld(_a3.set(tgt[0], tgt[1], tgt[2])).sub(s).normalize();
+  _qa.setFromUnitVectors(d1, d2); _qc.copy(_qI).slerp(_qa, k * .95);
+  ua.parent.getWorldQuaternion(_qb).invert(); ua.quaternion.premultiply(ua.parent.getWorldQuaternion(new THREE.Quaternion())).premultiply(_qc).premultiply(_qb); ua.updateMatrixWorld(true);
+}
+function poseArm(dt) {
+  const p = POSE.cur; POSE.k += ((p && (p.L || p.R) ? 1 : 0) - POSE.k) * Math.min(1, (dt || .016) * 6);
+  if (P.mode !== 'selfie' || !player || !player.visible) return;
+  if (p) avPlay(player, p.clip, .25); else avPlay(player, 'Idle', .3);
+  if (!p || !(p.L || p.R) || POSE.k < .01) return; player.updateMatrixWorld(true);
+  if (p.L) poseArm1('upperArm.L', 'hand.L', p.L, POSE.k);
+  if (p.R) { const w = p.wave ? Math.sin(performance.now() / 160) * .28 : 0; poseArm1('upperArm.R', 'hand.R', [p.R[0] + w, p.R[1], p.R[2]], POSE.k); }
+}
 /* ---------- 셀카 모드 (웹캠·폰 카메라) ---------- */
 const selfie = { stream: null, video: null, facing: 'user', active: false, blob: null, bloomT: .82, aspect: 4 / 3 };
 function fitFrame() {
@@ -3286,26 +3319,36 @@ async function startCam() {
     const v = selfie.video || (selfie.video = document.createElement('video')); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = st; await v.play();
     const tex = new THREE.VideoTexture(v); tex.encoding = THREE.sRGBEncoding; if (selfie.facing === 'user') { tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1; }
     BOOTH.plane.material.map = tex; BOOTH.plane.material.needsUpdate = true; selfie.aspect = (v.videoWidth / v.videoHeight) || 4 / 3; fitFrame();
-    player.visible = false; $('#selfieFlip').hidden = false; BOOTH.camW.copy(BOOTH.camW1); BOOTH.frameW.copy(BOOTH.frameW1); fitFrame();
+    $('#selfieFlip').hidden = false; BOOTH.camW.copy(BOOTH.camW1); BOOTH.frameW.copy(BOOTH.frameW1); fitFrame(); poseSpot(true);
     msg.textContent = '선물상자 액자 속에 내 모습이 비쳐요. 가운데 버튼을 누르면 3초 뒤에 찍혀요';
   } catch (e) {
     selfie.aspect = 4 / 3; BOOTH.plane.material.map = BOOTH.placeholder; BOOTH.plane.material.needsUpdate = true; fitFrame(); $('#selfieFlip').hidden = true;
-    P.pos.copy(BOOTH.avatarW); P.facing = Math.atan2(BOOTH.fwd.x, BOOTH.fwd.z); player.visible = true; BOOTH.camW.copy(BOOTH.camW2); BOOTH.frameW.copy(BOOTH.frameW2);
+    poseSpot(false); BOOTH.camW.copy(BOOTH.camW2); BOOTH.frameW.copy(BOOTH.frameW2);
     msg.textContent = '이 화면에서는 카메라를 쓸 수 없어 아바타와 함께 찍어요. 앱 주소(HTTPS)로 열면 웹캠·폰 카메라로 찍혀요';
   }
+}
+function poseSpot(cam) {
+  if (!BOOTH.ped) { BOOTH.ped = new THREE.Group(); BOOTH.ped.visible = false; BOOTH.g.add(BOOTH.ped); }
+  const ped = BOOTH.ped;
+  if (cam) {   // 카메라 화면 오른쪽 아래 구석에 선물 받침대를 놓고 내 아바타가 올라서서 같이 찍혀요
+    const d = 5.6, hh = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), hw = hh * camera.aspect, portrait = camera.aspect < 1;
+    const lx = Math.min(hw - (portrait ? .65 : 1.5), 4.2), ly = Math.max(.3, BOOTH.FY - hh * (portrait ? .86 : .92)), lz = BOOTH.HW - 3 - d;
+    ped.position.set(-lx, 0, lz); if (ped.userData.h !== ly) { ped.clear(); const gb = makeGift(1.3, ly, 1.3, 4, { bow: false, glow: .8 }); gb.position.y = ly / 2; ped.add(gb); ped.userData.h = ly; } ped.visible = true; P.pos.copy(BOOTH.g.localToWorld(new THREE.Vector3(-lx, ly, lz))); player.scale.setScalar(portrait ? 1.05 : 1.45);
+  } else { ped.visible = false; P.pos.copy(BOOTH.avatarW); player.scale.setScalar(1); }
+  P.facing = Math.atan2(BOOTH.fwd.x, BOOTH.fwd.z) + (cam ? .2 : 0); P.vy = 0; player.visible = true;
 }
 function openSelfie() {
   P.mode = 'selfie'; selfie.active = true; document.body.classList.add('selfieOn'); $('#selfie').hidden = false; $('#act').hidden = true;
   selfie.bloomT = bloom.threshold; bloom.threshold = .96; player.visible = false; BOOTH.innerLabel.visible = false; sfx('portal'); startCam();
 }
 function closeSelfie() {
-  selfie.active = false; stopCam(); BOOTH.plane.material.map = BOOTH.placeholder; BOOTH.plane.material.needsUpdate = true; selfie.aspect = 4 / 3; BOOTH.setFrame(4.8, 3.6);
+  selfie.active = false; stopCam(); poseClear(); if (BOOTH.ped) BOOTH.ped.visible = false; player.scale.setScalar(1); BOOTH.plane.material.map = BOOTH.placeholder; BOOTH.plane.material.needsUpdate = true; selfie.aspect = 4 / 3; BOOTH.setFrame(4.8, 3.6);
   $('#selfie').hidden = true; $('#shot').hidden = true; document.body.classList.remove('selfieOn'); bloom.threshold = selfie.bloomT; BOOTH.innerLabel.visible = true; BOOTH.camW.copy(BOOTH.camW1); BOOTH.frameW.copy(BOOTH.frameW1);
   P.mode = 'walk'; player.visible = true; P.pos.copy(BOOTH.c).addScaledVector(BOOTH.fwd, 1.5).setY(BOOTH.floorTop); P.vy = 0; camYaw = Math.atan2(BOOTH.fwd.x, BOOTH.fwd.z); camPitch = .25; canvas.focus();
 }
 let shooting = false;
 function shoot() {
-  if (shooting || !selfie.active) return; shooting = true; let n = 3; const cEl = $('#count'); cEl.hidden = false; cEl.textContent = n; if (soundOn && AC) bell(NOTES[2], AC.currentTime, .12, .5);
+  if (shooting || !selfie.active) return; shooting = true; let n = 3; const pz = posePick(); $('#selfieMsg').textContent = `오늘의 포즈: ${pz.name}`; const cEl = $('#count'); cEl.hidden = false; cEl.textContent = n; if (soundOn && AC) bell(NOTES[2], AC.currentTime, .12, .5);
   const iv = setInterval(() => { n--; if (n > 0) { cEl.textContent = n; if (soundOn && AC) bell(NOTES[2 + (3 - n)], AC.currentTime, .12, .5); } else { clearInterval(iv); cEl.hidden = true; capture(); shooting = false; } }, 850);
 }
 function capture() {
@@ -3332,7 +3375,7 @@ $('#selfieExit').addEventListener('click', closeSelfie);
 $('#selfieFlip').addEventListener('click', () => { selfie.facing = selfie.facing === 'user' ? 'environment' : 'user'; startCam(); });
 $('#shotSave').addEventListener('click', saveShot);
 $('#shotShare').addEventListener('click', async () => { try { await navigator.share({ files: [new File([selfie.blob], 'santaworld-selfie.png', { type: 'image/png' })], title: '산타월드 셀카' }); } catch (e) {} });
-$('#shotAgain').addEventListener('click', () => { $('#shot').hidden = true; });
+$('#shotAgain').addEventListener('click', () => { $('#shot').hidden = true; poseClear(); $('#selfieMsg').textContent = '한 번 더! 찍을 때마다 포즈가 바뀌어요'; });
 $('#shotClose').addEventListener('click', closeSelfie);
 
 
@@ -3565,7 +3608,8 @@ function updatePlayer(dt) {
   // 점프맵 진행
   if (P.onGround && P.surf && P.surf.kind === 'box') { const idx = P.surf.ref.i + 1; if (idx > P.best) { P.best = idx; if (P.surf.ref.golden) toast(`황금 선물상자 ${idx}/18`); } }
   if (P.onGround && P.surf && P.surf.zone === 'dock' && P.best >= NSTEP - 1 && !P.jumpDone) { P.jumpDone = true; toast('점프맵 완주! 공중 승강장 도착'); starAdd(5, '점프맵 정상 도착'); }
-  if (P.onGround && P.surf && P.surf.zone === 'booth' && !P.boothSeen) { P.boothSeen = true; toast('가장 커다란 선물상자 도착!'); say('호호, 선물상자 안으로 들어가면 셀카를 찍을 수 있단다!', 4); sfx('portal'); }
+  if (P.onGround && P.surf && P.surf.zone === 'booth' && !P.boothSeen) { P.boothSeen = true; toast('가장 커다란 선물상자 도착!'); say('호호, 선물상자 안으로 들어가면 셀카를 찍을 수 있단다!', 4); sfx('portal'); boothStar(); }
+  if (P.boothSeen && !(P.surf && P.surf.zone === 'booth') && (P.onGround || P.mode !== 'walk') && P.mode !== 'selfie') P.boothSeen = false;   // 포토존을 떠나면 다음 도착 때 다시 확인
   // 포털
   portalCooldown -= dt;
   if (portalCooldown <= 0) {
@@ -3706,7 +3750,7 @@ function frame(now) {
   camVec.copy(camera.position); snowSystems.forEach(u => u.uCam.value.copy(camVec));
   timeUniforms.forEach(u => u.value = t);
   tickers.forEach(fn => fn(t, dt));
-  updateCharacters(dt, t); eatArm(); spaArm(); patArm(); updateRoll(dt);
+  updateCharacters(dt, t); eatArm(); spaArm(); patArm(); poseArm(dt); updateRoll(dt);
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);

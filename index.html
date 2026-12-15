@@ -7298,13 +7298,13 @@ function pointsObj(n, glow) {
 const dirty = p => ['position', 'aCol', 'aSize', 'aAlpha', 'aBlink'].forEach(k => p.g.attributes[k].needsUpdate = true);
 
 /* ---------- 폭죽 ---------- */
-const NP = 6500; let FW = null, fwI = 0; const vel = new Float32Array(NP * 3), life = new Float32Array(NP), maxL = new Float32Array(NP), drag = new Float32Array(NP), grav = new Float32Array(NP), bsz = new Float32Array(NP);
+const NP = 9000; const c0 = new Float32Array(NP * 3), cE = new Float32Array(NP * 3); let FW = null, fwI = 0; const vel = new Float32Array(NP * 3), life = new Float32Array(NP), maxL = new Float32Array(NP), drag = new Float32Array(NP), grav = new Float32Array(NP), bsz = new Float32Array(NP);
 const rockets = [];
 const PAL = [[1, .35, .45], [1, .8, .3], [.45, .85, 1], [.75, .5, 1], [.4, 1, .6], [1, .55, .85], [1, 1, .85], [1, .6, .25]];
-function spark(p, v, c, l, sz, dg = 1.6, gr = 6, blink = 0) {
+function spark(p, v, c, l, sz, dg = 1.6, gr = 6, blink = 0, ce = null) {
   const i = fwI; fwI = (fwI + 1) % NP; const j = i * 3;
   FW.pos[j] = p.x; FW.pos[j + 1] = p.y; FW.pos[j + 2] = p.z; vel[j] = v.x; vel[j + 1] = v.y; vel[j + 2] = v.z;
-  FW.col[j] = c[0]; FW.col[j + 1] = c[1]; FW.col[j + 2] = c[2]; life[i] = maxL[i] = l; sz *= 1.35; bsz[i] = sz; drag[i] = dg; grav[i] = gr; FW.blink[i] = blink ? Math.random() + .01 : 0; FW.alpha[i] = 1; FW.size[i] = sz;
+  FW.col[j] = c0[j] = c[0]; FW.col[j + 1] = c0[j + 1] = c[1]; FW.col[j + 2] = c0[j + 2] = c[2]; const e_ = ce || c; cE[j] = e_[0]; cE[j + 1] = e_[1]; cE[j + 2] = e_[2]; life[i] = maxL[i] = l; sz *= 1.35; bsz[i] = sz; drag[i] = dg; grav[i] = gr; FW.blink[i] = blink ? Math.random() + .01 : 0; FW.alpha[i] = 1; FW.size[i] = sz;
 }
 const tv = new THREE.Vector3();
 function sphereDir() { const u = rr(-1, 1), a = rr(0, 6.283), s = Math.sqrt(1 - u * u); return tv.set(s * Math.cos(a), u, s * Math.sin(a)); }
@@ -7321,6 +7321,16 @@ function burst(p, type, c1, c2) {
     for (let k = 0; k < n; k++) { const s = k / n * 10, i0 = Math.floor(s), f = s - i0, A = pts[i0 % 10], B = pts[(i0 + 1) % 10]; spark(p, planeVec((A[0] + (B[0] - A[0]) * f) * 24 * R, (A[1] + (B[1] - A[1]) * f) * 24 * R).clone(), [1, .92, .45], 2, 2.9, 1.6, 2.2); } }
   if (type === 'crackle') { n = 130; for (let k = 0; k < n; k++) { const d = sphereDir().multiplyScalar(rr(14, 22) * R); spark(p, d, [1, 1, .9], rr(1.6, 2.3), 2.2, 1.8, 5, 1); } }
   if (type === 'palm') { n = 8; for (let k = 0; k < n; k++) { const d = sphereDir(); d.y = Math.abs(d.y) * .6 + .2; d.normalize(); for (let m = 0; m < 14; m++) spark(p, d.clone().multiplyScalar(10 + m * 1.2), m < 4 ? [1, 1, .85] : c1, 2.4, 3 - m * .1, 1.3, 5); } }
+  if (type === 'multi') { n = 190; for (let k = 0; k < n; k++) { const d = sphereDir().multiplyScalar(rr(18, 25) * R); spark(p, d, PAL[k % PAL.length], rr(1.6, 2.4), 2.6, 1.6, 5, k % 4 === 0); } }
+  if (type === 'chrys') { n = 180; for (let k = 0; k < n; k++) { const d = sphereDir().multiplyScalar(rr(17, 23) * R); spark(p, d, [1, .82, .45], rr(2, 2.7), 2.5, 1.5, 4.5, 0, c1); } }
+  if (type === 'saturn') { n = 120; for (let k = 0; k < n; k++) spark(p, sphereDir().multiplyScalar(rr(9, 12) * R), c1, rr(1.8, 2.3), 2.5, 1.6, 3);
+    const ax = V3(rr(-.4, .4), 1, rr(-.4, .4)).normalize(), b1 = V3(0, 0, 1).cross(ax).normalize(), b2 = ax.clone().cross(b1); for (let k = 0; k < 110; k++) { const a = k / 110 * 6.283; spark(p, b1.clone().multiplyScalar(Math.cos(a) * 24 * R).addScaledVector(b2, Math.sin(a) * 24 * R), c2, 2.1, 2.7, 1.6, 2.5, 0, [1, 1, 1]); } }
+  if (type === 'tree') { // 크리스마스 트리 모양 (초록 + 알록달록 장식 + 금별)
+    for (let k = 0; k < 150; k++) { const y = Math.random(), w = (1 - y) * .75; const x = rr(-w, w); const edge = Math.abs(Math.abs(x) - w) < .08 || Math.random() < .25;
+      if (!edge) continue; spark(p, planeVec(x * 26 * R, (y - .45) * 34 * R).clone(), Math.random() < .2 ? PAL[Math.floor(Math.random() * PAL.length)] : [.3, 1, .45], 2.3, 2.7, 1.6, 1.8); }
+    for (let k = 0; k < 18; k++) spark(p, planeVec(0, .58 * 34 * R).clone().add(sphereDir().multiplyScalar(2.5)), [1, .9, .3], 2.3, 3.2, 1.6, 1.8, 1); }
+  if (type === 'flake') { for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; for (let m = 1; m <= 14; m++) { const r = m / 14 * 24 * R; spark(p, planeVec(Math.cos(a) * r, Math.sin(a) * r).clone(), [.75, .92, 1], 2.2, 2.6, 1.6, 1.5);
+      if (m === 8 || m === 11) [-1, 1].forEach(sd => { const b = a + sd * .7; spark(p, planeVec(Math.cos(a) * r + Math.cos(b) * 5 * R, Math.sin(a) * r + Math.sin(b) * 5 * R).clone(), [.85, .97, 1], 2.2, 2.4, 1.6, 1.5); }); } } }
   // 가운데 하얀 섬광
   for (let k = 0; k < 14; k++) spark(p, sphereDir().multiplyScalar(rr(1, 4)), [1, 1, 1], .35, 7, 3, 0);
 }
@@ -7331,12 +7341,12 @@ function launch(ev) {
 function fwTick(dt) {
   for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.t += dt; const k = Math.min(1, r.t / r.fuse), e = 1 - (1 - k) * (1 - k);
     const p = r.L.clone().lerp(r.B, e); for (let m = 0; m < 2; m++) spark(p, sphereDir().multiplyScalar(1.2).setY(-2), [1, .7, .35], rr(.35, .6), 1.8, 2, 2);
-    if (k >= 1) { burst(r.B, r.type, r.c1, r.c2); sndBoom(r.B, r.big, r.type === 'crackle' || r.type === 'willow'); rockets.splice(i, 1); } }
+    if (k >= 1) { burst(r.B, r.type, r.c1, r.c2); sndBoom(r.B, r.big, r.type === 'crackle' || r.type === 'willow' || r.type === 'multi'); if (r.big && Math.random() < .22 && performance.now() - (S.lastCheer || 0) > 9000) { S.lastCheer = performance.now(); setTimeout(() => sndCheer(.45, 2), 400); } rockets.splice(i, 1); } }
   const ed = Math.exp(-dt);
   for (let i = 0; i < NP; i++) { if (life[i] <= 0) { if (FW.alpha[i] !== 0) { FW.alpha[i] = 0; FW.size[i] = 0; } continue; }
     const j = i * 3; life[i] -= dt; const dk = Math.pow(ed, drag[i]); vel[j] *= dk; vel[j + 1] = vel[j + 1] * dk - grav[i] * dt; vel[j + 2] *= dk;
     FW.pos[j] += vel[j] * dt; FW.pos[j + 1] += vel[j + 1] * dt; FW.pos[j + 2] += vel[j + 2] * dt;
-    const f = Math.max(0, life[i] / maxL[i]); FW.alpha[i] = Math.pow(f, .6); FW.size[i] = bsz[i] * (.45 + .55 * f); }
+    const f = Math.max(0, life[i] / maxL[i]); FW.alpha[i] = Math.pow(f, .6); const m_ = f > .55 ? 0 : 1 - f / .55; FW.col[j] = c0[j] + (cE[j] - c0[j]) * m_; FW.col[j + 1] = c0[j + 1] + (cE[j + 1] - c0[j + 1]) * m_; FW.col[j + 2] = c0[j + 2] + (cE[j + 2] - c0[j + 2]) * m_; FW.size[i] = bsz[i] * (.45 + .55 * f); }
   dirty(FW);
 }
 
@@ -7354,7 +7364,18 @@ function sndBoom(p, big, crackle) {
 }
 function sndLaunch(p) { if (!canSnd()) return; const d = distTo(p), t = AC.currentTime + Math.min(.6, d / 340), vol = .14 / (1 + d / 220); const s = AC.createBufferSource(); s.buffer = noise(); const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = .8; const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0005, t + .35); s.connect(f).connect(g).connect(master); s.start(t, Math.random(), .4); }
 function sndWhistle(p, dur) { if (!canSnd()) return; const d = distTo(p), t = AC.currentTime + Math.min(.6, d / 340), vol = .045 / (1 + d / 260); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(rr(700, 950), t); o.frequency.exponentialRampToValueAtTime(rr(1900, 2600), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .1); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05); }
-function sndApplause(dur, vol) {
+function sndCheer(vol = .6, dur = 2.6) {
+  if (!canSnd()) return; const t0 = AC.currentTime + .05, out = AC.createGain(); out.gain.value = .55 * vol; out.connect(master);
+  for (let k = 0; k < 16; k++) { const t = t0 + rr(0, .4), d = dur * rr(.7, 1.1), f0 = rr(150, 300) * (k % 3 === 0 ? 1.7 : 1);
+    const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * .9, t); o.frequency.linearRampToValueAtTime(f0 * 1.18, t + .4); o.frequency.linearRampToValueAtTime(f0 * .92, t + d);
+    const vib = AC.createOscillator(), vg = AC.createGain(); vib.frequency.value = rr(4.5, 7); vg.gain.value = f0 * .035; vib.connect(vg).connect(o.frequency);
+    const g = AC.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .15); g.gain.setValueAtTime(.3, t + d * .5); g.gain.linearRampToValueAtTime(0, t + d);
+    // 모음 '우' → '와' (포먼트가 움직여요)
+    [[320, 780, 1], [800, 1180, .7], [2300, 2550, .25]].forEach(([fa, fb, amp]) => { const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 5; bp.frequency.setValueAtTime(fa, t); bp.frequency.linearRampToValueAtTime(fb, t + .35); const ga = AC.createGain(); ga.gain.value = amp * 2.2; o.connect(bp); bp.connect(ga); ga.connect(g); });
+    g.connect(out); o.start(t); o.stop(t + d + .05); vib.start(t); vib.stop(t + d + .05); }
+  const b = AC.createBufferSource(); b.buffer = noise(); b.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .8; const g = AC.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.16, t0 + .3); g.gain.linearRampToValueAtTime(0, t0 + dur); b.connect(f).connect(g).connect(out); b.start(t0); b.stop(t0 + dur + .1);
+}
+function sndApplause(dur, vol) { sndCheer(Math.min(1.2, vol * 1.3), Math.min(3.2, dur * .7));
   if (!canSnd()) return; const t0 = AC.currentTime + .05, env = x => Math.min(1, x / .6) * Math.min(1, (dur - x) / (dur * .45));
   const n = Math.round(dur * 46); for (let k = 0; k < n; k++) { const x = Math.random() * dur, tt = t0 + x, c = AC.createBufferSource(); c.buffer = noise(); const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rr(900, 2600); f.Q.value = rr(1, 2.2);
     const g = AC.createGain(); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(vol * rr(.25, .6) * Math.max(0, env(x)), tt + .003); g.gain.exponentialRampToValueAtTime(.0005, tt + rr(.04, .08)); c.connect(f).connect(g).connect(master); c.start(tt, Math.random() * 1.8, .1); }
@@ -7390,21 +7411,90 @@ function fitH(o, h) { o.updateMatrixWorld(true); const b = new THREE.Box3().setF
 function holo(k, h, color) { const o = cloneOf(k); if (!o) return null; o.traverse(m => { if (m.isMesh) { m.material = holoMat(color, m.material); m.frustumCulled = false; m.renderOrder = 5; } }); return { g: fitH(o, h), o }; }
 
 let HS = null;   // 홀로그램 썰매
+function holoSkin(o, color) { o.traverse(m => { if (m.isMesh) { m.material = holoMat(color, m.material); m.frustumCulled = false; m.renderOrder = 5; } }); return o; }
 function buildHolo() {
-  const g = new THREE.Group(); const deer = [];
-  const sl = holo('lead', 7, 0xffb070); if (sl) { sl.g.rotation.y = LEAD_ROT + Math.PI; g.add(sl.g); }
-  const sa = holo('santa', 7.5, 0xff6a7a); let rig = null;
-  if (sa) { sa.g.position.set(0, 2.2, -.6); g.add(sa.g); try { rig = rigOf(sa.o, 'santa'); rig.play('SitWave', 0); } catch (e) { rig = null; } }
-  for (let k = 0; k < 4; k++) { const d = holo('deer', 6.5, 0x7fe8ff); if (!d) break; d.g.position.set(k % 2 ? 2.6 : -2.6, 0, 10 + Math.floor(k / 2) * 8); g.add(d.g); deer.push(d.g);
+  // 실제 썰매와 똑같이: 썰매(2.1배) 위 자리(0, .95, .25)에 산타가 앉아요. 산타는 1.45배 더 크게.
+  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); const deer = [];
+  let rig = null, box = new THREE.Box3(V3(-1.5, 0, -2.5), V3(1.5, 2, 2.5));
+  const sl = cloneOf('lead'); if (sl) { holoSkin(sl, 0xffb070); sl.rotation.y = LEAD_ROT; sl.scale.setScalar(2.1); inner.add(sl); inner.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(sl); }
+  const sa = cloneOf('santa'); if (sa) { holoSkin(sa, 0xff6a7a); sa.scale.setScalar(2.0 * 1.45); sa.position.set(0, .95, .25); inner.add(sa); try { rig = rigOf(sa, 'santa'); rig.play('Reins', 0); } catch (e) { rig = null; } }
+  const L = box.max.z - box.min.z, Hh = box.max.y - box.min.y, Wd = box.max.x - box.min.x;
+  for (let k = 0; k < 4; k++) { const d = holo('deer', Hh * 1.25, 0x7fe8ff); if (!d) break; d.g.position.set((k % 2 ? 1 : -1) * Wd * .32, 0, box.max.z + L * .12 + Math.floor(k / 2) * L * .5); g.add(d.g); deer.push(d.g);
     try { if (MODELS.deer.animations && MODELS.deer.animations.length) { const r = rigOf(d.o, 'deer'), nm = MODELS.deer.animations.map(a => a.name), pk = nm.find(n => /run|gallop/i.test(n)) || nm.find(n => /walk/i.test(n)); if (pk) r.play(pk, 0); } } catch (e) {} }
-  // 고삐 (빛나는 선)
-  const lg = new THREE.BufferGeometry().setFromPoints([V3(-.8, 3.2, 2), V3(-2.6, 3.4, 18), V3(.8, 3.2, 2), V3(2.6, 3.4, 18)]);
+  const fz = box.max.z, dz = box.max.z + L * .62, hy = Hh * .85;
+  const lg = new THREE.BufferGeometry().setFromPoints([V3(-Wd * .2, Hh * .6, fz), V3(-Wd * .32, hy, dz), V3(Wd * .2, Hh * .6, fz), V3(Wd * .32, hy, dz)]);
   const reins = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); g.add(reins);
-  g.scale.setScalar(3.6); g.visible = false; S.root.add(g);
-  HS = { g, rig, deer, reins, prev: new THREE.Vector3() };
+  const sc = 56 / Math.max(L * 2.4, 1); g.scale.setScalar(sc); g.visible = false; S.root.add(g);
+  HS = { g, rig, deer, reins, prev: new THREE.Vector3(), tail: V3(0, Hh * .6, box.min.z), bag: V3(0, Hh * 1.1, box.min.z + L * .2) };
 }
 
-/* ---------- 드론쇼 ---------- */
+/* ---------- 산타의 선물 비 🎁 ---------- */
+const GIFTS = []; let giftGeo = null, ribGeo = null, giftMats = null, giftT = 0, shower = 0;
+const GCOL = [0xff3355, 0x2bd35a, 0x4dc3ff, 0xffd24d, 0xb07cff, 0xff8ad8];
+function giftMesh(sz) {
+  if (!giftGeo) { giftGeo = new THREE.BoxGeometry(1, 1, 1); ribGeo = new THREE.BoxGeometry(1.04, 1.04, .22); giftMats = GCOL.map(c => new THREE.MeshBasicMaterial({ color: c, fog: false })); giftMats.rib = new THREE.MeshBasicMaterial({ color: 0xffe28a, fog: false }); }
+  const g = new THREE.Group(); g.add(new THREE.Mesh(giftGeo, giftMats[Math.floor(Math.random() * GCOL.length)])); const r1 = new THREE.Mesh(ribGeo, giftMats.rib), r2 = r1.clone(); r2.rotation.y = Math.PI / 2; g.add(r1, r2);
+  const bow = new THREE.Mesh(ribGeo, giftMats.rib); bow.scale.set(.5, .35, 1.6); bow.position.y = .62; g.add(bow); g.scale.setScalar(sz); g.traverse(m => { m.frustumCulled = false; }); return g;
+}
+function dropGift(from, toPlayer) {
+  const sz = toPlayer ? .75 : rr(1.8, 2.6), m = giftMesh(sz); m.position.copy(from); scene.add(m);
+  let v; if (toPlayer) { const T = 4.2, tgt = P.pos.clone().add(V3(rr(-4, 4), .4, rr(-4, 4))); v = tgt.sub(from).multiplyScalar(1 / T); v.y += .5 * 9 * T; }
+  else v = V3(rr(-6, 6), rr(-1, 4), rr(-6, 6));
+  GIFTS.push({ m, v, spin: V3(rr(-2, 2), rr(-3, 3), rr(-2, 2)), life: toPlayer ? 4.6 : rr(5, 7), near: toPlayer, g: toPlayer ? 9 : 5 });
+}
+function giftTick(dt) {
+  for (let i = GIFTS.length - 1; i >= 0; i--) { const G = GIFTS[i]; G.life -= dt; G.v.y -= G.g * dt; if (!G.near) { G.v.x *= .99; G.v.z *= .99; G.v.y = Math.max(G.v.y, -9); }
+    G.m.position.addScaledVector(G.v, dt); G.m.rotation.x += G.spin.x * dt; G.m.rotation.y += G.spin.y * dt; G.m.rotation.z += G.spin.z * dt;
+    if (Math.random() < .7) spark(G.m.position, V3(rr(-.6, .6), rr(-.3, .6), rr(-.6, .6)), Math.random() < .5 ? [1, .85, .4] : [1, .6, .85], rr(.6, 1.1), G.near ? 1.1 : 1.6, 1.4, .8, 1);
+    const ground = G.near ? P.pos.y + .3 : S.root.position.y + 6;
+    if (G.life <= 0 || G.m.position.y < ground) { for (let k = 0; k < (G.near ? 26 : 40); k++) spark(G.m.position, sphereDir().multiplyScalar(G.near ? rr(1, 4) : rr(4, 10)), PAL[k % PAL.length], rr(.7, 1.3), G.near ? 1.4 : 2.2, 2, 3, k % 3 === 0);
+      if (G.near) { if (canSnd()) [0, 4, 7].forEach((n, k) => bell(NOTES[n % 8] * 2, AC.currentTime + k * .06, .12, .9)); if (!S.giftToast) { S.giftToast = true; toast('🎁 산타 할아버지가 하늘에서 선물을 뿌려 줬어요!'); if (!S.preview) { try { const key = 'santaworld.sky.gift.' + dayKey(Date.now()); if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); setTimeout(() => starAdd(1, '하늘쇼 산타 선물'), 1200); } } catch (e) {} } } }
+      scene.remove(G.m); GIFTS.splice(i, 1); } }
+}
+const SHOWERS = [[45, 7, false], [107, 9, true], [160, 6, false], [196, 9, true], [262, 8, false]];
+
+/* ---------- 레이저 글씨: 새해엔 네가 더 행복하길 바랄게~ ---------- */
+const LASER_TXT = '새해엔 네가 더 행복하길 바랄게~', LASER_T = [242, 272];
+let LZ = null;
+function buildLaser() {
+  const cw = 2048, ch = 256, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d');
+  let fs = 170; x.font = `bold ${fs}px ${FONT}`; while (x.measureText(LASER_TXT).width > cw - 80 && fs > 40) { fs -= 6; x.font = `bold ${fs}px ${FONT}`; }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.shadowColor = '#ffffff'; x.shadowBlur = 26; x.lineWidth = 14; x.strokeStyle = 'rgba(255,255,255,.55)'; x.strokeText(LASER_TXT, cw / 2, ch / 2);
+  x.shadowBlur = 8; x.lineWidth = 9; x.strokeStyle = '#ffffff'; x.strokeText(LASER_TXT, cw / 2, ch / 2);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const pts = []; { const d = x.getImageData(0, 0, cw, ch).data; for (let y = 0; y < ch; y += 4) for (let xx = 0; xx < cw; xx += 4) if (d[(y * cw + xx) * 4 + 3] > 200) pts.push([xx / cw, y / ch]); }
+  const Wl = 200, Hl = Wl * ch / cw, uRev = { value: 0 }, uA = { value: 0 };
+  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, uRev, uT: U.time, uA }, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D map; uniform float uRev, uT, uA; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(map, vUv); float shown = step(vUv.x, uRev); float head = smoothstep(.025, .0, abs(vUv.x - uRev)) * step(uRev, .999);
+        vec3 hue = .55 + .45 * cos(6.2832 * (uT * .12 + vUv.x * .7 + vec3(0.0, .33, .67)));
+        float fl = .86 + .14 * sin(uT * 53.0 + vUv.x * 40.0);
+        gl_FragColor = vec4((hue * 2.2 * shown + vec3(1.0) * head * 2.5) * c.a * fl, c.a * uA * max(shown, head)); }` });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(Wl, Hl), mat); plane.position.set(0, 50, 8); plane.renderOrder = 7; plane.frustumCulled = false;
+  const grp = new THREE.Group(); grp.add(plane); grp.visible = false; S.root.add(grp);
+  const beamGeo = new THREE.CylinderGeometry(.16, .16, 1, 6, 1, true); beamGeo.translate(0, .5, 0);
+  const beams = [], EM = [-110, -66, -22, 22, 66, 110].map(xx => V3(xx, -6, 26));
+  const BC = [0x39ff9e, 0x3fd2ff, 0xff4fd8, 0xffe14d, 0x9d6bff, 0x39ff9e];
+  EM.forEach((e, k) => { for (let j = 0; j < 3; j++) { const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: BC[k], transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
+    m.frustumCulled = false; m.renderOrder = 7; grp.add(m); beams.push({ m, e, k }); } const dot = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: BC[k], fog: false, depthTest: false, transparent: true, blending: THREE.AdditiveBlending })); dot.position.copy(e); grp.add(dot); });
+  LZ = { grp, plane, uRev, uA, beams, pts, Wl, Hl, said: false, done: false, zap: false };
+}
+const lzUp = V3(0, 1, 0), lzD = V3(0, 0, 0), lzT = V3(0, 0, 0);
+function laserTick(t, dt) {
+  if (!LZ) return; const on = t > LASER_T[0] && t < LASER_T[1]; LZ.uA.value += ((on ? 1 : 0) - LZ.uA.value) * Math.min(1, dt * (on ? 3 : 1.5)); LZ.grp.visible = LZ.uA.value > .01; if (!LZ.grp.visible) return;
+  const rev = Math.max(0, Math.min(1, (t - LASER_T[0] - 1) / 7)); LZ.uRev.value = rev;
+  if (on && !LZ.zap) { LZ.zap = true; sndLaser(); }
+  if (rev >= 1 && !LZ.done) { LZ.done = true; sndCheer(1, 3); sndApplause(4, .6); if (P.mode !== 'intro') toast('💌 새해엔 네가 더 행복하길 바랄게~'); }
+  LZ.beams.forEach((b, i) => { let pt; if (rev < 1 && i % 3 === 0) { const cand = LZ.pts.filter(q => Math.abs(q[0] - rev) < .02); pt = cand.length ? cand[Math.floor(Math.random() * cand.length)] : [rev, .5]; }
+      else { for (let k = 0; k < 6; k++) { pt = LZ.pts[Math.floor(Math.random() * LZ.pts.length)]; if (pt[0] <= rev) break; } if (!pt || pt[0] > rev) pt = [rev, .5]; }
+    lzT.set((pt[0] - .5) * LZ.Wl, 50 + (.5 - pt[1]) * LZ.Hl, 8); lzD.copy(lzT).sub(b.e); const len = lzD.length(); b.m.position.copy(b.e); b.m.quaternion.setFromUnitVectors(lzUp, lzD.normalize()); b.m.scale.set(1, len, 1);
+    b.m.material.opacity = LZ.uA.value * (.55 + .45 * Math.random()); });
+}
+function sndLaser() { if (!canSnd()) return; const t = AC.currentTime; for (let k = 0; k < 3; k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(1600 - k * 300, t + k * .18); o.frequency.exponentialRampToValueAtTime(180, t + k * .18 + .5); g.gain.setValueAtTime(.05, t + k * .18); g.gain.exponentialRampToValueAtTime(.0005, t + k * .18 + .55); o.connect(g).connect(master); o.start(t + k * .18); o.stop(t + k * .18 + .6); } }
+
+/* ---------- 드론쇼 ---------- *//* ---------- 드론쇼 ---------- */
 const ND = 1200; let DR = null; const dFrom = new Float32Array(ND * 3), dTo = new Float32Array(ND * 3), cFrom = new Float32Array(ND * 3), cTo = new Float32Array(ND * 3), dDelay = new Float32Array(ND);
 let dGroup = null, dSpin = 0, dForm = null, dStart = 0;
 const texCache = {};
@@ -7440,12 +7530,12 @@ function sampleModel(k, size, tint) {
 }
 function sampleCanvas(key, draw, W, colorFn) {
   if (formCache[key]) return formCache[key];
-  const cw = 640, ch = 200, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d'); draw(x, cw, ch);
-  const d = x.getImageData(0, 0, cw, ch).data, cand = []; for (let y = 0; y < ch; y += 2) for (let xx = 0; xx < cw; xx += 2) if (d[(y * cw + xx) * 4 + 3] > 140) cand.push([xx, y]);
+  const cw = 640, ch = 260, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d'); draw(x, cw, ch);
+  const d = x.getImageData(0, 0, cw, ch).data, cand = []; for (let y = 0; y < ch; y += 2) for (let xx = 0; xx < cw; xx += 2) { const o_ = (y * cw + xx) * 4; if (d[o_ + 3] > 140) cand.push([xx, y, d[o_] / 255, d[o_ + 1] / 255, d[o_ + 2] / 255]); }
   if (!cand.length) return null; let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9; cand.forEach(([a, b]) => { minx = Math.min(minx, a); maxx = Math.max(maxx, a); miny = Math.min(miny, b); maxy = Math.max(maxy, b); });
-  const s = W / Math.max(1, maxx - minx), cx = (minx + maxx) / 2, cy = (miny + maxy) / 2, P = new Float32Array(ND * 3), C = new Float32Array(ND * 3);
-  for (let i = 0; i < ND; i++) { const [a, b] = cand[i < cand.length ? Math.floor(i / ND * cand.length) + Math.floor(Math.random() * Math.max(1, cand.length / ND)) : Math.floor(Math.random() * cand.length)] || cand[0];
-    const X = (a - cx) * s + rr(-.4, .4), Y = -(b - cy) * s + rr(-.4, .4); P.set([X, Y, rr(-1.5, 1.5)], i * 3); C.set(colorFn((a - minx) / Math.max(1, maxx - minx), (b - miny) / Math.max(1, maxy - miny)), i * 3); }
+  const s = W / Math.max(1, maxx - minx, maxy - miny), cx = (minx + maxx) / 2, cy = (miny + maxy) / 2, P = new Float32Array(ND * 3), C = new Float32Array(ND * 3);
+  for (let i = 0; i < ND; i++) { const [a, b, pr, pg, pb] = cand[i < cand.length ? Math.floor(i / ND * cand.length) + Math.floor(Math.random() * Math.max(1, cand.length / ND)) : Math.floor(Math.random() * cand.length)] || cand[0];
+    const X = (a - cx) * s + rr(-.4, .4), Y = -(b - cy) * s + rr(-.4, .4); P.set([X, Y, rr(-1.5, 1.5)], i * 3); C.set(colorFn((a - minx) / Math.max(1, maxx - minx), (b - miny) / Math.max(1, maxy - miny), [pr, pg, pb]), i * 3); }
   return formCache[key] = { P, C, spin: false };
 }
 const FONT = "'Gaegu', 'Jua', 'Nanum Pen Script', sans-serif";
@@ -7454,6 +7544,35 @@ const textForm = (txt, W, pal) => sampleCanvas('t' + txt, (x, w, h) => { let fs 
 const starForm = () => sampleCanvas('star', (x, w, h) => { x.fillStyle = '#fff'; x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 38 : 92; x.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } x.closePath(); x.fill(); }, 62, (u, v) => [1, .85 + .15 * v, .35 + .3 * v]);
 const flakeForm = () => sampleCanvas('flake', (x, w, h) => { x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 9; x.translate(w / 2, h / 2); for (let k = 0; k < 6; k++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -90); [-40, -62].forEach(y => { x.moveTo(0, y); x.lineTo(-20, y - 20); x.moveTo(0, y); x.lineTo(20, y - 20); }); x.stroke(); } }, 70, (u, v) => [.6 + .3 * u, .88, 1]);
 const treeForm = () => sampleCanvas('tree', (x, w, h) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(w / 2, 6); x.lineTo(w / 2 + 70, h - 30); x.lineTo(w / 2 - 70, h - 30); x.fill(); x.fillRect(w / 2 - 12, h - 30, 24, 26); }, 50, (u, v) => v > .86 ? [.8, .5, .3] : Math.random() < .12 ? [1, .4, .4] : Math.random() < .1 ? [1, .9, .4] : [.35, 1, .5]);
+
+// 크리스마스 모양 드론 (그림 색 그대로): 트리·종·지팡이 사탕·눈사람·선물상자·리스·양말·오너먼트
+const pix = (u, v, c) => { const m = Math.max(c[0], c[1], c[2]); return m < .12 ? [0, 0, 0] : c.map(x => Math.min(1, x * 1.15 + .03)); };
+const drawForm = (key, fn, W) => sampleCanvas('x' + key, (x, w, h) => { x.save(); x.translate(w / 2, h / 2); fn(x); x.restore(); }, W, pix);
+const circ = (x, cx, cy, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 6.283); x.fill(); };
+const XMAS = {
+  tree: () => drawForm('tree', x => { x.fillStyle = '#2bd35a'; [[-95, -40, 70], [-50, 0, 60], [-10, 40, 52]].forEach(([y0, y1, hw], i) => { x.beginPath(); x.moveTo(0, y0 - 5 + i * 0); x.lineTo(hw + i * 8, y1 + 25); x.lineTo(-hw - i * 8, y1 + 25); x.fill(); });
+    x.fillStyle = '#8a5a2b'; x.fillRect(-12, 65, 24, 28); ['#ff4d6d', '#ffd84d', '#4dc3ff', '#ff8ad8', '#ffffff', '#b07cff'].forEach((c, i) => { for (let k = 0; k < 3; k++) circ(x, Math.sin(i * 2.1 + k * 3.3) * (20 + k * 15), -50 + k * 38 + i * 4, 6, c); });
+    x.fillStyle = '#ffe14d'; x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 9 : 22; x.lineTo(Math.cos(a) * r, -98 + Math.sin(a) * r); } x.fill(); }, 46),
+  bell: () => drawForm('bell', x => { x.fillStyle = '#ffd24d'; x.beginPath(); x.moveTo(-70, 55); x.quadraticCurveTo(-55, 45, -50, -10); x.quadraticCurveTo(-45, -75, 0, -78); x.quadraticCurveTo(45, -75, 50, -10); x.quadraticCurveTo(55, 45, 70, 55); x.closePath(); x.fill();
+    x.fillStyle = '#ffb21f'; x.fillRect(-72, 50, 144, 14); circ(x, 0, 74, 15, '#fff1a8'); x.fillStyle = '#ff3355'; x.beginPath(); x.ellipse(-26, -84, 26, 14, -.4, 0, 6.283); x.ellipse(26, -84, 26, 14, .4, 0, 6.283); x.fill(); circ(x, 0, -82, 10, '#d91e3c');
+    x.fillStyle = '#2bd35a'; x.beginPath(); x.ellipse(-40, -70, 22, 9, .5, 0, 6.283); x.ellipse(40, -70, 22, 9, -.5, 0, 6.283); x.fill(); }, 40),
+  cane: () => drawForm('cane', x => { const path = () => { x.beginPath(); x.moveTo(15, 92); x.lineTo(15, -40); x.arc(-20, -40, 35, 0, Math.PI, true); x.lineTo(-55, -20); };
+    x.lineCap = 'round'; x.lineWidth = 30; x.strokeStyle = '#ffffff'; path(); x.stroke(); x.setLineDash([16, 16]); x.strokeStyle = '#ff2d4f'; path(); x.stroke(); x.setLineDash([]);
+    x.fillStyle = '#2bd35a'; x.beginPath(); x.ellipse(36, 10, 20, 9, .6, 0, 6.283); x.fill(); circ(x, 22, 14, 8, '#ff2d4f'); }, 36),
+  snowman: () => drawForm('snowman', x => { circ(x, 0, 52, 44, '#f4fbff'); circ(x, 0, -8, 32, '#ffffff'); circ(x, 0, -58, 24, '#ffffff'); x.fillStyle = '#ff3b5c'; x.fillRect(-30, -38, 60, 11); x.fillRect(12, -32, 11, 30);
+    x.fillStyle = '#1a1a1a'; x.fillRect(-22, -86, 44, 8); x.fillRect(-15, -110, 30, 26); x.fillStyle = '#ff4d6d'; x.fillRect(-15, -92, 30, 6); circ(x, -8, -62, 3.5, '#111'); circ(x, 8, -62, 3.5, '#111');
+    x.fillStyle = '#ff9a2e'; x.beginPath(); x.moveTo(0, -56); x.lineTo(24, -51); x.lineTo(0, -50); x.fill(); [-12, 4, 20].forEach(y => circ(x, 0, y, 4, '#222')); x.strokeStyle = '#a0662f'; x.lineWidth = 5; x.beginPath(); x.moveTo(-30, -10); x.lineTo(-68, -40); x.moveTo(30, -10); x.lineTo(68, -40); x.stroke(); }, 44),
+  gift: () => drawForm('gift', x => { x.fillStyle = '#ff3355'; x.fillRect(-70, -40, 140, 125); x.fillStyle = '#ff5a76'; x.fillRect(-80, -62, 160, 30); x.fillStyle = '#ffd84d'; x.fillRect(-12, -62, 24, 147); x.fillRect(-80, -52, 160, 14);
+    x.beginPath(); x.ellipse(-30, -82, 30, 17, -.35, 0, 6.283); x.ellipse(30, -82, 30, 17, .35, 0, 6.283); x.fill(); circ(x, 0, -78, 12, '#ffb21f'); }, 42),
+  wreath: () => drawForm('wreath', x => { x.lineWidth = 34; x.strokeStyle = '#25c454'; x.beginPath(); x.arc(0, -5, 68, 0, 6.283); x.stroke(); x.lineWidth = 8; x.strokeStyle = '#7dff9a'; x.beginPath(); x.arc(0, -5, 68, 0, 6.283); x.stroke();
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; circ(x, Math.cos(a) * 68, -5 + Math.sin(a) * 68, 8, k % 3 ? '#ff3355' : '#ffe14d'); }
+    x.fillStyle = '#ff2d4f'; x.beginPath(); x.ellipse(-24, 68, 24, 14, -.3, 0, 6.283); x.ellipse(24, 68, 24, 14, .3, 0, 6.283); x.fill(); x.fillRect(-14, 70, 10, 26); x.fillRect(4, 70, 10, 26); }, 44),
+  stocking: () => drawForm('stocking', x => { x.fillStyle = '#ff3355'; x.beginPath(); x.moveTo(-30, -60); x.lineTo(30, -60); x.lineTo(30, 30); x.quadraticCurveTo(30, 80, -20, 82); x.lineTo(-62, 82); x.quadraticCurveTo(-90, 80, -88, 56); x.quadraticCurveTo(-85, 36, -50, 32); x.lineTo(-30, 30); x.closePath(); x.fill();
+    x.fillStyle = '#ffffff'; x.fillRect(-40, -92, 80, 34); ['#2bd35a', '#ffd84d'].forEach((c, i) => { for (let k = 0; k < 3; k++) circ(x, -15 + k * 15, -20 + i * 30 + k * 6, 5, c); }); x.fillStyle = '#7fe3ff'; x.fillRect(-20, -120, 9, 30); circ(x, 10, -112, 12, '#ffd84d'); }, 40),
+  ornament: () => drawForm('ornament', x => { x.save(); x.beginPath(); x.arc(0, 10, 82, 0, 6.283); x.clip(); ['#ff4d8d', '#ffd84d', '#4dc3ff', '#b07cff', '#ff4d8d'].forEach((c, i) => { x.fillStyle = c; x.fillRect(-90, -72 + i * 34, 180, 34); });
+    x.fillStyle = '#ffffff'; for (let k = 0; k < 7; k++) circ(x, -66 + k * 22, -4 + (k % 2) * 34, 5, '#ffffff'); x.restore(); x.fillStyle = '#ffd24d'; x.fillRect(-18, -86, 36, 18); x.strokeStyle = '#ffd24d'; x.lineWidth = 5; x.beginPath(); x.arc(0, -96, 10, 0, 6.283); x.stroke(); }, 42),
+};
+function laserBgForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3); for (let i = 0; i < ND; i++) { const a = Math.random() * 6.283, r = 50 + Math.random() * 45; P.set([Math.cos(a) * r * 1.3, Math.sin(a) * r * .55 + rr(-4, 4), rr(-40, -25)], i * 3); C.set(PAL[i % PAL.length].map(v => v * .4), i * 3); } return { P, C, spin: false }; }
 function riseForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3), n = Math.ceil(Math.sqrt(ND)); for (let i = 0; i < ND; i++) { P.set([(i % n - n / 2) * 3.2, -28 + rr(0, 1), (Math.floor(i / n) - n / 2) * 2.4], i * 3); C.set([.5, .8, 1], i * 3); } return { P, C, spin: false }; }
 function sphereForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3); for (let i = 0; i < ND; i++) { const y = 1 - 2 * (i + .5) / ND, r = Math.sqrt(1 - y * y), a = i * 2.39996; P.set([Math.cos(a) * r * 30, y * 30, Math.sin(a) * r * 30], i * 3); const k = (y + 1) / 2; C.set([1 - k * .5, .6 + k * .3, .7 + k * .3], i * 3); } return { P, C, spin: true }; }
 function scatterForm() { const P = new Float32Array(ND * 3), C = new Float32Array(ND * 3); for (let i = 0; i < ND; i++) { P.set([rr(-140, 140), rr(30, 80), rr(-120, 40)], i * 3); C.set([1, .95, .8], i * 3); } return { P, C, spin: false }; }
@@ -7462,25 +7581,28 @@ function scatterForm() { const P = new Float32Array(ND * 3), C = new Float32Arra
 const FORM_LIST = [
   [0, () => riseForm()],
   [6, () => textForm('산타월드 하늘쇼', 96, 'gold'), '호호호! 산타월드 하늘쇼를 시작한단다! 하늘을 올려다보렴~'],
-  [20, () => starForm()],
-  [34, () => sampleModel('santa', 50)],
-  [48, () => sampleModel('deer', 46)],
-  [62, () => sampleModel('heart', 42, [1, .3, .55])],
-  [76, () => textForm('메리 크리스마스', 100, 'pink'), '메리 크리스마스! 모두 박수~!'],
-  [90, () => sampleModel('xtree', 52) || treeForm()],
-  [104, () => sampleModel('cat', 44)],
+  [18, () => starForm()],
+  [29, () => sampleModel('santa', 50)],
+  [40, () => XMAS.tree()],
+  [51, () => XMAS.bell()],
+  [62, () => sampleModel('deer', 46)],
+  [73, () => textForm('메리 크리스마스', 100, 'pink'), '메리 크리스마스! 모두 박수~!'],
+  [85, () => XMAS.cane()],
+  [96, () => XMAS.snowman()],
+  [107, () => XMAS.gift(), '호호호! 하늘에서 선물을 뿌려 주마~ 받아라!'],
   [118, () => sampleModel('bear', 54) || sampleModel('heart', 42, [1, .6, .8])],
-  [132, () => sampleModel('elf', 46)],
-  [146, () => sampleModel('snowbus', 56) || sampleModel('fishes', 50)],
-  [160, () => sampleModel('strawcat', 46) || sampleModel('cat', 44)],
-  [174, () => flakeForm()],
-  [188, () => textForm('친구야 고마워', 92, 'ice'), '친구랑 같이 보니까 더 예쁘지? 호호.'],
-  [202, () => sampleModel('lead', 60)],
-  [216, () => sphereForm()],
-  [230, () => sampleModel('santa', 56)],
-  [244, () => textForm('소원이 이루어지길', 100, 'gold')],
-  [258, () => sampleModel('heart', 48, [1, .35, .6])],
-  [270, () => textForm('내일 밤 11시에 또 만나요', 104, 'pink')],
+  [129, () => XMAS.wreath()],
+  [140, () => sampleModel('cat', 44)],
+  [151, () => XMAS.stocking()],
+  [162, () => sampleModel('elf', 46)],
+  [173, () => XMAS.ornament()],
+  [184, () => textForm('친구야 고마워', 92, 'ice'), '친구랑 같이 보니까 더 예쁘지? 호호.'],
+  [196, () => sampleModel('snowbus', 56) || sampleModel('strawcat', 46) || sampleModel('fishes', 50), '선물 하나 더~ 호호호!'],
+  [207, () => sampleModel('lead', 60)],
+  [218, () => sampleModel('heart', 46, [1, .35, .6])],
+  [229, () => flakeForm()],
+  [240, () => laserBgForm(), '이번엔 레이저로 하늘에 편지를 써 볼까?'],
+  [272, () => textForm('내일 밤 11시에 또 만나요', 104, 'pink')],
   [286, () => scatterForm()],
 ];
 function setForm(f, instant) {
@@ -7499,17 +7621,17 @@ function drTick(dt) {
 
 /* ---------- 폭죽 일정 (날짜로 정해져서 모두 같은 쇼) ---------- */
 function plan(seed) {
-  const R = rng(seed), ev = [], T = ['peony', 'double', 'willow', 'ring', 'heart', 'star', 'crackle', 'palm'], pc = () => PAL[Math.floor(R() * PAL.length)];
+  const R = rng(seed), ev = [], T = ['peony', 'double', 'willow', 'ring', 'heart', 'star', 'crackle', 'palm', 'multi', 'chrys', 'saturn', 'multi', 'chrys', 'tree', 'flake'], pc = () => PAL[Math.floor(R() * PAL.length)];
   const add = (t, o = {}) => ev.push(Object.assign({ t, x: (R() * 2 - 1) * 105, z: -40 + R() * 45, dx: (R() * 2 - 1) * 8, h: 45 + R() * 50, fuse: 1.2 + R() * .7, type: T[Math.floor(R() * T.length)], c1: pc(), c2: pc(), whistle: R() < .35, big: R() < .2 }, o));
   for (let k = 0; k < 8; k++) add(2.5 + k * .45, { type: k % 2 ? 'ring' : 'peony' });
-  for (let t = 9; t < 262; t += .9 + R() * 2.4) { add(t); if (R() < .25) add(t + .15); }
-  FORM_LIST.forEach(([t]) => { if (t > 5 && t < 280) { add(t + 3.6, { type: 'heart', x: -60, big: true }); add(t + 3.7, { type: 'star', x: 60, big: true }); } });
-  for (let t = 262; t < 284; t += .25 + R() * .35) add(t, { big: R() < .4 });
+  for (let t = 9; t < 262; t += .7 + R() * 1.7) { if (t > 241 && t < 266 && R() < .85) continue; add(t); if (R() < .3) add(t + .15); if (R() < .12) { const x0 = (R() * 2 - 1) * 60; [-1, 0, 1].forEach(k => add(t + .3, { x: x0 + k * 22, type: 'chrys', c1: PAL[(k + 4) % PAL.length] })); } }
+  const XT = ['heart', 'star', 'tree', 'flake']; FORM_LIST.forEach(([t], i) => { if (t > 5 && t < 280 && t !== 240) { add(t + 3.6, { type: XT[i % 4], x: -62, big: true }); add(t + 3.7, { type: XT[(i + 1) % 4], x: 62, big: true }); } });
+  for (let t = 274; t < 284; t += .2 + R() * .3) add(t, { big: R() < .4 });
   for (let k = 0; k < 10; k++) add(284 + k * .18, { type: 'willow', x: -90 + k * 20, h: 90, big: true, fuse: 1.6 });
   add(287, { type: 'heart', x: 0, h: 100, big: true });
   return ev.sort((a, b) => a.t - b.t);
 }
-const APPLAUSE = [[19, 4, .5], [79, 4, .55], [135, 3.5, .45], [205, 4, .5], [273, 4, .55], [288, 8, .85]];
+const APPLAUSE = [[19, 4, .5], [76, 4, .6], [112, 3.5, .55], [188, 4, .55], [254, 5, .75], [276, 4, .55], [288, 8, .95]];
 
 /* ---------- 쇼 만들기·시작·끝 ---------- */
 function build() {
@@ -7518,7 +7640,7 @@ function build() {
   FW = pointsObj(NP, false); scene.add(FW.o);
   DR = pointsObj(ND, true); dGroup = new THREE.Group(); dGroup.position.y = 50; dGroup.scale.setScalar(1.3); try { document.fonts && document.fonts.load(`bold 100px ${FONT}`, '산타월드 하늘쇼'); } catch (e) {} dGroup.add(DR.o); S.root.add(dGroup);
   { const f = riseForm(); DR.pos.set(f.P); DR.col.set(f.C); }
-  buildHolo(); S.built = true; return true;
+  buildHolo(); buildLaser(); S.built = true; return true;
 }
 function place(snap) {
   const fwd = S.fwd; const want = V3(P.pos.x + fwd.x * SKY.D, P.pos.y, P.pos.z + fwd.z * SKY.D);
@@ -7533,10 +7655,10 @@ function start(offset, preview) {
   S.apI = APPLAUSE.findIndex(a => a[0] >= offset); if (S.apI < 0) S.apI = APPLAUSE.length;
   S.formIdx = -1; for (let i = 0; i < FORM_LIST.length; i++) if (FORM_LIST[i][0] <= offset) S.formIdx = i;
   if (S.formIdx >= 0) { const f = FORM_LIST[S.formIdx][1](); setForm(f, offset > 0); }
-  S.santaSaid = offset > 285; chip.classList.add('live'); toast(offset < 3 ? '🎆 하늘쇼가 시작돼요! 하늘을 올려다보세요' : '🎆 하늘쇼 진행 중! 하늘을 보세요');
+  S.santaSaid = offset > 285; S.giftToast = false; S.shI = SHOWERS.findIndex(x => x[0] >= offset); if (S.shI < 0) S.shI = SHOWERS.length; shower = 0; if (LZ) { LZ.done = offset > LASER_T[0] + 8; LZ.zap = offset > LASER_T[0]; } chip.classList.add('live'); toast(offset < 3 ? '🎆 하늘쇼가 시작돼요! 하늘을 올려다보세요' : '🎆 하늘쇼 진행 중! 하늘을 보세요');
 }
 function stop() {
-  S.on = false; S.pending = null; chip.classList.remove('live'); if (S.root) S.root.visible = false; if (FW) { life.fill(0); rockets.length = 0; }
+  S.on = false; S.pending = null; chip.classList.remove('live'); if (S.root) S.root.visible = false; if (FW) { life.fill(0); rockets.length = 0; } GIFTS.splice(0).forEach(G => scene.remove(G.m));
   if (musicDuck === .5) musicDuck = 1; toast('하늘쇼 끝! 내일 밤 11시에 또 만나요');
 }
 function showTick(dt) {
@@ -7556,7 +7678,12 @@ function showTick(dt) {
     if (HS.g.visible) { const a = (t - 20) * (6.283 / 36), up = t > 276 ? (t - 276) * 8 : 0; const p = V3(Math.sin(a) * 75, 76 + Math.sin(a * 2) * 6 + up, -10 + Math.cos(a) * 34);
       const d = p.clone().sub(HS.prev); HS.prev.copy(p); HS.g.position.copy(p); if (d.lengthSq() > 1e-6) { HS.g.rotation.y = Math.atan2(d.x, d.z); HS.g.rotation.z = -Math.cos(a) * .25; }
       HS.deer.forEach((dg, i) => dg.position.y = Math.abs(Math.sin(t * 6 + i * 1.3)) * .7);
-      if (Math.random() < .9) { const w = V3(0, 3, -6).applyMatrix4(HS.g.matrixWorld); for (let k = 0; k < 3; k++) spark(w, V3(rr(-1.5, 1.5), rr(-2, .5), rr(-1.5, 1.5)), Math.random() < .5 ? [1, .85, .4] : [.6, .9, 1], rr(1.2, 2), 1.7, .6, 1.2, Math.random() < .3); } } }
+      if (Math.random() < .9) { const w = HS.tail.clone().applyMatrix4(HS.g.matrixWorld); for (let k = 0; k < 3; k++) spark(w, V3(rr(-1.5, 1.5), rr(-2, .5), rr(-1.5, 1.5)), Math.random() < .5 ? [1, .85, .4] : [.6, .9, 1], rr(1.2, 2), 1.7, .6, 1.2, Math.random() < .3); } } }
+  // 선물 비: 정해진 때엔 와르르, 평소엔 가끔 하나씩
+  while (S.shI < SHOWERS.length && SHOWERS[S.shI][0] <= t) { const sh = SHOWERS[S.shI++]; shower = sh[1]; S.shNear = sh[2] ? 6 : 0; if (t - sh[0] < 2) sndCheer(.8, 2.4); }
+  if (HS && HS.g.visible && U.alpha.value > .5) { giftT -= dt; if (giftT <= 0) { const from = HS.bag.clone().applyMatrix4(HS.g.matrixWorld); if (shower > 0) { giftT = .22; dropGift(from, false); if (S.shNear > 0 && Math.random() < .35) { S.shNear--; dropGift(from, true); } } else giftT = 1.4 + Math.random(); if (!shower || shower <= 0) dropGift(from, false); } }
+  shower = Math.max(0, shower - dt);
+  giftTick(dt); laserTick(t, dt);
   fwTick(dt);
   if (soundOn && musicDuck > .5) musicDuck = .5;
 }

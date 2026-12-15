@@ -8056,21 +8056,33 @@ surfaces.push(FLOOR_SURF);
   const rail = new THREE.Mesh(new THREE.TorusGeometry(SR - .8, .06, 6, 140, Math.PI * 2 - 1.62), M.gold); rail.position.set(SC.x, 1.25, SC.z); rail.rotation.set(Math.PI / 2, 0, .81); root.add(rail);
 }
 
+/* ---------- 무지개빛 은하수 유리 구슬 방 느낌 (사용자 참고 그림, 2026-12-15) ---------- */
+const PEARL = new THREE.MeshStandardMaterial({ color: 0xfff2fa, roughness: .22, metalness: .3, emissive: 0xffc6e6, emissiveIntensity: .34 });
+const PEARL2 = new THREE.MeshStandardMaterial({ color: 0xeee2ff, roughness: .25, metalness: .3, emissive: 0xc9b2ff, emissiveIntensity: .34 });
+const BUB_T = { value: 0 };
+function bubbleMat(a = 1) { return new THREE.ShaderMaterial({ uniforms: { uT: BUB_T, uA: { value: a } }, transparent: true, depthWrite: false,
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform float uT, uA; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec3 n = normalize(vN); float f = 1.0 - abs(dot(n, vV));
+    vec3 rb = .55 + .45 * cos(6.2832 * (f * 1.6 + vW.y * .08 + uT * .12 + vec3(0.0, .33, .67)));
+    float sp = pow(max(dot(reflect(-normalize(vec3(.4, .8, .3)), n), vV), 0.0), 40.0); float sp2 = pow(max(dot(reflect(-normalize(vec3(-.5, .3, -.6)), n), vV), 0.0), 18.0) * .4;
+    vec3 c = mix(vec3(1.0, .95, 1.0), rb, .75) * (.25 + 1.3 * pow(f, 1.6)) + vec3(sp + sp2); float a = (.06 + .75 * pow(f, 2.2) + sp) * uA; gl_FragColor = vec4(c, min(a, 1.0)); }` }); }
+const BGIMG = new Image(); BGIMG.src = 'textures/dino_stage_bg.jpg';
 /* ---------- 반달 무대 ---------- */
 const stageG = new THREE.Group(); root.add(stageG);
-const floorMat = new THREE.MeshStandardMaterial({ map: canvasTex(512, 512, (g, W) => { g.fillStyle = '#3a2a5a'; g.fillRect(0, 0, W, W); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#43306a' : '#352653'; g.fillRect(0, i * 32, W, 32); }
-  g.fillStyle = 'rgba(255,220,120,.9)'; for (let i = 0; i < 60; i++) { const x = Math.random() * W, y = Math.random() * W, r = 1 + Math.random() * 2.5; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } }), roughness: .45, metalness: .2, emissive: 0x2a1a4a, emissiveIntensity: .5 });
+const floorMat = new THREE.MeshStandardMaterial({ map: canvasTex(512, 512, (g, W) => { const gr = g.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#f6d8f0'); gr.addColorStop(.35, '#d8d0ff'); gr.addColorStop(.65, '#ffd6ec'); gr.addColorStop(1, '#cdeeff'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `hsla(${(i * 37) % 360},90%,92%,.35)`; g.lineWidth = 6 + Math.random() * 10; g.beginPath(); const y = Math.random() * W; g.moveTo(0, y); g.bezierCurveTo(W * .3, y + Math.random() * 80 - 40, W * .7, y + Math.random() * 80 - 40, W, y + Math.random() * 40 - 20); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,.95)'; for (let i = 0; i < 60; i++) { const x = Math.random() * W, y = Math.random() * W, r = 1 + Math.random() * 2.5; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } }), roughness: .3, metalness: .15, emissive: 0x6a4a7a, emissiveIntensity: .5 });
 {
   const shape = new THREE.Shape(); shape.moveTo(0, -BZ); for (let i = 0; i <= 48; i++) { const t = -Math.PI / 2 + i / 48 * Math.PI; shape.lineTo(Math.cos(t) * AX, Math.sin(t) * BZ); } shape.lineTo(0, -BZ);
   const body = new THREE.ExtrudeGeometry(shape, { depth: STH, bevelEnabled: false, curveSegments: 48 }); body.rotateX(-Math.PI / 2);   // 위로 세우기 (shape y → -z)
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0xb3202a, roughness: .55, emissive: 0x4a0810, emissiveIntensity: .55 });
+  const sideMat = PEARL;
   const m = new THREE.Mesh(body, [floorMat, sideMat]); m.position.set(BX, HUB_TOP - .02, CZ); m.scale.z = -1; stageG.add(m);
   // 무대 앞 가장자리 금 테두리 + 전구
   const edge = []; for (let i = 0; i <= 80; i++) { const t = -Math.PI / 2 + i / 80 * Math.PI; edge.push(new THREE.Vector3(BX + Math.cos(t) * AX, TOPY + .02, CZ + Math.sin(t) * BZ)); }
   const ec = new THREE.CatmullRomCurve3(edge); stageG.add(new THREE.Mesh(new THREE.TubeGeometry(ec, 120, .07, 6), M.gold));
-  stageG.add(lightPoints(ec.getSpacedPoints(70).map(p => p.clone().setY(TOPY - .35)), 'mixed', .5));
+  stageG.add(lightPoints(ec.getSpacedPoints(70).map(p => p.clone().setY(TOPY - .35)), 'pink', .5));
   // 앞 계단 (가운데)
-  for (let k = 0; k < 4; k++) { const h_ = STH * (k + 1) / 4, x = BX + AX + 2.6 - k * .75; add(stageG, new THREE.BoxGeometry(.8, h_, 3.3), k % 2 ? sideMat : M.red, x, HUB_TOP + h_ / 2 - .02, CZ); add(stageG, new THREE.BoxGeometry(.82, .05, 3.34), M.gold, x, HUB_TOP + h_, CZ); }
+  for (let k = 0; k < 4; k++) { const h_ = STH * (k + 1) / 4, x = BX + AX + 2.6 - k * .75; add(stageG, new THREE.BoxGeometry(.8, h_, 3.3), k % 2 ? sideMat : PEARL2, x, HUB_TOP + h_ / 2 - .02, CZ); add(stageG, new THREE.BoxGeometry(.82, .05, 3.34), M.gold, x, HUB_TOP + h_, CZ); }
   // 마이크 스탠드 표시 (빛나는 별 자리)
   const star = new THREE.Mesh(new THREE.CircleGeometry(.9, 5), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .55, depthWrite: false })); star.rotation.x = -Math.PI / 2; star.position.set(MIC.x, TOPY + .03, MIC.z); stageG.add(star);
 }
@@ -8079,40 +8091,81 @@ const LED = { c: document.createElement('canvas'), mode: '', t: 0 }; LED.c.width
 LED.tex = new THREE.CanvasTexture(LED.c); LED.tex.encoding = THREE.sRGBEncoding;
 {
   const W = 13.5, Hh = 6.6, y0 = TOPY + 1.0 + Hh / 2;
-  add(stageG, new THREE.BoxGeometry(.5, Hh + .8, W + .8), M.woodDark, BX - .45, y0, CZ);
-  add(stageG, new THREE.BoxGeometry(.56, .2, W + 1), M.gold, BX - .45, y0 + Hh / 2 + .42, CZ); add(stageG, new THREE.BoxGeometry(.56, .2, W + 1), M.gold, BX - .45, y0 - Hh / 2 - .42, CZ);
+  add(stageG, new THREE.BoxGeometry(.5, Hh + .8, W + .8), PEARL, BX - .45, y0, CZ);
+  // 뒤 배경: 은하수·분홍 구름 창문 (참고 그림) + 진주빛 창틀
+  { const bw = 27, bh = bw * 612 / 1600, by = TOPY + bh / 2 + .1; const bgT = new THREE.TextureLoader().load('textures/dino_stage_bg.jpg'); bgT.encoding = THREE.sRGBEncoding;
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: bgT, color: 0xe8e8e8, toneMapped: false })); bd.position.set(BX - .9, by, CZ); bd.rotation.y = Math.PI / 2; stageG.add(bd);
+    add(stageG, new THREE.BoxGeometry(.7, bh + .9, bw + .9), PEARL, BX - 1.3, by, CZ);
+    [[0, bh / 2 + .2, bw + 1.1, .5], [0, -bh / 2 - .2, bw + 1.1, .5]].forEach(([, yy, w, h]) => add(stageG, new THREE.BoxGeometry(.9, h, w), PEARL, BX - .85, by + yy, CZ));
+    [-1, 1].forEach(sd => add(stageG, new THREE.CylinderGeometry(.3, .3, bh + .9, 16), PEARL, BX - .8, by, CZ + sd * (bw / 2 + .25)));
+    const rimL = []; for (let i = 0; i < 70; i++) rimL.push(new THREE.Vector3(BX - .35, by + bh / 2 + .45, CZ - bw / 2 + i * bw / 69)); stageG.add(lightPoints(rimL, 'pink', .4)); }
+  add(stageG, new THREE.BoxGeometry(.56, .2, W + 1), PEARL2, BX - .45, y0 + Hh / 2 + .42, CZ); add(stageG, new THREE.BoxGeometry(.56, .2, W + 1), M.gold, BX - .45, y0 - Hh / 2 - .42, CZ);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), new THREE.MeshBasicMaterial({ map: LED.tex, toneMapped: false })); scr.position.set(BX - .18, y0, CZ); scr.rotation.y = Math.PI / 2; stageG.add(scr); LED.mesh = scr;
-  add(stageG, new THREE.BoxGeometry(.6, y0 - Hh / 2 - .4 - HUB_TOP, 3), M.woodDark, BX - .45, (y0 - Hh / 2 - .4 + HUB_TOP) / 2, CZ);
+  add(stageG, new THREE.BoxGeometry(.6, y0 - Hh / 2 - .4 - HUB_TOP, 3), PEARL, BX - .45, (y0 - Hh / 2 - .4 + HUB_TOP) / 2, CZ);
   // 트러스 아치 (조명 매달기)
-  const tm = new THREE.MeshStandardMaterial({ color: 0xcfd6e0, roughness: .35, metalness: .9, emissive: 0x30343c, emissiveIntensity: .4 });
+  const tm = PEARL;
   const TX = BX + 2.6, TH = 10.2;
-  [-1, 1].forEach(s => { const z = CZ + s * (BZ + .6); add(stageG, new THREE.BoxGeometry(.5, TH, .5), tm, TX, HUB_TOP + TH / 2, z); add(stageG, new THREE.BoxGeometry(1.2, .3, 1.2), M.woodDark, TX, HUB_TOP + .15, z);
-    const sp = []; for (let i = 0; i < 26; i++) sp.push(new THREE.Vector3(TX + .3, HUB_TOP + .4 + i * TH / 26, z)); stageG.add(lightPoints(sp, 'mixed', .45)); });
+  [-1, 1].forEach(s => { const z = CZ + s * (BZ + .6); add(stageG, new THREE.BoxGeometry(.5, TH, .5), tm, TX, HUB_TOP + TH / 2, z); add(stageG, new THREE.BoxGeometry(1.2, .3, 1.2), PEARL2, TX, HUB_TOP + .15, z);
+    const sp = []; for (let i = 0; i < 26; i++) sp.push(new THREE.Vector3(TX + .3, HUB_TOP + .4 + i * TH / 26, z)); stageG.add(lightPoints(sp, 'pink', .45)); });
   add(stageG, new THREE.BoxGeometry(.5, .5, 2 * BZ + 1.7), tm, TX, HUB_TOP + TH, CZ);
-  const bl = []; for (let i = 0; i < 46; i++) bl.push(new THREE.Vector3(TX + .3, HUB_TOP + TH - .3, CZ - BZ - .6 + i * (2 * BZ + 1.2) / 45)); stageG.add(lightPoints(bl, 'mixed', .5));
+  const bl = []; for (let i = 0; i < 46; i++) bl.push(new THREE.Vector3(TX + .3, HUB_TOP + TH - .3, CZ - BZ - .6 + i * (2 * BZ + 1.2) / 45)); stageG.add(lightPoints(bl, 'pink', .5));
   LED.trussX = TX; LED.trussY = HUB_TOP + TH - .45;
   // 간판
   const lab = makeLabel('🦖 공룡소녀 라이브 무대', '12월 24일 밤 10시 공연 · 평소엔 누구나 올라와 공연해요', 12); lab.position.set(TX, HUB_TOP + TH + 2.4, CZ); stageG.add(lab);
   // 스피커 (양옆)
-  const spkTex = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#1c1820'; g.fillRect(0, 0, w, h); [[64, 70, 46], [64, 180, 56]].forEach(([x, y, r]) => { const gr = g.createRadialGradient(x, y, 4, x, y, r); gr.addColorStop(0, '#5a5060'); gr.addColorStop(.5, '#2a2430'); gr.addColorStop(1, '#0c0a10'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.strokeStyle = '#d9a441'; g.lineWidth = 4; g.stroke(); }); });
-  const spkM = [M.black, new THREE.MeshStandardMaterial({ map: spkTex, roughness: .7 }), M.black, M.black, M.black, M.black];
+  const spkTex = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#f6e6f4'; g.fillRect(0, 0, w, h); [[64, 70, 46], [64, 180, 56]].forEach(([x, y, r]) => { const gr = g.createRadialGradient(x, y, 4, x, y, r); gr.addColorStop(0, '#5a5060'); gr.addColorStop(.5, '#2a2430'); gr.addColorStop(1, '#0c0a10'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.strokeStyle = '#d9a441'; g.lineWidth = 4; g.stroke(); }); });
+  const spkM = [PEARL, new THREE.MeshStandardMaterial({ map: spkTex, roughness: .4, emissive: 0x806070, emissiveIntensity: .3 }), PEARL, PEARL, PEARL, PEARL];
   LED.spk = [];
   [-1, 1].forEach(s => { for (let k = 0; k < 2; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2, 1.3), spkM); b.position.set(BX + 3.2 - k * .2, HUB_TOP + 1 + k * 2.02, CZ + s * (BZ + 2.4)); b.rotation.y = -s * .25; stageG.add(b); LED.spk.push(b); } });
-  // 무대 뒤 작은 트리 두 그루 + 선물
-  [-1, 1].forEach(s => { const t = new THREE.Group(); t.position.set(BX + 1.2, TOPY, CZ + s * 6.3); stageG.add(t);
-    add(t, new THREE.CylinderGeometry(.14, .18, .6, 7), M.woodDark, 0, .3, 0);
-    [[1.2, 1.5, 1.2], [.9, 1.3, 2.1], [.6, 1.1, 2.9]].forEach(([r, h, yy]) => { add(t, new THREE.ConeGeometry(r, h, 9), M.pine, 0, yy, 0); add(t, new THREE.ConeGeometry(r * .7, h * .3, 9), M.snow, 0, yy + h * .3, 0); });
-    add(t, new THREE.OctahedronGeometry(.25), M.lamp, 0, 3.6, 0);
-    const lp = []; for (let k = 0; k < 30; k++) { const u = k / 30; lp.push(new THREE.Vector3(BX + 1.2 + Math.cos(u * 22) * (1.2 - u * .9), TOPY + .6 + u * 2.6, CZ + s * 6.3 + Math.sin(u * 22) * (1.2 - u * .9))); } stageG.add(lightPoints(lp, 'mixed', .35));
-    if (typeof makeGift === 'function') for (let k = 0; k < 3; k++) { const sz = RV(.45, .7); const gb = makeGift(sz, sz * RV(.7, 1), sz, k + (s > 0 ? 3 : 0), { glow: .6 }); gb.position.set(BX + 1.9 + k * .55, TOPY + sz * .45, CZ + s * (5.3 + k * .5)); stageG.add(gb); } });
+  // 유리 구슬 받침대 (무대 뒤 양옆 + 무대 앞 바닥 양옆)
+  [[BX + 1.2, TOPY, 6.3, 1.6], [BX + 1.0, TOPY, 4.2, 1.0], [BX + AX + 1.2, HUB_TOP, BZ + 1.6, 2.2], [BX + AX + 4.2, HUB_TOP, BZ + 3.2, 1.3]].forEach(([x, y, dz, hh]) => [-1, 1].forEach(sd => { const z = CZ + sd * dz;
+    add(stageG, new THREE.CylinderGeometry(.5, .6, .25, 20), PEARL, x, y + .12, z);
+    const col = add(stageG, new THREE.CylinderGeometry(.24, .3, hh, 16), bubbleMat(.9), x, y + .25 + hh / 2, z); col.renderOrder = 3;
+    add(stageG, new THREE.CylinderGeometry(.45, .2, .1, 20), M.gold, x, y + .3 + hh, z);
+    const orb = add(stageG, new THREE.SphereGeometry(.55, 32, 20), bubbleMat(1), x, y + .9 + hh, z); orb.renderOrder = 4;
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd6f6, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(.9); gl.position.copy(orb.position); stageG.add(gl); }));
 }
 
+/* ---------- 매달린 유리 구슬 · 둥실 구슬 · 분홍 구름 ---------- */
+const ORBS = [];
+{ const chainM = new THREE.MeshStandardMaterial({ color: 0xf0c060, metalness: .9, roughness: .3, emissive: 0x7a5010, emissiveIntensity: .5 });
+  for (let i = 0; i < 9; i++) { const z = CZ - BZ + .3 + i * (2 * BZ - .6) / 8, len = 1.6 + ((i * 37) % 5) * .7, r = .32 + ((i * 13) % 4) * .1, top = LED.trussY + .2, x = LED.trussX - .4 - (i % 2) * .5;
+    const g = new THREE.Group(); g.position.set(x, top, z); root.add(g);
+    add(g, new THREE.CylinderGeometry(.015, .015, len, 4), chainM, 0, -len / 2, 0);
+    const o = add(g, new THREE.SphereGeometry(r, 28, 18), bubbleMat(1), 0, -len - r, 0); o.renderOrder = 4; ORBS.push({ g, ph: i * .9 }); }
+  // 관객석 위 둥실 떠 있는 큰 구슬
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 1.6 - .8, d = 9 + (i % 3) * 2.5; const o = add(root, new THREE.SphereGeometry(.7 + (i % 3) * .35, 32, 20), bubbleMat(1), BX + AX + 3 + Math.cos(a) * d * .6, HUB_TOP + 6 + (i % 4) * 1.3, CZ + Math.sin(a) * d); o.renderOrder = 4; ORBS.push({ g: o, ph: i * 1.7, y0: o.position.y, float: true }); }
+  // 분홍 솜사탕 구름 (무대 뒤 · 옆 · 공연 광장 아래 둘레)
+  const cm1 = new THREE.MeshStandardMaterial({ color: 0xffd9ee, roughness: 1, emissive: 0xff9ccc, emissiveIntensity: .42 }), cm2 = new THREE.MeshStandardMaterial({ color: 0xf2e6ff, roughness: 1, emissive: 0xc8a8ff, emissiveIntensity: .38 });
+  const cg = new THREE.SphereGeometry(1, 16, 12);
+  const puff = (x, y, z, sc, n = 7) => { for (let k = 0; k < n; k++) { const r = sc * RV(.55, 1); add(root, cg, k % 3 ? cm1 : cm2, x + RV(-1.6, 1.6) * sc, y + RV(-.2, .6) * sc, z + RV(-1.6, 1.6) * sc, r, r * .8, r); } };
+  [-1, 1].forEach(sd => { puff(BX - .5, TOPY + .4, CZ + sd * 14.2, 1.4, 9); puff(BX + 2.5, HUB_TOP + .3, CZ + sd * 11.8, 1, 6); puff(BX - 1.8, TOPY + 9.6, CZ + sd * 11, 1.3, 7); });
+  puff(BX - 2.4, TOPY + 10.6, CZ, 1.6, 10);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = SC.x + Math.cos(a) * (SR + .6), z = SC.z + Math.sin(a) * (SR + .6); if (Math.hypot(x, z) < 27) continue; puff(x, -1.6, z, 1.5, 6); }
+}
+/* ---------- 비눗방울: 무대 둘레에서 랜덤하게 생겨 둥실 올라가다 톡! ---------- */
+const BUBS = []; const bubG = new THREE.SphereGeometry(1, 24, 16);
+for (let i = 0; i < 44; i++) { const m = new THREE.Mesh(bubG, bubbleMat(0)); m.visible = false; m.renderOrder = 4; root.add(m); BUBS.push({ m, life: 0, max: 1, r: .3, v: new THREE.Vector3(), ph: 0, pop: 0 }); }
+let bubT = 0, bubI = 0;
+function bubSpawn() { const b = BUBS[bubI++ % BUBS.length]; if (b.life > 0 && !b.pop) return;
+  const onStage = Math.random() < .45, x = onStage ? BX + RV(.8, AX - .5) : BX + AX + RV(0, 14), z = CZ + (onStage ? RV(-BZ + 1, BZ - 1) : RV(-12, 12));
+  b.m.position.set(x, (onStage ? TOPY : HUB_TOP) + RV(.4, 2.6), z); b.r = RV(.18, .62); b.v.set(RV(-.25, .25), RV(.25, .7), RV(-.25, .25)); b.max = b.life = RV(5, 10); b.ph = Math.random() * 6; b.pop = 0; b.m.visible = true; }
+function bubTick(t, dt, busy) {
+  BUB_T.value = t; bubT -= dt; if (bubT <= 0) { bubT = busy ? RV(.08, .22) : RV(.35, .8); bubSpawn(); }
+  for (const b of BUBS) { if (b.life <= 0) continue; const m = b.m;
+    if (b.pop) { b.pop -= dt; const k = 1 - b.pop / .18; m.scale.setScalar(b.r * (1 + k * .5)); m.material.uniforms.uA.value = Math.max(0, 1 - k); if (b.pop <= 0) { b.life = 0; m.visible = false; } continue; }
+    b.life -= dt; const age = b.max - b.life; m.position.x += (b.v.x + Math.sin(t * 1.3 + b.ph) * .25) * dt; m.position.y += b.v.y * dt; m.position.z += (b.v.z + Math.cos(t * 1.1 + b.ph) * .25) * dt;
+    const grow = Math.min(1, age / .6); m.scale.set(b.r * grow * (1 + Math.sin(t * 5 + b.ph) * .03), b.r * grow * (1 - Math.sin(t * 5 + b.ph) * .03), b.r * grow); m.material.uniforms.uA.value = Math.min(1, age * 2);
+    // 친구(나)가 톡 건드리면 터져요
+    const pd = m.position.distanceTo(_bp.copy(P.pos).setY(P.pos.y + 1)); if (b.life <= 0 || pd < b.r + .45) { b.pop = .18; b.life = .18; if (pd < b.r + .45 && soundOn && AC && typeof bell === 'function') bell(NOTES[(Math.random() * 8) | 0] * 2, AC.currentTime, .05, .35); if (pd < b.r + .45) emit(m.position, 'gold', 4); } }
+}
+const _bp = new THREE.Vector3();
 /* ---------- 조명 (트러스에 매달린 무빙 라이트 6개) ---------- */
 const beamMat = col => new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(col) }, uA: { value: .5 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: 'uniform vec3 uCol; uniform float uA; varying vec2 vUv; void main(){ float a = pow(vUv.y, 1.6) * uA * (0.55 + 0.45 * sin(vUv.x * 6.2832 * 3.0 + vUv.y * 4.0) * 0.0 + 0.45); gl_FragColor = vec4(uCol * a, a); }' });
 const beamGeo = new THREE.CylinderGeometry(.18, 1.6, 1, 28, 1, true); beamGeo.translate(0, -.5, 0);   // 꼭짓점(위)이 0, 아래로 1
-const BEAM_COLS = [0xff6ab0, 0x7cc8ff, 0xffd23a, 0x8cff9a, 0xc79bff, 0xffffff];
+const BEAM_COLS = [0xff8acb, 0x8fe0ff, 0xd2a8ff, 0xfff0a0, 0xa0ffe0, 0xffffff];
 const LIGHTS = [];
 for (let i = 0; i < 6; i++) {
   const head = new THREE.Vector3(LED.trussX + .1, LED.trussY, CZ - BZ + .4 + i * (2 * BZ - .8) / 5);
@@ -8227,9 +8280,10 @@ function songSchedule(S, el, st, vocal) {
 }
 function bellBus(t, f, vol) { [1, 2.76].forEach((k, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol / (i * 2 + 1), t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2 / (i + 1)); o.connect(g).connect(bus); o.start(t); o.stop(t + 1.3); }); }
 const lyricAt = (S, el) => { const b = el * S.bpm / 60; let cur = null, nxt = null; for (let i = 0; i < S.lyr.length; i++) { if (S.lyr[i][0] <= b + .6) { cur = S.lyr[i]; nxt = S.lyr[i + 1] || null; } } if (cur && nxt == null && b > cur[0] + S.bpb * 3) cur = null; return cur ? { t: cur[1], big: cur[2], next: nxt && nxt[0] - b < S.bpb * 2.2 ? nxt[1] : '' } : null; };
-// 첫 곡은 업로드한 여자 목소리 캐롤 '메리크리스마스'(mermaid_song.mp3)를 두 번
-const mp3 = new Audio(); mp3.preload = 'none'; mp3.src = 'audio/mermaid_song.mp3'; mp3.volume = 0;
-const MP3_LEN = 30.84;
+// 공룡소녀 대표곡: 사용자가 올린 'Tiny Infinity'(audio/tiny_infinity.mp3, 90.7초) — 첫 곡 + 앵콜. 커버는 textures/dino_cover.jpg (LED 화면)
+const mp3 = new Audio(); mp3.preload = 'none'; mp3.src = 'audio/tiny_infinity.mp3'; mp3.volume = 0;
+const MP3_LEN = 90.67, TI_TITLE = 'Tiny Infinity';
+const COVER = new Image(); COVER.src = 'textures/dino_cover.jpg';
 
 /* ---------- 공룡소녀 (점토 요정 + 초록 공룡 후드 · 꼬리 · 등 가시 · 마이크) ---------- */
 const DINO = makeAvatar(0x5fd08c); DINO.visible = false; DINO.scale.setScalar(1.35); scene.add(DINO);
@@ -8295,14 +8349,19 @@ function crowdTick(t, dt, hype) {
 /* ---------- 화면 (LED) 그리기 ---------- */
 function ledDraw(t, st) {
   const g = LED.g, W = 1024, H = 512; g.save();
+  if (st.cover && !(COVER.complete && COVER.naturalWidth)) st.cover = 0;
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, st.live ? '#1a0b38' : '#0f1d3a'); bg.addColorStop(1, st.live ? '#3a0f4a' : '#1d3a5a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  if (st.bg && BGIMG.complete && BGIMG.naturalWidth) { const k = Math.max(W / BGIMG.naturalWidth, H / BGIMG.naturalHeight), cw = BGIMG.naturalWidth * k, chh = BGIMG.naturalHeight * k; g.globalAlpha = st.bg; g.drawImage(BGIMG, (W - cw) / 2, (H - chh) / 2, cw, chh); g.globalAlpha = 1; }
+  // 커버 (Dino Girl's · Cotton Candy Dream) — 화면 비율에 맞춰 가운데를 채워요
+  if (st.cover && COVER.complete && COVER.naturalWidth) { const k = Math.max(W / COVER.naturalWidth, H / COVER.naturalHeight), cw = COVER.naturalWidth * k, chh = COVER.naturalHeight * k; g.globalAlpha = st.cover; g.drawImage(COVER, (W - cw) / 2, (H - chh) / 2 + Math.sin(t * .4) * 6, cw, chh); g.globalAlpha = 1;
+    if (st.eq > .5) { g.fillStyle = 'rgba(30,10,50,.18)'; g.fillRect(0, 0, W, H); } }
   // 반짝 눈 / 별
   for (let i = 0; i < 46; i++) { const x = (i * 97.3 + t * (12 + i % 5 * 6)) % W, y = (i * 53.7 + t * (20 + i % 7 * 5)) % H; g.fillStyle = `rgba(255,255,255,${.25 + (i % 4) * .12})`; g.beginPath(); g.arc(x, y, 2 + i % 3, 0, 6.3); g.fill(); }
   // 이퀄라이저 (음악 나올 때)
   if (st.eq) { const n = 32; for (let i = 0; i < n; i++) { const v = (.35 + .65 * Math.abs(Math.sin(t * (3 + i % 5) + i * 1.7) * Math.sin(t * 1.3 + i))) * st.eq; const bh = v * 150, x = 40 + i * (W - 80) / n; g.fillStyle = `hsl(${(i * 11 + t * 60) % 360},90%,65%)`; g.fillRect(x, H - 18 - bh, (W - 80) / n - 6, bh); } }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const txt = (s, y, px, col, stroke = '#2b1416') => { g.font = `bold ${px}px ${FONT_}`; let w = g.measureText(s).width; if (w > W - 60) { px = Math.floor(px * (W - 60) / w); g.font = `bold ${px}px ${FONT_}`; } g.lineWidth = px * .16; g.strokeStyle = stroke; g.strokeText(s, W / 2, y); g.fillStyle = col; g.fillText(s, W / 2, y); };
-  if (st.lines) { const [a, b, c] = st.lines; if (a) txt(a, b || c ? 120 : 200, a.length > 14 ? 74 : 96, '#fff3a8'); if (b) txt(b, 250, st.big ? 92 : 78, st.big ? '#ffb3e0' : '#ffffff'); if (c) txt(c, 360, 50, '#bfe6ff'); }
+  if (st.lines) { const [a, b, c] = st.lines; if (a) txt(a, b || c ? 120 : 200, a.length > 14 ? 74 : 96, '#fff3a8'); if (b) txt(b, 250, st.big ? 92 : 78, st.big ? '#ffb3e0' : '#ffffff'); if (c) txt(c, !a && !b ? 300 : 360, 50, !a && !b ? '#ffe6f6' : '#bfe6ff', !a && !b ? '#8a2a6a' : '#2b1416'); }
   // 작은 공룡 그림 (왼쪽 아래)
   if (st.dino) { const x = 110 + Math.sin(t * 2) * 6, y = 400 - Math.abs(Math.sin(t * 3)) * 14; g.fillStyle = '#5fd08c'; g.beginPath(); g.ellipse(x, y, 52, 46, 0, 0, 6.3); g.fill(); g.beginPath(); g.ellipse(x + 38, y - 40, 34, 30, 0, 0, 6.3); g.fill();
     g.fillStyle = '#ffb43a'; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x - 30 + k * 18, y - 40 - (k > 2 ? 26 : 0)); g.lineTo(x - 21 + k * 18, y - 62 - (k > 2 ? 26 : 0)); g.lineTo(x - 12 + k * 18, y - 40 - (k > 2 ? 26 : 0)); g.fill(); }
@@ -8311,18 +8370,18 @@ function ledDraw(t, st) {
 }
 
 /* ---------- 콘서트 순서 (초) ---------- */
-const S1 = 22, S1E = S1 + MP3_LEN * 2, S2 = 92, S2E = S2 + SONGS[0].sec, S3 = 174, S3E = S3 + SONGS[1].sec, ENC = S3E + 18, ENCE = ENC + SONGS[0].sec, DUR = Math.ceil(ENCE + 22);
+const S1 = 22, S1E = S1 + MP3_LEN, S2 = S1E + 10, S2E = S2 + SONGS[0].sec, S3 = S2E + 9, S3E = S3 + SONGS[1].sec, ENC = S3E + 11, ENCE = ENC + MP3_LEN, DUR = Math.ceil(ENCE + 22);
 const TALK = [
   [1, '🦖 잠시 후 공룡소녀 라이브가 시작돼요!', null],
   [9, '크아앙~! 안녕, 산타월드 친구들! 공룡소녀예요!', 'Cheer'],
   [15, '오늘은 크리스마스 이브! 노래 선물을 준비했어요 🎁', 'Wave'],
-  [S1 - 3, '첫 곡은… 메리 크리스마스! 다 같이 흔들어요~', 'Cheer'],
+  [S1 - 3, '첫 곡은 제 노래, Tiny Infinity! 들어 주세요~', 'Cheer'],
   [S1E + 1, '와아~ 고마워요! 박수 짝짝짝!', 'Cheer'],
   [S1E + 5, '다음 곡은 제가 직접 만든 노래! 후렴에서 다 같이 크앙! 해 줘요', 'Wave'],
   [S2E + 1, '크앙크앙~! 목소리 최고예요!', 'Cheer'],
   [S2E + 5, '하아암… 이제 졸린 공룡의 자장 캐롤 불러 줄게요', 'Idle'],
   [S3E + 1, '쿨… 앗, 안 졸았어요! 헤헤', 'Wave'],
-  [S3E + 6, '앵콜! 앵콜! 한 번 더 크앙크앙 갈까요?', 'Cheer'],
+  [S3E + 5, '앵콜! 앵콜! 그럼… Tiny Infinity 한 번 더!', 'Cheer'],
   [ENCE + 1, '오늘 와 줘서 정말 고마워요! 메리 크리스마스!', 'Cheer'],
   [ENCE + 8, '조금 있다 밤 11시 하늘쇼도 같이 봐요~ 크앙! 🦖💚', 'Wave'],
 ];
@@ -8347,24 +8406,24 @@ function liveTick(t, dt) {
   if (el >= 6 && !LV.popped) { LV.popped = 1; pyro(true); }
   if (el < 6) LV.popped = 0;
   let song = null, sEl = 0, vocal = true, si = -1;
-  if (el >= S2 && el < S2E) { song = SONGS[0]; sEl = el - S2; si = 1; } else if (el >= S3 && el < S3E) { song = SONGS[1]; sEl = el - S3; si = 2; } else if (el >= ENC && el < ENCE) { song = SONGS[0]; sEl = el - ENC; si = 0; }
+  if (el >= S2 && el < S2E) { song = SONGS[0]; sEl = el - S2; si = 1; } else if (el >= S3 && el < S3E) { song = SONGS[1]; sEl = el - S3; si = 2; } 
   if (song) songSchedule(song, sEl, LV.st[si], vocal);
   // 첫 곡 mp3
-  const inS1 = el >= S1 && el < S1E;
-  if (inS1) { const want = (el - S1) % MP3_LEN; if (!LV.mp3On || Math.abs(mp3.currentTime - want) > 1.2) { try { mp3.currentTime = want; } catch (e) {} if (soundOn) mp3.play().catch(() => {}); LV.mp3On = true; } mp3.volume = Math.min(1, volume * vol * 1.2) * (soundOn ? 1 : 0); }
+  const inS1 = (el >= S1 && el < S1E) || (el >= ENC && el < ENCE);
+  if (inS1) { const want = el >= ENC ? el - ENC : el - S1; if (!LV.mp3On || Math.abs(mp3.currentTime - want) > 1.2) { try { mp3.currentTime = want; } catch (e) {} if (soundOn) mp3.play().catch(() => {}); LV.mp3On = true; } mp3.volume = Math.min(1, volume * vol * 1.2) * (soundOn ? 1 : 0); }
   else if (LV.mp3On) { LV.mp3On = false; mp3.pause(); }
   const playing = inS1 || !!song;
   // 화면 · 자막
   let lines, big = false;
   if (el < 8) lines = ['🦖 공룡소녀 LIVE', `크리스마스 이브 콘서트`, `${Math.max(1, Math.ceil(8 - el))}`];
-  else if (inS1) lines = ['🎵 메리 크리스마스', '♪ 다 같이 흔들어요 ♪', '노래: 공룡소녀'];
+  else if (inS1) lines = ['', '', el >= ENC ? '🎵 앵콜 · ' + TI_TITLE : '🎵 ' + TI_TITLE + ' · 공룡소녀'];
   else if (song) { const ly = lyricAt(song, sEl); big = ly && ly.big; lines = ['🎵 ' + song.title, ly ? ly.t : '♪ ~ ♪', ly && ly.next ? '다음: ' + ly.next : '']; }
   else lines = ['🦖 공룡소녀 LIVE', '크리스마스 이브 콘서트', el > ENCE ? '메리 크리스마스! 💚' : '♥ 산타월드 ♥'];
-  LED.state = { live: true, eq: playing ? 1 : .25, lines, big, dino: true };
+  LED.state = { live: true, eq: playing ? 1 : .25, lines, big, dino: !inS1, cover: inS1 ? 1 : el < 8 ? .45 : 0 };
   const showCap = vol > .25 && P.mode !== 'selfie'; cap.hidden = !showCap;
-  if (showCap) { const s = song ? (lyricAt(song, sEl) || {}).t || '' : inS1 ? '♪ 메리 크리스마스 ♪' : ''; if (cap.textContent !== s) cap.textContent = s; cap.classList.toggle('big', !!big); cap.hidden = !s; }
+  if (showCap) { const s = song ? (lyricAt(song, sEl) || {}).t || '' : inS1 ? '♪ ' + TI_TITLE + ' ♪' : ''; if (cap.textContent !== s) cap.textContent = s; cap.classList.toggle('big', !!big); cap.hidden = !s; }
   // 공룡소녀 동작
-  const hype = song === SONGS[0] && sEl > SONGS[0].bpb * 12 * 60 / SONGS[0].bpm ? 1 : playing ? .6 : .3;
+  const hype = (song === SONGS[0] && sEl > SONGS[0].bpb * 12 * 60 / SONGS[0].bpm) || (el >= ENC && el < ENCE && el - ENC > 20) ? 1 : playing ? .6 : .3;
   return { el, rise, playing, song, sEl, hype, inS1 };
 }
 
@@ -8398,7 +8457,8 @@ body.touch #liveCap{bottom:calc(env(safe-area-inset-bottom,0px) + 250px)}
 #dinoChip.live{animation:dinoPulse 1s ease-in-out infinite}
 @keyframes dinoPulse{0%,100%{box-shadow:0 0 10px rgba(120,255,170,.5)}50%{box-shadow:0 0 26px rgba(255,200,240,.95)}}`; document.head.appendChild(st); }
 const $s = id => document.getElementById(id);
-const BACK_NAMES = ['반주 없음', ...SONGS.map(s => '🎵 ' + s.title)];
+const TI = SONGS.length;   // 반주 목록 마지막 = Tiny Infinity (mp3)
+const BACK_NAMES = ['반주 없음', ...SONGS.map(s => '🎵 ' + s.title), '🎵 ' + TI_TITLE];
 function perfStart() {
   if (LV.on) { toast('지금은 공룡소녀 라이브 중이에요! 관객석에서 응원해요 🦖'); return; }
   PF.on = true; PF.back = -1; PF.dance = 0; ui.hidden = false; $('#act').hidden = true; ensureBus(); sfx('portal');
@@ -8407,11 +8467,13 @@ function perfStart() {
   say('호호호, 멋진 무대구나! 반주를 틀고 마음껏 노래하고 춤춰 보렴. 친구들도 볼 수 있단다!', 6); pushPresence(true);
 }
 function perfEnd(msg) { if (!PF.on) return; PF.on = false; ui.hidden = true; cap.hidden = true; setBack(-1, true); myMic(false); if (bus) bus.gain.setTargetAtTime(0, AC.currentTime, .2); if (musicDuck === .15) musicDuck = 1; toast(msg || '🎤 공연 끝! 짝짝짝~'); pushPresence(true); }
-function setBack(i, quiet) { PF.back = i; PF.t0 = performance.now() / 1000; PF.st = { done: 0 }; $s('stageSong').textContent = BACK_NAMES[i + 1]; $s('stBack').classList.toggle('on', i >= 0); if (!quiet && i >= 0) toast('🎵 ' + SONGS[i].title + ' 반주 시작! 가사를 보며 노래해요'); }
+function setBack(i, quiet) { PF.back = i; PF.t0 = performance.now() / 1000; PF.st = { done: 0 }; $s('stageSong').textContent = BACK_NAMES[i + 1]; $s('stBack').classList.toggle('on', i >= 0);
+  if (!LV.on) { if (i === TI) { try { mp3.currentTime = 0; } catch (e) {} mp3.volume = 0; if (soundOn) mp3.play().catch(() => {}); } else mp3.pause(); }
+  if (!quiet && i >= 0) toast(i === TI ? '🎵 공룡소녀의 ' + TI_TITLE + ' 를 틀었어요! 같이 불러요' : '🎵 ' + SONGS[i].title + ' 반주 시작! 가사를 보며 노래해요'); }
 let micP = null;
 function myMic(on) { if (on && !micP && player.userData.handR) { const mic = new THREE.Group(); add(mic, new THREE.CylinderGeometry(.035, .028, .26, 10), M.black, 0, 0, 0); add(mic, new THREE.SphereGeometry(.07, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: .9, roughness: .3 }), 0, .16, 0); mic.position.set(0, .02, .05); mic.rotation.x = .5; micP = attachTo(player.userData.handR, mic, player); }
   if (!on && micP) { micP.parent && micP.parent.remove(micP); micP = null; } }
-$s('stBack').addEventListener('click', e => { e.stopPropagation(); setBack(PF.back + 1 >= SONGS.length ? -1 : PF.back + 1); canvas.focus(); });
+$s('stBack').addEventListener('click', e => { e.stopPropagation(); setBack(PF.back + 1 > TI ? -1 : PF.back + 1); canvas.focus(); });
 $s('stDance').addEventListener('click', e => { e.stopPropagation(); PF.dance = PF.dance ? 0 : 1; $s('stDance').classList.toggle('on', !!PF.dance); canvas.focus(); });
 $s('stBow').addEventListener('click', e => { e.stopPropagation(); avPlay(player, 'Wave', .15); P.animLock = 1.4; P.animName = 'Wave'; if (bus) clap(AC.currentTime, .16); toast('👏 관객들이 박수를 쳐요!'); canvas.focus(); });
 $s('stHeart').addEventListener('click', e => { e.stopPropagation(); emit(P.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), 'heart', 10); avPlay(player, 'Cheer', .15); P.animLock = 1; P.animName = 'Cheer'; canvas.focus(); });
@@ -8467,11 +8529,13 @@ tickers.push((t, dt) => {
     // 누구나 공연하기
     let perfPeer = null; if (!LV.on) peers.forEach(e => { if (e.sg > 0 && e.a.visible && inStage(e.a.position.x, e.a.position.z) && !perfPeer) perfPeer = e; });
     if (PF.on) { if (P.mode !== 'walk' || !(inStage(P.pos.x, P.pos.z) || STAGE_SURF.at(P.pos.x, P.pos.z) != null) || P.pos.y < TOPY - 1.6) perfEnd('🎤 무대에서 내려와서 공연을 마쳤어요');
-      else { const vol = near(); if (bus) bus.gain.setTargetAtTime(soundOn ? vol : 0, AC.currentTime, .15); if (PF.back >= 0) { const S = SONGS[PF.back], el = performance.now() / 1000 - PF.t0; if (el > S.sec + 1) setBack(-1, true), toast('🎵 노래 끝! 👏'), bus && clap(AC.currentTime, .2); else { songSchedule(S, el, PF.st, false); const ly = lyricAt(S, el); const s = ly ? ly.t : '♪'; cap.hidden = false; if (cap.textContent !== s) cap.textContent = s; cap.classList.toggle('big', !!(ly && ly.big)); } if (soundOn) musicDuck = .15; } else { cap.hidden = true; if (musicDuck === .15) musicDuck = 1; }
+      else { const vol = near(); if (bus) bus.gain.setTargetAtTime(soundOn ? vol : 0, AC.currentTime, .15); if (PF.back === TI) { mp3.volume = Math.min(1, volume * vol * 1.2) * (soundOn ? 1 : 0); if (mp3.ended || performance.now() / 1000 - PF.t0 > MP3_LEN + 2) { setBack(-1, true); toast('🎵 노래 끝! 👏'); bus && clap(AC.currentTime, .2); } else { const s = '♪ ' + TI_TITLE + ' ♪'; cap.hidden = false; if (cap.textContent !== s) cap.textContent = s; } if (soundOn) musicDuck = .15; }
+        else if (PF.back >= 0) { const S = SONGS[PF.back], el = performance.now() / 1000 - PF.t0; if (el > S.sec + 1) setBack(-1, true), toast('🎵 노래 끝! 👏'), bus && clap(AC.currentTime, .2); else { songSchedule(S, el, PF.st, false); const ly = lyricAt(S, el); const s = ly ? ly.t : '♪'; cap.hidden = false; if (cap.textContent !== s) cap.textContent = s; cap.classList.toggle('big', !!(ly && ly.big)); } if (soundOn) musicDuck = .15; } else { cap.hidden = true; if (musicDuck === .15) musicDuck = 1; }
         if (PF.dance && P.onGround) { const tt = performance.now() / 1000, beat = Math.floor(tt * 1.1) % 4; P.animLock = .3; P.animName = ['Cheer', 'Wave', 'Cheer', 'Jump'][beat]; }
         if (PF.back >= 0 && t - PF.lastNote > .45) { PF.lastNote = t; emit(P.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'note', 1); } } }
     if (!vis) return;
-    partTick(dt);
+    partTick(dt); bubTick(t, dt, !!(L && L.playing) || (PF.on && PF.back >= 0));
+    ORBS.forEach(o => { if (o.float) o.g.position.y = o.y0 + Math.sin(t * .6 + o.ph) * .35; else o.g.rotation.z = Math.sin(t * .8 + o.ph) * .06; });
     // 공룡소녀 자리
     if (L) { DINO.visible = L.rise > .01; const sway = L.playing ? Math.sin(L.el * (L.song === SONGS[1] ? 1.4 : 3.1)) : 0;
       const step = L.song === SONGS[0] ? Math.sin(L.el * 1.6) * 1.4 : 0;
@@ -8510,9 +8574,10 @@ tickers.push((t, dt) => {
     ledT -= dt; if (ledT <= 0 && camD < 140) { ledT = 1 / 12;
       let st = LED.state;
       if (!L) { const s0 = liveStartMs(Date.now()), el = (Date.now() - s0) / 1000, kd = new Date(Date.now() + KST), dday = Math.round((Date.UTC(kd.getUTCFullYear(), 11, 24) - Date.UTC(kd.getUTCFullYear(), kd.getUTCMonth(), kd.getUTCDate())) / 864e5);
-        if (PF.on) st = { eq: PF.back >= 0 ? 1 : .3, lines: [`🎤 ${myName}`, PF.back >= 0 ? (lyricAt(SONGS[PF.back], performance.now() / 1000 - PF.t0) || { t: '♪ ~ ♪' }).t : '공연 중!', PF.back >= 0 ? '🎵 ' + SONGS[PF.back].title : ''], dino: false };
+        if (PF.on && PF.back === TI) st = { eq: 1, cover: .85, lines: [`🎤 ${myName}`, '', '🎵 ' + TI_TITLE], dino: false };
+        else if (PF.on) st = { eq: PF.back >= 0 ? 1 : .3, lines: [`🎤 ${myName}`, PF.back >= 0 ? (lyricAt(SONGS[PF.back], performance.now() / 1000 - PF.t0) || { t: '♪ ~ ♪' }).t : '공연 중!', PF.back >= 0 ? '🎵 ' + SONGS[PF.back].title : ''], dino: false };
         else if (perfPeer) st = { eq: .8, lines: [`🎤 ${perfPeer.nm || '친구'}`, '공연 중! 응원해요 💗', ''], dino: false };
-        else st = { eq: .15, lines: ['🦖 공룡소녀 LIVE', '12월 24일 크리스마스 이브 밤 10시', el < 0 && dday > 0 ? `D-${dday} · 꼭 놀러 와요!` : el < 0 ? '오늘 밤! 무대 앞으로 모여요' : '무대에 올라와 공연해 보세요 🎤'], dino: true }; }
+        else st = { eq: .15, bg: .75, lines: ['🦖 공룡소녀 LIVE', '12월 24일 크리스마스 이브 밤 10시', el < 0 && dday > 0 ? `D-${dday} · 꼭 놀러 와요!` : el < 0 ? '오늘 밤! 무대 앞으로 모여요' : '무대에 올라와 공연해 보세요 🎤'], dino: true }; }
       ledDraw(t, st || { lines: ['🦖'] }); }
     // 처음 오면 안내
     const here = P.surf === FLOOR_SURF || P.surf === STAGE_SURF; if (here && wasAway && !LV.on && P.mode === 'walk') { wasAway = false; say('여기는 공룡소녀 라이브 무대란다! 12월 24일 밤 10시에 공룡소녀가 노래해. 평소엔 무대 가운데 별 자리에서 너도 공연할 수 있단다!', 6.5); }

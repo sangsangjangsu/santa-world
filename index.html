@@ -1375,7 +1375,8 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
 {
   const gg = new THREE.PlaneGeometry(1600, 1600, 120, 120); gg.rotateX(-Math.PI / 2);
   const pa = gg.attributes.position;
-  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const bd = bearD(x, z) - BEAR.r; if (bd < 24) { const k = Math.min(1, Math.max(0, (24 - bd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (BEAR.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); { const md = Math.hypot(Math.max(0, Math.abs(x - (WINT.c.x - 62)) - 36), Math.max(0, Math.abs(z - (WINT.c.z - 132)) - 40)); if (md < 14) { const k = 1 - md / 14, y0 = pa.getY(i); pa.setY(i, y0 * (1 - k) + Math.min(y0, WINT.c.y - VY - 3) * k); } }   // 눈꽃 미로 바닥 아래로 땅 낮추기 (v4.6)
+    const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const bd = bearD(x, z) - BEAR.r; if (bd < 24) { const k = Math.min(1, Math.max(0, (24 - bd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (BEAR.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
   gg.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({ color: 0xf1f5ff, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .25 });
   groundMat.onBeforeCompile = sh => {
@@ -5202,7 +5203,7 @@ window.__g = () => ({ player, SHOPNPC, STAR, PETS, MOUNT, HATE, WALL, CAMPVM, ow
 /*  눈꽃 미로 — 보송보송 눈벽 미로, 탈출하면 별사탕 3개                       */
 /* ===================================================================== */
 const MZ = { N: 11, cs: 3.6, T: 1, H: 2.9, on: false, armed: false, t: 0, done: false, walls: [], back: null, g: null, best: 0 };
-MZ.c = new THREE.Vector3(WINT.c.x, WINT.c.y, WINT.c.z - 132); MZ.half = MZ.N * MZ.cs / 2;
+MZ.c = new THREE.Vector3(WINT.c.x - 62, WINT.c.y, WINT.c.z - 132); MZ.half = MZ.N * MZ.cs / 2;   // v4.6: 썰매 언덕(북쪽으로 길어짐)과 겹치지 않게 서쪽으로 옮겼어요
 MZ.o = new THREE.Vector3(MZ.c.x - MZ.half, MZ.c.y, MZ.c.z - MZ.half);
 try { MZ.best = +localStorage.getItem('santaworld.mazeBest') || 0; } catch (e) {}
 const mazeD = (x, z) => Math.hypot(x - MZ.c.x, z - MZ.c.z);
@@ -6644,7 +6645,7 @@ const BUS_STOPS = [];
     const fl = add(st.id === 'snowgal' ? sgRoot : scene, new THREE.PlaneGeometry(1.9, 1.9), mzFlakeMat, st.sign.x, st.sign.y + .07, st.sign.z); fl.rotation.x = -Math.PI / 2;
   });
   // 비행길 (캣멀롬 곡선). 0: 캠핑장 → 겨울 놀이터 → 눈꽃 미로 → 눈꽃하트탕 → 드로잉 전시장 → 눈꽃미술관, 1: 미술관 → 광장 하늘 한 바퀴 → 캠핑장
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), cs = BUS_STOPS[0], ms0 = BUS_STOPS[1], W = WINT.c, M = MZ.c || V(W.x, W.y, W.z - 132), Sp = SPA.c, G = GAL.c;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), cs = BUS_STOPS[0], ms0 = BUS_STOPS[1], W = WINT.c, M = MZ.c || V(W.x - 62, W.y, W.z - 132), Sp = SPA.c, G = GAL.c;
   const legA = [cs.park.clone(), at(33, 0, 4), at(40, 0, 9), at(56, 0, 15), V(C.x + 60, cy + 20, C.z - 50), V(W.x + 30, cy + 22, W.z + 20), V(W.x - 20, cy + 18, W.z - 30), V(M.x - 25, cy + 24, M.z), V(M.x + 30, cy + 26, M.z - 10),
     V(M.x + 140, cy + 30, M.z + 10), V(Sp.x - 60, cy + 22, Sp.z - 40), V(Sp.x, cy + 13, Sp.z - 32), V(Sp.x + 34, cy + 12, Sp.z), V(G.x, cy + 13, G.z - 8), V(G.x + 40, cy + 12, G.z + 40), V(mp.x + 34, cy + 7, mp.z + 2), V(mp.x + 14, cy + 1.6, mp.z), mp.clone()];
   const legB = [mp.clone(), V(mp.x - 12, sy + 3, mp.z), V(mp.x - 34, sy + 12, mp.z + 6), V(110, -30, -90), V(60, 6, -10), V(44, 18, 32), V(0, 22, 54), V(-44, 18, 30), V(-56, 6, -20), V(-100, -24, -120), at(78, 0, 18), at(56, 0, 9), at(42, 0, 3), at(36, 0, .8), cs.park.clone()];

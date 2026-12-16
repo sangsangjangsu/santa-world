@@ -4,6 +4,6 @@
 set -e
 OUT="${1:-santa-world-itch.zip}"
 rm -f "$OUT"
-zip -qr -9 "$OUT" index.html manifest.webmanifest icons lib models audio textures video gallery \
+zip -qr -9 "$OUT" index.html daily.js manifest.webmanifest icons lib models audio textures video gallery \
   -x '*.md' '*/.DS_Store'
 unzip -l "$OUT" | tail -1

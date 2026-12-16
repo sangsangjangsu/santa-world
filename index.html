@@ -7215,7 +7215,7 @@ tickers.push((t, dt) => SIGNPOSTS.forEach(s => { if (camera.position.distanceTo(
 }
 { // 눈꽃미술관 도착 자리 (앞 왼쪽, 이젤과 사이)
   const S = SG.c, sy = S.y, fz = S.z + SG.hz, sp = SG.spawn;
-  const f = new THREE.Vector3(0, 0, -1), pos = new THREE.Vector3(sp.x - 3.4, sy, fz + 4.6);
+  const f = new THREE.Vector3(0, 0, -1), pos = new THREE.Vector3(S.x - 5.7, sy, fz + 4.3);   // v5.1 입구를 가리지 않게 이번주 전시 이젤(x-8) 바로 오른쪽
   const bus = BUS_STOPS.find(b => b.id === 'snowgal');
   const items = [
     ['🖼 눈꽃미술관', new THREE.Vector3(S.x, sy, fz), 0],
@@ -7223,7 +7223,7 @@ tickers.push((t, dt) => SIGNPOSTS.forEach(s => { if (camera.position.distanceTo(
     ['🍓 딸기고양이', new THREE.Vector3(S.x + 7.5, sy, fz + 4.6)],
     ['📋 이번주 전시', new THREE.Vector3(S.x - 8, sy, fz + 4.6)],
   ];
-  CAFE.galSign = makeSignpost(pos, f, '눈꽃미술관', items, sgRoot); CAFE.galSign.g.scale.setScalar(1.15);
+  CAFE.galSign = makeSignpost(pos, f, '눈꽃미술관', items, sgRoot); CAFE.galSign.g.scale.setScalar(1.05);
   PROP_BLK.push({ x: pos.x, z: pos.z, r: .45, y: sy });
 }
 xLoad();

@@ -9619,7 +9619,11 @@ const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMa
       vec3 core = mix(uSunCol, vec3(1.0, 0.97, 0.9), 0.55);
       float a = clamp(disc + glow, 0.0, 1.0) * uSunVis; if (a < 0.003) discard;
       gl_FragColor = vec4(core * (disc * 2.2 + glow * 1.3) + uSunCol * glow, a); }` }));
-sunMesh.renderOrder = -4; sunMesh.frustumCulled = false; scene.add(sunMesh);
+sunMesh.renderOrder = -4; sunMesh.frustumCulled = false; scene.add(sunMesh); sunMesh.visible = false;
+// v5.4 해: 빛나는 원반 스프라이트 (모든 기기에서 확실히 보이게)
+const sunTex = canvasTex(256, 256, (g, W) => { const c = W / 2; let r = g.createRadialGradient(c, c, 0, c, c, c); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(.17, 'rgba(255,246,220,1)'); r.addColorStop(.2, 'rgba(255,225,170,.75)'); r.addColorStop(.36, 'rgba(255,200,130,.3)'); r.addColorStop(.62, 'rgba(255,180,110,.1)'); r.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = r; g.fillRect(0, 0, W, W); });
+const sunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false, color: 0xffffff, blending: THREE.AdditiveBlending }));
+sunSpr.renderOrder = -3; sunSpr.frustumCulled = false; scene.add(sunSpr);
 
 /* ---------- 해 계산 (위치·시간) ---------- */
 const TZ_LOC = { 'Asia/Seoul': [37.57, 126.98, '서울'], 'Asia/Pyongyang': [39.03, 125.75, '평양'], 'Asia/Tokyo': [35.68, 139.69, '도쿄'], 'Asia/Shanghai': [31.23, 121.47, '중국'], 'Asia/Hong_Kong': [22.32, 114.17, '홍콩'], 'Asia/Taipei': [25.03, 121.56, '타이베이'], 'Asia/Singapore': [1.35, 103.82, '싱가포르'], 'Asia/Bangkok': [13.75, 100.5, '방콕'], 'Asia/Ho_Chi_Minh': [10.82, 106.63, '베트남'], 'Asia/Saigon': [10.82, 106.63, '베트남'], 'Asia/Jakarta': [-6.2, 106.85, '자카르타'], 'Asia/Manila': [14.6, 120.98, '마닐라'], 'Asia/Kolkata': [28.61, 77.21, '인도'], 'Asia/Calcutta': [28.61, 77.21, '인도'], 'Asia/Dubai': [25.2, 55.27, '두바이'], 'Asia/Ulaanbaatar': [47.92, 106.92, '울란바토르'], 'Asia/Almaty': [43.24, 76.89, '알마티'], 'Asia/Tashkent': [41.3, 69.24, '타슈켄트'],
@@ -9693,7 +9697,9 @@ function skyTick(dt) {
   seaU.uFogC.value.copy(scene.fog.color); seaU.uFogD.value = scene.fog.density;
   dome.position.copy(camera.position); dome.visible = SUN.day > .002 || SUN.tw > .002 || seaNear();
   sunMesh.visible = SUN.vis > .003;
-  if (sunMesh.visible) { const D = 2150; sunMesh.position.copy(camera.position).addScaledVector(sunDir, D); sunMesh.lookAt(camera.position); const sz = D * .085 * (1 + .35 * sstep(10, 0, tgt.deg)); sunMesh.scale.set(sz, sz, 1); sunU.uHorE.value = sunDir.x > 0 ? -(camera.position.y - SY) / 2700 : -1; }
+  sunMesh.visible = false; sunSpr.visible = SUN.vis > .003;
+  if (sunSpr.visible) { const D = 1500; sunSpr.position.copy(camera.position).addScaledVector(sunDir, D); const sz = D * .34 * (1 + .3 * sstep(10, 0, tgt.deg)); sunSpr.scale.set(sz, sz, 1); sunSpr.material.opacity = Math.min(1, SUN.vis); sunSpr.material.color.copy(SUNU.uSunCol.value).lerp(new THREE.Color(1, 1, 1), .35 + .4 * SUN.day); }
+  if (false) { const D = 2150; sunMesh.position.copy(camera.position).addScaledVector(sunDir, D); sunMesh.lookAt(camera.position); const sz = D * .085 * (1 + .35 * sstep(10, 0, tgt.deg)); sunMesh.scale.set(sz, sz, 1); sunU.uHorE.value = sunDir.x > 0 ? -(camera.position.y - SY) / 2700 : -1; }
 }
 function seaNear() { return camera.position.x > 40 || (camera.position.y < -30 && camera.position.x > -60); }
 
@@ -9708,8 +9714,8 @@ surfaces.push(PIER, PEND);
 window.__seaHere = p => p.y > SY - 8 && p.z > BEACH.z0 - 20 && p.z < BEACH.z1 + 20 && shoreS(p.x, p.z) > BEACH.s0 - 6 && p.x < PX1 + 60;
 const SPAWN = V3(seaShoreX(BZ) - 40, 0, BZ - 7); SPAWN.y = BEACH_SURF.at(SPAWN.x, SPAWN.z);
 SPAWNS.sea = () => { teleport(SPAWN.clone(), -Math.PI / 2, () => { P.facing = Math.PI / 2; camPitch = .2; camDist = 9.5; }); setTimeout(() => say(seaHello(), 6), 600); };
-function seaHello() { const r = SUN.rs || {}; if (SUN.alt > H0) return `눈꽃바다에 온 걸 환영한단다! ${LOC.name}의 해는 오늘 ${hm(r.set)}에 진단다. 부두 끝에서 새해 소망 종이배를 띄워 보렴.`;
-  return `눈꽃바다에 온 걸 환영한단다! ${LOC.name}의 해는 ${hm(SUN.now < (r.rise || 0) ? r.rise : (SUN.rsT || {}).rise)}에 저 바다 위로 떠오른단다. 부두 끝에서 새해 소망 종이배를 띄워 보렴.`; }
+function seaHello() { const r = SUN.rs || {}; if (SUN.alt > H0) return `눈꽃바다에 온 걸 환영한단다! 지금 해는 ${dirName(SUN.az)}쪽 하늘에 있고 ${hm(r.set)}에 진단다. 위 ☀️ 칩을 누르면 해를 볼 수 있어. ⛵ 버튼으로 소망 종이배도 띄워 보렴!`;
+  return `눈꽃바다에 온 걸 환영한단다! ${LOC.name}의 해는 ${hm(SUN.now < (r.rise || 0) ? r.rise : (SUN.rsT || {}).rise)}에 저 바다 위로 떠오른단다. ⛵ 버튼을 누르면 소망 종이배를 띄울 수 있어!`; }
 {
   const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: .8, emissive: 0x2a1408, emissiveIntensity: .35 });
   const woodD = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .9 });
@@ -9732,8 +9738,8 @@ function seaHello() { const r = SUN.rs || {}; if (SUN.alt > H0) return `눈꽃�
   const pl = new THREE.PointLight(0xffb86a, 1.6, 26, 1.6); pl.position.set(PEND.c.x, PTOP + 3, BZ); root.add(pl);
   const pl2 = new THREE.PointLight(0xffb86a, 1.2, 30, 1.6); pl2.position.set(PX0 + 8, PTOP + 3, BZ); root.add(pl2);
   // 부두 끝 표지판
-  const lab = makeLabel('⛵ 새해 소망 종이배', '여기서 바다에 띄워요', 6.5); lab.position.set(PEND.c.x - 2.2, PTOP + 3.6, BZ - 3.3); root.add(lab);
-  const lab2 = makeLabel('🌊 눈꽃바다', '새해 첫 해를 보는 바닷가', 9); lab2.position.set(SPAWN.x - 6, SPAWN.y + 6.5, BZ - 14); root.add(lab2);
+  const lab = makeLabel('⛵ 새해 소망 종이배', '여기서 소원을 써서 바다에 띄워요', 11); lab.position.set(PEND.c.x - 1, PTOP + 6.2, BZ - 3.3); root.add(lab);
+  const lab2 = makeLabel('🌊 눈꽃바다', '부두 끝에서 ⛵ 소망 종이배를 띄워요', 9); lab2.position.set(SPAWN.x - 6, SPAWN.y + 6.5, BZ - 14); root.add(lab2);
   // 바닷가 눈 덮인 바위 · 유목 의자 · 모닥 등불
   const rockM = M.rock, snowM = M.snow;
   for (let i = 0; i < 26; i++) { const z = RV(BEACH.z0 - 10, BEACH.z1 + 10), s = RV(-30, -6); if (Math.abs(z - BZ) < 8) continue; const x = seaShoreX(z) + s, y = VY + seaGround(x, z, groundBase(x, z)), r = RV(.6, 1.8);
@@ -9838,7 +9844,8 @@ function soundTick(t, dt) {
   const p = P.mode === 'walk' || P.mode === 'sit' ? P.pos : camera.position;
   const s = shoreS(p.x, p.z), nearZ = Math.max(0, Math.abs(p.z - BZ) - 160), dist = Math.hypot(Math.max(0, -s), nearZ, Math.max(0, p.y - (VY + 6)) * .6);
   const prox = Math.max(0, Math.min(1, 1 - (Math.max(0, s > 0 ? 0 : dist) - 12) / 140));
-  window.__seaMusic = 1 - prox * .72;
+  const atSea = (P.surf && P.surf.zone === 'sea') || prox > .45;   // v5.4 바다에선 파도 소리만
+  window.__seaMusic = atSea ? 0 : 1 - prox * .72;
   if (!soundOn || !AC) return; if (prox <= 0 && !SND) return; sndInit();
   const zz = Math.max(BEACH.z0, Math.min(BEACH.z1, p.z)), h = waveH(0, zz, t), dh = (waveH(0, zz, t + .08) - h) / .08;
   SE.env += ((Math.max(0, dh) * .9 + Math.max(0, h) * .45) - SE.env) * Math.min(1, dt * 3.5);
@@ -9910,14 +9917,19 @@ window.boatNet = (d, peer) => { const b = d.boat || {}; const z = BZ + Math.max(
 /* ---------- 상호작용 ---------- */
 ACT_EXTRA.boat = '⛵ 새해 소망 종이배 띄우기';
 ACT_FN.boat = boatOpen;
-ACT_PROBES.unshift(() => (P.onGround && P.surf === PEND && P.pos.x > PEND.c.x - 1.5) ? 'boat' : null);
+ACT_EXTRA.boatGo = '⛵ 종이배 띄우러 가기';
+ACT_FN.boatGo = () => { teleport(V3(PEND.c.x + .5, PTOP, BZ), -Math.PI / 2, () => { P.facing = Math.PI / 2; camPitch = .25; camDist = 8; setTimeout(boatOpen, 450); }); };
+ACT_PROBES.unshift(() => !P.onGround || !P.surf ? null : (P.surf === PEND && P.pos.x > PEND.c.x - 1.5) ? 'boat' : P.surf.zone === 'sea' ? 'boatGo' : null);
 
 /* ---------- 🌅 새해 첫 해 칩 (공룡소녀 칩 바로 아래) ---------- */
 const chip = document.createElement('button'); chip.className = 'chip btn'; chip.id = 'sunChip'; chip.type = 'button'; chip.textContent = '🌅 1/1 새해 첫 해';
 { const dc = document.getElementById('dinoChip'), sky = document.getElementById('skyChip'), ref = dc || sky; if (ref && ref.parentNode) ref.parentNode.insertBefore(chip, ref.nextSibling); else { const tl = document.getElementById('tl'); if (tl) tl.appendChild(chip); } }
 const cap = document.createElement('div'); cap.id = 'nyCap'; document.body.appendChild(cap);
 let taps = [];
-chip.addEventListener('click', e => { e.stopPropagation(); const n = performance.now(); taps = taps.filter(x => n - x < 1600); taps.push(n); if (taps.length >= 5) { taps = []; sunPreview('newyear'); return; } if (P.mode === 'intro') return; goSpace('sea'); canvas.focus(); });
+chip.addEventListener('click', e => { e.stopPropagation(); const n = performance.now(); taps = taps.filter(x => n - x < 1600); taps.push(n); if (taps.length >= 5) { taps = []; sunPreview('newyear'); return; } if (P.mode === 'intro') return; if (atSeaNow() && SUN.alt > H0) { lookSun(); canvas.focus(); return; } goSpace('sea'); canvas.focus(); });
+const atSeaNow = () => !!(P.surf && P.surf.zone === 'sea');
+const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'], dirName = az => DIRS[Math.round(((az * 180 / Math.PI) % 360 + 360) % 360 / 45) % 8];
+function lookSun() { camYaw = Math.atan2(-sunDir.x, -sunDir.z); camPitch = -.15; camDist = 7; say(`해는 지금 ${dirName(SUN.az)}쪽 하늘에 있단다! 바다 쪽(동쪽)에서 떠서 ${dirName(SUN.az) === '남' ? '남쪽 하늘을 지나 ' : ''}서쪽으로 진단다.`, 5); }
 const NY = { done: {}, capT: 0, label: null };
 function nyLabel(on) {
   if (on && !NY.label) { const tex = canvasTex(1024, 300, (g, W, H) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 120px ${HAND}`; g.shadowColor = 'rgba(255,150,40,.95)'; g.shadowBlur = 30; g.fillStyle = '#fff1c2'; g.fillText(`${NY.year || nyInfo(SUN.now).year} Happy New Year`, W / 2, 105); g.font = `700 84px ${HAND}`; g.fillStyle = '#ffd9a0'; g.fillText('새해 복 많이 받으세요', W / 2, 225); });
@@ -9938,7 +9950,8 @@ function chipTick(dt) {
   const now = SUN.now || Date.now(), ny = nyInfo(now), d = new Date(now), isNY = d.getMonth() === 0 && d.getDate() === 1, rise = ny.rise;
   NY.year = ny.year;
   let txt;
-  if (isNY && rise && now < rise) { const m = Math.ceil((rise - now) / 6e4); txt = m <= 90 ? `🌅 새해 첫 해까지 ${m}분!` : `🌅 오늘 ${hm(rise)} 새해 첫 해`; }
+  if (!isNY && atSeaNow()) txt = SUN.alt > H0 ? `☀️ 해 쪽 보기 · 해넘이 ${hm((SUN.rs || {}).set)}` : `🌅 해돋이 ${hm(now < ((SUN.rs || {}).rise || 0) ? SUN.rs.rise : (SUN.rsT || {}).rise)} · 1/1 ${hm(rise)}`;
+  else if (isNY && rise && now < rise) { const m = Math.ceil((rise - now) / 6e4); txt = m <= 90 ? `🌅 새해 첫 해까지 ${m}분!` : `🌅 오늘 ${hm(rise)} 새해 첫 해`; }
   else if (isNY && rise && now < rise + 3 * 3600e3) txt = `🌅 ${ny.year} 새해 첫 해가 떴어요!`;
   else if (isNY) txt = `🌅 ${ny.year} 새해 복 많이 받으세요`;
   else { const dd = Math.round((new Date(ny.year, 0, 1).getTime() - midnight(now)) / 864e5); txt = `🌅 1/1 ${hm(rise)} 새해 첫 해${dd > 0 && dd < 40 ? ' · D-' + dd : ''}`; }

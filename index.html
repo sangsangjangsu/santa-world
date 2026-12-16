@@ -8167,6 +8167,242 @@ window.__sky = S; window.__skyDbg = () => ({ DR, FW, HS, U, dGroup });
 
 
 /* ===================================================================== */
+/*  🌌 핑크 오로라 + 순둥하트곰 선물                                       */
+/*  - 12월 17일엔 오후 3~4시(한국 시간) 한 시간                            */
+/*  - 12월 18일부터는 매일 밤 11시 하늘쇼가 끝나면 바로(23:05~23:15) 10분   */
+/*  - 산타마을 하늘에 분홍 오로라가 커튼처럼 너울너울 흘러가요 (하늘도 밤처럼) */
+/*  - 2분마다: 앞 커튼이 양옆으로 열리고 → 순둥하트곰이 커다란 선물을 안고   */
+/*    나와 "안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~"                 */
+/*    → 곰이 커튼을 위에서부터 스르륵 내리고 다시 안으로 쏙 들어가요         */
+/*  - 처음 만나면 하트곰 선물 별사탕 5개 (한 번)                             */
+/*  미리 보기: ?aurora (또는 ?aurora=25 → 한 바퀴 중 25초 지점), 🌌 칩 5번 톡톡 */
+/* ===================================================================== */
+(() => {
+const KST = 9 * 3600e3;
+const AUR = { start: 0, end: 0, CYC: 120, D: 230, base: 42, L: 68, first: Date.UTC(2026, 11, 17, 15, 0, 0) - KST, firstEnd: Date.UTC(2026, 11, 17, 16, 0, 0) - KST, nightH: 23, nightM: 5, nightMin: 10 };
+// 지금 진행 중이거나 다음에 열릴 오로라 시간 (한국 시간 기준이라 모든 친구가 같이 봐요)
+function auroraWin(now) {
+  if (now < AUR.firstEnd) return { start: AUR.first, end: AUR.firstEnd, special: true };
+  const k = new Date(now + KST); let d = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
+  const d18 = Date.UTC(2026, 11, 18); if (d < d18) d = d18;
+  for (let i = 0; i < 3; i++, d += 864e5) { const st = d + (AUR.nightH * 60 + AUR.nightM) * 6e4 - KST, en = st + AUR.nightMin * 6e4; if (now < en) return { start: st, end: en, special: false }; }
+  return { start: 0, end: 0 };
+}
+const dayKeyA = now => { const k = new Date(now + KST); return k.getUTCFullYear() * 10000 + (k.getUTCMonth() + 1) * 100 + k.getUTCDate(); };
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const A = { on: false, preview: false, p0: 0, pOff: 0, k: 0, root: null, built: false, curt: [], bear: null, look: true, lookK: 0, cyc: -1, said: -1, fwd: new THREE.Vector3(0, 0, -1), hearts: [], bub: null, bubK: 0 };
+window.__auroraDim = 0;
+const UT = { value: 0 }, UA = { value: 0 };
+
+/* ---------- 오로라 커튼 셰이더 ---------- */
+function curtainMat(ph, gap, centerK, br) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uT: UT, uA: UA, uPh: { value: ph }, uGap: { value: gap }, uOpen: { value: 0 }, uLow: { value: 0 }, uCK: { value: centerK }, uBr: { value: br } },
+    vertexShader: `uniform float uT, uPh, uCK; varying vec2 vUv; varying float vX;
+      void main(){ vUv = uv; vec3 p = position; float x = p.x, c = abs(uv.x - .5);
+        float amp = mix(uCK, 1.0, smoothstep(.06, .24, c));
+        p.z += (sin(x * .011 + uT * .16 + uPh) * 26.0 + sin(x * .029 - uT * .27 + uPh * 2.0) * 10.0) * amp;   // 커튼 주름이 너울너울
+        p.x += sin(uv.y * 2.6 + uT * .45 + x * .012 + uPh) * 5.0 * uv.y;                                       // 위쪽은 바람에 살랑
+        p.y += sin(x * .017 + uT * .33 + uPh) * 6.0 * uv.y;
+        vX = x; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float uT, uA, uPh, uGap, uOpen, uLow, uBr; varying vec2 vUv; varying float vX;
+      float h1(float n){ return fract(sin(n) * 43758.5453); }
+      float vn(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+      void main(){ float u = vUv.x, v = vUv.y, fl = uT * .8;
+        float rays = .35 + .65 * vn(vX * .21 + fl * 2.2 + uPh * 13.0) * (.55 + .45 * vn(vX * .047 - fl * .6 + uPh * 3.0));   // 세로 빛줄기가 옆으로 흘러가요
+        rays = pow(rays, 1.5);
+        float hem = smoothstep(.0, .045, v) * exp(-v * 3.2);            // 아래 밝은 단
+        float body = smoothstep(.02, .3, v) * (1.0 - smoothstep(.4, 1.0, v));
+        float wave = .6 + .4 * sin(vX * .016 - uT * 1.05 + uPh);         // 밝은 물결이 커튼 따라 흘러가요
+        vec3 hot = vec3(1.0, .62, .88), pink = vec3(1.0, .3, .7), vio = vec3(.66, .38, 1.0);
+        vec3 col = mix(hot, pink, smoothstep(.0, .18, v)); col = mix(col, vio, smoothstep(.38, .95, v));
+        float a = (hem * 1.7 + body * .75) * rays * wave;
+        a *= smoothstep(.0, .12, u) * smoothstep(1.0, .88, u);
+        if (uGap > 0.0) {   // 앞 커튼: 가운데가 열렸다가, 위에서부터 스르륵 내려와 닫혀요
+          float c = abs(u - .5), w = uGap * uOpen, g = 1.0 - smoothstep(w * .45, w, c);
+          float top = 1.08 - uLow * 1.16; g *= 1.0 - smoothstep(top - .06, top, v);
+          float rim = smoothstep(w * .3, w, c) * (1.0 - smoothstep(w, w * 1.35, c)) * uOpen * (1.0 - uLow);
+          a = a * (1.0 - g) + rim * .35 * (1.0 - v); }
+        gl_FragColor = vec4(col * (1.0 + hem * .9), a * uA * uBr); }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+}
+function curtain(W, H, z, y, ph, gap, ck, br) {
+  const g = new THREE.PlaneGeometry(W, H, 200, 10); g.translate(0, H / 2, 0);
+  const m = new THREE.Mesh(g, curtainMat(ph, gap, ck, br)); m.position.set(0, y, z); m.frustumCulled = false; m.renderOrder = 5; A.root.add(m); A.curt.push(m); return m;
+}
+
+/* ---------- 말풍선 · 하트 ---------- */
+function bubbleTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const g = c.getContext('2d');
+  const r = 70, x = 30, y = 20, w = 964, h = 300;
+  g.fillStyle = 'rgba(255,246,252,.95)'; g.strokeStyle = '#ff8cc6'; g.lineWidth = 12;
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.lineTo(560, y + h); g.lineTo(512, 385); g.lineTo(470, y + h); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#d63f8c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 74px Gaegu, "Nanum Pen Script", sans-serif';
+  g.fillText('안녕~ 널 만나서 난 행복해~~', 512, 112); g.fillText('네가 행복하길 바래~~', 512, 222);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+function heartTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ff7ab8'; g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♥', 32, 36); return new THREE.CanvasTexture(c); }
+
+/* ---------- 만들기 ---------- */
+function build() {
+  if (A.built) return true; A.built = true;
+  const root = A.root = new THREE.Group(); root.visible = false; scene.add(root);
+  // 분홍빛 하늘 번짐
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6fb8, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  glow.scale.set(900, 360, 1); glow.position.set(0, AUR.base + 70, -60); root.add(glow); A.glow = glow;
+  // 커튼 5겹: 맨 앞(가운데가 열리는 커튼) → 뒤로 갈수록 크고 높게
+  A.front = curtain(560, 150, 34, AUR.base, .3, .1, .12, 1.35);
+  curtain(640, 165, -26, AUR.base + 6, 2.1, 0, .25, .9);
+  curtain(760, 185, -90, AUR.base + 16, 4.3, 0, 1, .75);
+  curtain(880, 200, -160, AUR.base + 28, 5.9, 0, 1, .6);
+  curtain(980, 210, -230, AUR.base + 40, 7.7, 0, 1, .45);
+  // 말풍선
+  const bm = new THREE.SpriteMaterial({ map: bubbleTex(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false });
+  A.bub = new THREE.Sprite(bm); A.bub.scale.set(84, 32.8, 1); A.bub.renderOrder = 9; root.add(A.bub);
+  const hm = new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(hm.clone()); s.visible = false; root.add(s); A.hearts.push({ s, life: 0, v: new THREE.Vector3() }); }
+  return true;
+}
+function buildBear() {
+  if (A.bear || !XMODELS.bear || !A.root) return;
+  const src = BEARZ.o || XMODELS.bear, o = src.clone(true); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(AUR.L / XMODELS.bear.userData.h);
+  const BU = { uBr: { value: 0 }, uFid: { value: 0 }, uHug: { value: .55 }, uT: { value: 0 }, uMin: { value: new THREE.Vector3() }, uSz: { value: new THREE.Vector3(1, 1, 1) } };
+  if (BEARZ.U) { BU.uMin.value.copy(BEARZ.U.uMin.value); BU.uSz.value.copy(BEARZ.U.uSz.value); }
+  o.traverse(m => { if (!m.isMesh) return; const m0 = m.material;
+    if (BEARZ.mat && m0 === BEARZ.mat) { const mt = m0.clone(), ob = m0.onBeforeCompile; mt.onBeforeCompile = sh => { ob(sh); Object.assign(sh.uniforms, BU); }; mt.customProgramCacheKey = () => 'auroraBear'; mt.fog = false; mt.emissive = new THREE.Color(0xffeef8); mt.emissiveIntensity = .5; m.material = mt; }
+    else { const mt = m0.clone(); mt.fog = false; m.material = mt; } m.frustumCulled = false; });
+  const g = new THREE.Group(), b = new THREE.Group(); g.add(b); b.add(o);
+  const bb = new THREE.Box3().setFromObject(o); o.position.x -= (bb.min.x + bb.max.x) / 2; o.position.z -= (bb.min.z + bb.max.z) / 2; o.position.y -= bb.min.y;
+  const W = bb.max.x - bb.min.x, Dp = bb.max.z - bb.min.z, H = bb.max.y - bb.min.y;
+  // 커다란 선물 상자 (분홍 상자 · 하얀 리본 · 금빛 매듭)
+  const gift = new THREE.Group(), gw = W * .46;
+  const pinkM = new THREE.MeshStandardMaterial({ color: 0xff7ab4, roughness: .55, emissive: 0xff4f96, emissiveIntensity: .32, fog: false });
+  const ribM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .4, emissive: 0xfff0f6, emissiveIntensity: .45, fog: false });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xffd36a, roughness: .3, metalness: .4, emissive: 0x8a5a10, emissiveIntensity: .7, fog: false });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(gw, gw * .72, gw * .8), pinkM); gift.add(box);
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(gw * .16, gw * .82, gw * .82), ribM); gift.add(r1);
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(gw * 1.02, gw * .82, gw * .16), ribM); gift.add(r2);
+  const lid = new THREE.Group(); lid.position.y = gw * .4; gift.add(lid);
+  lid.add(new THREE.Mesh(new THREE.BoxGeometry(gw * 1.08, gw * .14, gw * .88), pinkM).translateY(gw * .07));
+  lid.add(new THREE.Mesh(new THREE.BoxGeometry(gw * .17, gw * .15, gw * .9), ribM).translateY(gw * .075));
+  for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.TorusGeometry(gw * .14, gw * .05, 8, 18), goldM); t.position.set(s * gw * .13, gw * .22, 0); t.rotation.z = s * .5; t.scale.set(1.2, .8, 1); lid.add(t); }
+  lid.add(new THREE.Mesh(new THREE.SphereGeometry(gw * .07, 12, 10), goldM).translateY(gw * .2));
+  gift.position.set(0, H * .27, Dp * .5 + gw * .2); gift.rotation.x = -.08; b.add(gift);
+  // 곰을 비추는 분홍 빛
+  const l1 = new THREE.PointLight(0xffd6ec, 1.4, 160, 1.2); l1.position.set(0, H * .7, Dp + 40); g.add(l1);
+  g.visible = false; A.root.add(g);
+  A.bear = { g, b, o, gift, lid, U: BU, H, W, Dp };
+}
+
+/* ---------- 지금이 언제? ---------- */
+function curT(now) {   // 쇼 시작부터 지난 초 (미리 보기 포함) · 아니면 null
+  if (A.preview) { const t = (performance.now() - A.p0) / 1000 + A.pOff; return t < AUR.CYC + 12 ? t : null; }
+  return AUR.start && now >= AUR.start && now < AUR.end ? (now - AUR.start) / 1000 : null;
+}
+function place(snap) {
+  const want = P.pos.clone().addScaledVector(A.fwd, AUR.D); want.y = P.pos.y;
+  if (snap || A.root.position.distanceTo(want) > 70) A.root.position.lerp(want, snap ? 1 : .02);
+  A.root.rotation.y = Math.atan2(P.pos.x - A.root.position.x, P.pos.z - A.root.position.z);
+}
+function start(preview, off = 0) {
+  build(); A.preview = !!preview; A.p0 = performance.now(); A.pOff = off; A.on = true; A.look = true; A.cyc = -1; A.said = -1;
+  A.fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)); if (P.mode === 'intro') A.fwd.set(0, 0, -1); place(true);
+  chip.classList.add('live'); toast('🌌 산타마을 하늘에 분홍 오로라가 떴어요! 하늘을 올려다보세요');
+}
+function stop() { A.on = false; A.preview = false; chip.classList.remove('live'); toast('🌌 오로라가 사르르 사라졌어요. 하트곰이 밤 11시 하늘쇼 끝나고 또 만나재요~'); }
+
+/* ---------- 하트곰 한 바퀴 (2분) ---------- */
+function bearTick(ct, t, dt) {
+  const B = A.bear, F = A.front.material.uniforms;
+  // 0~5초 커튼이 양옆으로 열려요 · 31~37초 하트곰이 커튼을 위에서부터 내려요 · 42초 뒤엔 다시 닫힌 커튼
+  F.uOpen.value = ct < 42 ? ss(0, 5, ct) : 0; F.uLow.value = ct < 42 ? ss(31, 37, ct) : 0;
+  if (!B) return;
+  const vis = ct > 1.5 && ct < 43; B.g.visible = vis; if (!vis) { A.bubK = 0; return; }
+  const inK = ss(2, 10, ct), outK = ss(36, 42.5, ct), sc = Math.max(.001, ss(1.5, 5, ct) * (1 - ss(39, 43, ct) * .85));
+  B.g.position.set(0, AUR.base - 4 + Math.sin(t * .9) * 1.6 + ss(29, 33, ct) * 7 * (1 - ss(34, 38, ct)), -40 + 44 * inK - 58 * outK);   // 앞으로 나왔다가 · 커튼 내릴 땐 살짝 발돋움 · 다시 안으로 쏙
+  B.g.scale.setScalar(sc);
+  B.b.rotation.z = Math.sin(t * 2.2) * .07 * ss(10, 12, ct) * (1 - ss(28, 30, ct));   // 안녕~ 좌우로 살랑
+  B.b.rotation.x = -ss(29, 33, ct) * .12 * (1 - ss(35, 38, ct));
+  const U = B.U; U.uT.value = t; U.uBr.value = Math.sin(t * 1.4) * .5 + .5; U.uFid.value = ct > 10 && ct < 28 ? Math.sin(t * 3) * .6 : 0;
+  U.uHug.value = .55 * (1 - ss(29, 32, ct)) + .15;   // 선물을 꼭 안고 있다가 커튼을 내릴 땐 팔을 풀어요
+  B.gift.visible = ct < 33; B.lid.position.y = B.W * .25 + (ct > 12 && ct < 26 ? Math.abs(Math.sin(t * 5)) * B.W * .05 : 0);
+  // 말풍선
+  const sayOn = ct > 10.5 && ct < 28; A.bubK += ((sayOn ? 1 : 0) - A.bubK) * Math.min(1, dt * 4);
+  A.bub.material.opacity = A.bubK; A.bub.visible = A.bubK > .01; A.bub.position.set(0, B.g.position.y + B.H * sc + 14, B.g.position.z + 6);
+  // 하트 뿅뿅
+  if (sayOn && Math.random() < dt * 9) { const h = A.hearts.find(x => x.life <= 0); if (h) { h.life = 3; h.s.visible = true; h.s.position.set((Math.random() - .5) * B.W * .5, B.g.position.y + B.H * .5, B.g.position.z + B.Dp * .6 + 4); h.v.set((Math.random() - .5) * 6, 6 + Math.random() * 5, 2); } }
+  // 인사 (한 바퀴에 한 번)
+  if (ct > 11 && A.said !== A.cyc && P.mode !== 'intro') { A.said = A.cyc;
+    bearSay('안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~ 💗', 6);
+    try { merVoice('안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~'); } catch (e) {}
+    if (!A.preview) { try { const key = 'santaworld.aurora.gift.' + dayKeyA(Date.now()); if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); setTimeout(() => starAdd(5, '순둥하트곰의 오로라 선물 🎁'), 2600); } } catch (e) {} } }
+}
+function heartTick(dt) { for (const h of A.hearts) { if (h.life <= 0) continue; h.life -= dt; h.s.position.addScaledVector(h.v, dt); const k = Math.max(0, h.life / 3); h.s.material.opacity = k; const s = 3 + (1 - k) * 3; h.s.scale.set(s, s, 1); if (h.life <= 0) h.s.visible = false; } }
+
+/* ---------- 칩 ---------- */
+const st = document.createElement('style');
+st.textContent = `#auroraChip{cursor:pointer;background:linear-gradient(180deg,#ffe6f6,#f7b6e0)!important;color:#7a1a52!important}
+#auroraChip.live{animation:aurPulse 1.3s ease-in-out infinite}#auroraChip[hidden]{display:none!important}
+@keyframes aurPulse{0%,100%{box-shadow:0 0 10px rgba(255,140,210,.5)}50%{box-shadow:0 0 26px rgba(255,120,220,.95)}}
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+#auroraChip{order:2;position:relative;width:30px;height:30px;padding:0!important;font-size:0!important;display:grid;place-items:center;margin-bottom:14px;overflow:visible}
+#auroraChip::before{content:"🌌";font-size:15px;line-height:1}
+#auroraChip::after{content:"오로라";position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font:700 10px/1 var(--body);color:#fff;text-shadow:0 0 3px #2b1416,0 1px 2px #2b1416,0 0 2px #2b1416}}`;
+document.head.appendChild(st);
+const chip = document.createElement('button'); chip.className = 'chip btn'; chip.id = 'auroraChip'; chip.type = 'button'; chip.textContent = '🌌 핑크 오로라';
+{ const ref = document.getElementById('skyChip'), tl = document.getElementById('tl'); if (ref && ref.parentNode) ref.parentNode.insertBefore(chip, ref); else if (tl) tl.appendChild(chip); }
+const KR = () => new Date().getTimezoneOffset() === -540;
+const lt = ms => { try { return new Date(ms).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }).replace(':00', '시').replace(/^(오[전후] \d+)$/, '$1시'); } catch (e) { return ''; } };
+const sameDay = (a, b) => { const x = new Date(a), y = new Date(b); return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); };
+const whenTxt = (ms, now) => (sameDay(ms, now) ? '오늘 ' : sameDay(ms, now + 864e5) ? '내일 ' : `${new Date(ms).getMonth() + 1}/${new Date(ms).getDate()} `) + lt(ms);
+let taps = [], chipT = 0;
+chip.addEventListener('click', () => {
+  if (A.on) { A.look = !A.look; toast(A.look ? '🌌 오로라를 올려다봐요' : '원래 화면으로'); return; }
+  const n = performance.now(); taps = taps.filter(x => n - x < 2200); taps.push(n);
+  if (taps.length >= 5) { taps = []; toast('🌌 핑크 오로라 미리 보기!'); start(true); return; }
+  const w = auroraWin(Date.now()); if (!w.start) return;
+  toast(w.special ? `🌌 ${whenTxt(w.start, Date.now())}부터 1시간, 산타마을 하늘에 핑크 오로라가 떠요! 하트곰이 선물을 들고 나와요` : `🌌 ${whenTxt(w.start, Date.now())}, 밤 11시 하늘쇼가 끝나면 바로 핑크 오로라가 떠요!`);
+});
+function chipTick(dt, now) {
+  chipT -= dt; if (chipT > 0) return; chipT = .5;
+  const w = auroraWin(now); AUR.start = w.start; AUR.end = w.end; const el = (now - w.start) / 1000; let txt;
+  if (A.on) txt = A.look ? '🌌 핑크 오로라 진행 중!' : '🌌 핑크 오로라 · 하늘 보기';
+  else if (el < 0) { const m = Math.ceil(-el / 60); txt = m <= 60 ? `🌌 핑크 오로라까지 ${m}분` : (w.special ? `🌌 ${whenTxt(w.start, now)} 핑크 오로라` : '🌌 하늘쇼 끝나면 오로라'); }
+  else txt = '🌌 핑크 오로라';
+  if (chip.textContent !== txt) chip.textContent = txt;
+  chip.hidden = P.mode === 'selfie' || !w.start;
+}
+
+/* ---------- 카메라: 하트곰 쪽 올려다보기 ---------- */
+const lkV = new THREE.Vector3(), lkF = new THREE.Vector3();
+function lookTick(dt) {
+  const want = A.on && A.look && (P.mode === 'walk' || P.mode === 'sit' || P.mode === 'sled') ? 1 : 0; A.lookK += (want - A.lookK) * Math.min(1, dt * 2.5);
+  if (A.lookK > .001 && A.root) { lkV.set(0, AUR.base + 26, 0); A.root.localToWorld(lkV); lkV.sub(camera.position).normalize(); camera.getWorldDirection(lkF);
+    const w = Math.max(0, Math.min(1, Math.asin(Math.max(-1, Math.min(1, lkV.y))) - Math.asin(Math.max(-1, Math.min(1, lkF.y))))); camera.rotateX(w * A.lookK); }
+}
+
+tickers.push((t, dt) => {
+  try {
+    const now = Date.now(); if (!AUR.start || now >= AUR.end) { const w = auroraWin(now); AUR.start = w.start; AUR.end = w.end; } chipTick(dt, now);
+    if (!A.on && !A.preview && AUR.start && now >= AUR.start && now < AUR.end - 3000 && P.mode !== 'intro') start(false);
+    const el = A.on ? curT(now) : null;
+    if (A.on && el == null) stop();
+    A.k += ((A.on ? 1 : 0) - A.k) * Math.min(1, dt * .5); window.__auroraDim = A.k;
+    if (A.root) {
+      A.root.visible = A.k > .01; UA.value = A.k; UT.value = t;
+      if (A.root.visible) { place(false); if (!A.bear) buildBear();
+        const ct = el != null ? ((el % AUR.CYC) + AUR.CYC) % AUR.CYC : 200; const cy = el != null ? Math.floor(el / AUR.CYC) : -1; if (cy !== A.cyc) A.cyc = cy;
+        bearTick(ct, t, dt); heartTick(dt); A.glow.material.opacity = .32 * A.k; }
+    }
+    lookTick(dt);
+  } catch (e) { console.error('오로라', e); A.on = false; }
+});
+window.auroraShow = (off = 0) => start(true, off); window.__aurora = { A, AUR };
+{ const m = /[?&]aurora(?:=(\d+))?/.exec(location.search); if (m) { const off = +(m[1] || 0); const go = () => { if (P.mode === 'intro') return setTimeout(go, 500); start(true, off); }; setTimeout(go, 1500); } }
+})();
+
+
+/* ===================================================================== */
 /*  🪁 HUB 연날리기 언덕 (2026-12-14)                                      */
 /*  광장 동쪽 가장자리에 붙은 높은 눈 언덕. 꼭대기 연 가게에서 별사탕 3개로  */
 /*  연(하트·눈꽃·산타·별)을 골라 바람에 날려요. 당기기(Q)·줄 풀기(R).       */
@@ -9671,7 +9907,8 @@ function sunCompute() {
   const p = sunPos(now); SUN.alt = p.alt; SUN.az = p.az;
   const key = midnight(now) + '|' + LOC.lat + ',' + LOC.lon; if (SUN.rsKey !== key) { SUN.rsKey = key; SUN.rs = riseSet(midnight(now)); SUN.rsT = riseSet(midnight(now) + 864e5 + 3.6e6); }
   const deg = p.alt * 180 / Math.PI;
-  const tgtDay = SUN.real ? sstep(-4, 9, deg) : 0, tgtTw = SUN.real ? Math.max(0, 1 - Math.abs(deg - 1) / 11) * (deg > -12 ? 1 : 0) : 0, tgtVis = SUN.real ? sstep(-1.6, .4, deg) : 0;
+  let tgtDay = SUN.real ? sstep(-4, 9, deg) : 0, tgtTw = SUN.real ? Math.max(0, 1 - Math.abs(deg - 1) / 11) * (deg > -12 ? 1 : 0) : 0, tgtVis = SUN.real ? sstep(-1.6, .4, deg) : 0;
+  { const dk = 1 - (window.__auroraDim || 0); tgtDay *= dk; tgtTw *= dk; tgtVis *= dk; }   // 🌌 핑크 오로라 땐 하늘이 밤처럼 어두워져요
   return { tgtDay, tgtTw, tgtVis, deg };
 }
 const sunDir = V3(0, -1, 0);

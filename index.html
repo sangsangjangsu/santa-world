@@ -3893,7 +3893,7 @@ function peerAvatar(pr) {
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0 };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -5412,7 +5412,7 @@ function mzGen() {
   // 막다른 길이 너무 많지 않게 벽 몇 개를 더 터요 (작은 고리)
   for (let k = 0; k < 7; k++) { if (Math.random() < .5) { const i = 1 + (Math.random() * (N - 1) | 0), j = Math.random() * N | 0; vW[i][j] = 0; } else { const j = 1 + (Math.random() * (N - 1) | 0), i = Math.random() * N | 0; hW[j][i] = 0; } }
   MZ.inI = 3 + (Math.random() * (N - 6) | 0); MZ.outI = Math.random() < .5 ? Math.random() * 3 | 0 : N - 1 - (Math.random() * 3 | 0);
-  hW[N][MZ.inI] = 0; hW[0][MZ.outI] = 0;
+  hW[N][MZ.inI] = 0; hW[0][MZ.outI] = 0; MZ.hW = hW; MZ.vW = vW;   // 🏃 눈꼬마 술래잡기가 길을 찾을 때 써요
   MZ.walls = []; const segs = [], posts = new Set();
   for (let j = 0; j <= N; j++) for (let i = 0; i < N; i++) if (hW[j][i]) { const w = { x: O.x + (i + .5) * cs, z: O.z + j * cs, hx: cs / 2 + T / 2, hz: T / 2, rot: 0 }; MZ.walls.push(w); posts.add(i + ',' + j); posts.add(i + 1 + ',' + j); }
   for (let i = 0; i <= N; i++) for (let j = 0; j < N; j++) if (vW[i][j]) { const w = { x: O.x + i * cs, z: O.z + (j + .5) * cs, hx: T / 2, hz: cs / 2 + T / 2, rot: Math.PI / 2 }; MZ.walls.push(w); posts.add(i + ',' + j); posts.add(i + ',' + (j + 1)); }
@@ -6376,6 +6376,7 @@ function scAdd(s) {
 }
 function scComplete(s) {
   if (s.done || !s.shape) return; s.done = true; scDeco(s, true); scSave(); scLabel(s);
+  if (window.swDex) window.swDex('sculpt', s.shape);   // 📖 도감
   const nm = SC_SHAPES[s.shape].nm, top = s.c.clone().setY(s.c.y + 3); snowHitFx(top, true); heartBurst(top); sfx('portal');
   avPlay(player, 'Cheer', .2); P.animLock = 1.6; P.animName = 'Cheer';
   let last = 0; try { last = +localStorage.getItem(SC.rkey) || 0; } catch (e) {}
@@ -6557,6 +6558,7 @@ function fishPress() {
   F.show = { g, t: 0, from: F.seat.fish.p.clone().setY(CAMP.c.y + .1), to: P.pos.clone().add(new THREE.Vector3(0, 2.1, 0)).lerp(F.seat.fish.p.clone().setY(CAMP.c.y + 2.2), .45), big: heart };
   F.seat.fish.ripT = 1; sfx('jump');
   if (g.userData.hat) nm = '산타모자 ' + nm;
+  if (window.swDex) window.swDex('fish', nm);   // 📖 도감
   if (heart) { starAdd(F.reward, '하트 물고기를 낚았어요!'); heartBurst(F.show.to.clone()); iceCandyPop(F.show.to.clone(), F.reward); fishBtn.textContent = `💗 하트 물고기! 별사탕 +${F.reward}`; say(pick(['우와, 하트 물고기다! 별사탕 5개를 선물하마. 호호호!', '반짝반짝 하트 물고기를 낚았구나! 별사탕 5개 받으렴!']), 4); }
   else { fishBtn.textContent = `🐟 ${nm}를 낚았어요!`; toast(`🐟 ${nm}를 낚았어요 · 다시 놓아 줄게요`); }
 }
@@ -8167,6 +8169,405 @@ window.__sky = S; window.__skyDbg = () => ({ DR, FW, HS, U, dGroup });
 
 
 /* ===================================================================== */
+/*  📖 산타월드 수첩 (2026-12-17)                                          */
+/*  - 📖 도감 모으기: 물고기 · 눈조각 · 연 · 키링 · 포토존 포즈            */
+/*      처음 만나면 도감에 등록, 한 칸을 다 채우면 별사탕 5개 (한 번)       */
+/*  - 🐾 동물 친구: 모닥냥 · 별순록 · 순둥하트곰에게 간식(하루 3번)        */
+/*      하트 10칸 친밀도 → 친구(3) · 단짝(6, 캠핑장에서 졸졸 따라와요)     */
+/*      · 소울메이트(10, 하루 한 번 특별한 인사)                          */
+/*  - 🏆 함께 놀이: ❄ 눈싸움 1분 대결(친구도 같이) · 🛷 썰매 언덕 기록     */
+/*      (💨 밀기 연타) · 🌀 미로 탈출 + 🏃 눈꼬마 술래잡기 · 친구 기록판   */
+/*  오른쪽 위 📖 도감 버튼 · window.swDex(c, id) 로 다른 곳에서 등록        */
+/* ===================================================================== */
+(() => {
+const LSK = 'santaworld.';
+const ld = (k, d) => { try { const v = localStorage.getItem(LSK + k); return v == null ? d : JSON.parse(v) || d; } catch (e) { return d; } };
+const sv = (k, v) => { try { localStorage.setItem(LSK + k, JSON.stringify(v)); } catch (e) {} };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtS = s => !s ? '-' : s >= 60 ? `${Math.floor(s / 60)}분 ${Math.floor(s % 60)}초` : `${s.toFixed(1)}초`;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const meName = () => (myName || '나').slice(0, 10);
+
+/* ---------- 📖 도감 ---------- */
+const SC_IC = { bunny: '🐰', bear: '🐻', cat: '🐱', penguin: '🐧', duck: '🦆', heart: '🤍' };
+const FISH_IC = ['❄️', '✨', '🫧', '🍭', '☁️', '🌌'];
+const CATS = [
+  { id: 'fish', ic: '🐟', nm: '물고기', where: '별빛 캠핑장 가운데 얼음 낚시터', go: 'camp', items: ICE_FISH_NAMES.map((n, i) => [n, n, FISH_IC[i] || '🐟']).concat([['산타모자', '산타모자 물고기', '🎅'], ['하트 물고기', '하트 물고기', '💗']]) },
+  { id: 'sculpt', ic: '⛄', nm: '눈조각', where: '눈조각 체험장 (눈뭉치를 다 붙이면 완성)', go: 'gallery', items: SC_KEYS.map(k => [k, SC_SHAPES[k].nm, SC_IC[k] || '⛄']) },
+  { id: 'kite', ic: '🪁', nm: '연', where: '광장 동쪽 연날리기 언덕', go: 'kite', items: [['heart', '하트 연', '💗'], ['flake', '눈꽃 연', '❄️'], ['santa', '산타 연', '🎅'], ['star', '별 연', '⭐']] },
+  { id: 'key', ic: '🔑', nm: '키링', where: '겨울 놀이터 굿즈샵 · 눈꽃 미로 구석', go: 'winter', items: KEYS.map((k, i) => [String(i), k[0], '🔑']) },
+  { id: 'pose', ic: '📸', nm: '포토존 포즈', where: '라운지 선물상자 포토존에서 사진 찍기', go: 'hall', items: POSES.map((p, i) => [p.name, p.name, ['🙌', '👋', '🤗'][i] || '📸']) },
+];
+const DEX = ld('dex', {}), DEX_DONE = ld('dexDone', {});
+const has = (c, id) => c === 'key' ? owned.includes(+id) : (DEX[c] || []).includes(id);
+const dexCount = cat => cat.items.filter(it => has(cat.id, it[0])).length;
+function dexAdd(c, id) {
+  const cat = CATS.find(x => x.id === c); if (!cat) return; id = String(id); const it = cat.items.find(x => x[0] === id); if (!it) return;
+  if (c !== 'key') { const a = DEX[c] = DEX[c] || []; if (a.includes(id)) return; a.push(id); sv('dex', DEX); }
+  const n = dexCount(cat), N = cat.items.length;
+  setTimeout(() => toast(`📖 도감에 새로 등록! ${it[2]} ${it[1]} · ${cat.nm} ${n}/${N}`), 1800); btnPing();
+  if (n >= N && !DEX_DONE[c]) { DEX_DONE[c] = 1; sv('dexDone', DEX_DONE); setTimeout(() => { starAdd(5, `${cat.nm} 도감 완성!`); heartBurst(P.pos.clone().add(V3(0, 2, 0))); }, 3800); }
+  if (dlg && !dlg.hidden) render();
+}
+window.swDex = (c, id) => { try { id = String(id); if (c === 'fish' && /^산타모자 /.test(id)) { dexAdd('fish', id.replace(/^산타모자 /, '')); dexAdd('fish', '산타모자'); } else dexAdd(c, id); } catch (e) { console.warn('도감', e); } };
+// 포토존 포즈 · 키링(굿즈샵·미로에서 얻으면 owned 에 들어와요)
+{ const _pp = posePick; posePick = function () { const r = _pp.apply(this, arguments); if (r) window.swDex('pose', r.name); return r; }; }
+let keyN = owned.length;
+
+/* ---------- 🐾 동물 친구 ---------- */
+const FRIENDS = [
+  { id: '모닥냥', ic: '🐱', snack: '🐟', snackNm: '생선 과자', where: '별빛 캠핑장 모닥불 곁', go: 'camp', followR: 22,
+    eat: ['냠냠! 생선 과자 최고야 냥~', '고마워 냥! 골골골…', '헤헤, 또 줄 거지? 냥~', '바삭바삭~ 행복해 냥!'] },
+  { id: '별순록', ic: '🦌', snack: '🥕', snackNm: '당근', where: '별빛 캠핑장', go: 'camp', followR: 30,
+    eat: ['아삭아삭! 당근 맛있다~', '고마워! 같이 달릴래?', '킁킁, 별빛 맛이 나!', '힘이 불끈! 썰매도 끌 수 있겠어!'] },
+  { id: '순둥하트곰', ic: '🐻‍❄️', snack: '🍯', snackNm: '꿀단지', where: '순둥하트곰 숲', go: 'bear', bear: true,
+    eat: ['(잠결에) 냠… 꿀 냄새… 헤헤 💗', '음냐… 달콤해… 고마워…', '쿨… 꿀 꿈 꾸는 중… 💗', '(하트곰 코가 씰룩씰룩) 맛있어…'] },
+];
+const LV = [[0, '처음 만난 사이'], [3, '친구'], [6, '단짝'], [10, '소울메이트']];
+const MAXH = 10, PER_DAY = 3;
+const FR = ld('friends', {});
+function fr(id) { const f = FR[id] = FR[id] || { h: 0, d: '', n: 0, g: '' }; if (f.d !== today()) { f.d = today(); f.n = 0; } return f; }
+const lvOf = h => { let k = 0; LV.forEach((l, i) => { if (h >= l[0]) k = i; }); return k; };
+const petOf = id => PETS.find(o => o.name === id);
+function bearHeadP() { const Z = BEARZ; return bearWorld(0, (Z.headV || -6) + 2.2, BEAR.c.y + (Z.bellyH || 4) * .85); }
+function tagSync(F) { const o = petOf(F.id); if (!o || !o.tag) return; const f = fr(F.id), s = `${'💗'.repeat(lvOf(f.h))} ${LV[lvOf(f.h)][1]} ${f.h}/10`; if (o.tag.userData.sub !== s) { o.tag.userData.sub = s; drawLabel(o.tag); } }
+const emojiTex = {};
+function snackSprite(e) { const t = emojiTex[e] = emojiTex[e] || canvasTex(128, 128, g => { g.font = '96px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.setScalar(.75); return s; }
+const flying = [];
+function feed(F) {
+  const f = fr(F.id), o = F.bear ? null : petOf(F.id); if (!F.bear && !o) return;
+  const to = F.bear ? bearHeadP() : o.g.position.clone().add(V3(0, o.K.h * .75, 0));
+  const talk = txt => F.bear ? bearSay(txt) : showBubble(o.g, txt, F.id, 3.2);
+  if (f.n >= PER_DAY) { talk(F.bear ? '음냐… 배불러… 내일 또 줘…' : pick(['배불러~ 내일 또 줘!', '오늘은 많이 먹었어, 같이 놀자!'])); toast(`🍽 ${F.id}은 오늘 간식을 다 먹었어요 · 내일 또 주세요`); return; }
+  const lv0 = lvOf(f.h); f.n++; f.h = Math.min(MAXH, f.h + 1); sv('friends', FR);
+  const s = snackSprite(F.snack); const from = P.pos.clone().add(V3(0, 1.4, 0)); s.position.copy(from); scene.add(s); flying.push({ s, from, to, t: 0 });
+  P.animLock = .6; P.animName = 'Wave'; avPlay(player, 'Wave', .1); P.facing = Math.atan2(to.x - P.pos.x, to.z - P.pos.z); sfx('jump');
+  setTimeout(() => {
+    heartBurst(to.clone().add(V3(0, -1.5, 0))); talk(pick(F.eat)); if (soundOn && AC) { const t = AC.currentTime; bell(NOTES[4], t, .1, 1); bell(NOTES[6], t + .1, .08, 1.2); }
+    if (o) { o.rig.play('Ask', .2); o.state = 'wander'; o.wait = 2.2; o.tgt = null; o.cool = Math.max(o.cool, 6); } else { BEARZ.glow = 1; BEARZ.love = 3.5; BEARZ.squish = 1; }
+    const lv = lvOf(f.h); tagSync(F);
+    if (lv > lv0) setTimeout(() => {
+      const msg = lv === 1 ? `${F.id}과 친구가 됐어요!` : lv === 2 ? (F.bear ? `하트곰과 단짝! 가까이 가면 꿈속에서 반겨 줘요` : `${F.id}과 단짝! 이제 캠핑장에서 졸졸 따라와요`) : `${F.id}과 소울메이트! 날마다 특별한 인사를 해 줘요`;
+      toast(`${F.ic} ${msg}`); starAdd(lv === 3 ? 5 : 2, `${F.id}과 ${LV[lv][1]}`); heartBurst(to.clone()); sfx('portal');
+    }, 1600);
+    else toast(`${F.snack} ${F.id}에게 ${F.snackNm}! 💗 ${f.h}/10 · 오늘 ${f.n}/${PER_DAY}`);
+    if (dlg && !dlg.hidden) render();
+  }, 650);
+}
+const snackBtn = document.createElement('button'); snackBtn.id = 'snackBtn'; snackBtn.className = 'btn'; snackBtn.hidden = true; document.body.appendChild(snackBtn);
+let snackFor = null;
+snackBtn.addEventListener('click', e => { e.stopPropagation(); if (snackFor) feed(snackFor); canvas.focus(); });
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !snackBtn.hidden && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); if (snackFor) feed(snackFor); } });
+function snackPick() {
+  if (P.mode === 'intro' || P.mode === 'selfie' || MOUNT.on) return null;
+  const b = FRIENDS[2]; if (typeof bearPatBtn !== 'undefined' && !bearPatBtn.hidden && (P.mode === 'walk' || (seatOn && seatOn.bear))) return b;
+  if (P.mode !== 'walk') return null;
+  for (const F of FRIENDS) { if (F.bear) continue; const o = petOf(F.id); if (!o || o.state === 'ride') continue; const p = o.g.position; if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 4.6 && Math.abs(P.pos.y - p.y) < 2) return F; }
+  return null;
+}
+const followOn = {};
+function friendsTick(t, dt) {
+  // 간식 버튼
+  const F = snackPick(); if (F !== snackFor) { snackFor = F; }
+  if (F) { const f = fr(F.id); const txt = f.n >= PER_DAY ? `${F.ic} 오늘 간식 다 먹었어요` : `${F.snack} ${F.snackNm} 주기 · ${f.n}/${PER_DAY}`; if (snackBtn.textContent !== txt) snackBtn.textContent = txt; snackBtn.classList.toggle('full', f.n >= PER_DAY); snackBtn.classList.toggle('bear', !!F.bear); }
+  if (snackBtn.hidden === !!F) snackBtn.hidden = !F;
+  // 날아가는 간식
+  for (let i = flying.length - 1; i >= 0; i--) { const q = flying[i]; q.t += dt / .6; const u = Math.min(1, q.t); q.s.position.lerpVectors(q.from, q.to, u); q.s.position.y += Math.sin(u * Math.PI) * 1.6; q.s.material.rotation = u * 6; if (u >= 1) { scene.remove(q.s); q.s.material.dispose(); flying.splice(i, 1); } }
+  // 단짝 이상: 졸졸 따라오기 · 소울메이트: 하루 한 번 특별 인사
+  for (const F of FRIENDS) {
+    const f = fr(F.id), lv = lvOf(f.h);
+    if (F.bear) { if (lv >= 2 && BEARZ.ready && P.mode === 'walk' && bearD(P.pos.x, P.pos.z) < BEARZ.L * 1.3 && Math.abs(P.pos.y - BEAR.c.y) < 8 && !followOn.bear) { followOn.bear = 1; greet(F, null, lv); } continue; }
+    const o = petOf(F.id); if (!o) continue; if (!o.K0) { o.K0 = o.K; o.K = Object.assign({}, o.K); tagSync(F); }
+    if (o.state === 'ride') continue; const p = o.g.position;
+    const dP = Math.hypot(P.pos.x - p.x, P.pos.z - p.z), homeD = Math.hypot(P.pos.x - o.home.x, P.pos.z - o.home.z);
+    const ok = lv >= 2 && P.mode === 'walk' && !MOUNT.on && Math.abs(P.pos.y - p.y) < 2.5 && homeD < F.followR;
+    if (ok && dP < 9 && !followOn[F.id]) { followOn[F.id] = 1; greet(F, o, lv); }
+    if (ok && o.state !== 'ask') {
+      o.following = true; if (plSpd > .5) o.cool = Math.max(o.cool, .6);
+      if (dP > 2.6) { const k = 2 / Math.max(dP, .01); o.tgt = V3(P.pos.x + (p.x - P.pos.x) * k, p.y, P.pos.z + (p.z - P.pos.z) * k); o.wait = 0; o.K.sp = dP > 7 ? 6.2 : 3.4; }
+      else { o.tgt = null; o.wait = Math.max(o.wait, .4); let d = Math.atan2(P.pos.x - p.x, P.pos.z - p.z) - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * Math.min(1, dt * 4); }
+    } else if (o.following) { o.following = false; o.tgt = null; o.K.sp = o.K0.sp; }
+  }
+}
+function greet(F, o, lv) {
+  const f = fr(F.id), nm = myName || '친구';
+  if (lv >= 3 && f.g !== today()) { f.g = today(); sv('friends', FR);
+    const line = F.bear ? `(하트곰이 눈을 살짝 뜨고) ${nm}… 와 줬구나… 너를 만나서 행복해 💗` : F.id === '모닥냥' ? `${nm}다냥! 보고 싶었어 냥~ 💗` : `${nm}! 오늘도 같이 별빛 달리기 하자! 💗`;
+    setTimeout(() => { if (F.bear) { bearSay(line, 5); BEARZ.glow = 1; BEARZ.love = 5; heartBurst(bearHeadP()); } else if (o) { showBubble(o.g, line, F.id, 5); o.rig.play('Ask', .2); heartBurst(o.g.position.clone()); } sfx('portal'); toast(`${F.ic} 소울메이트 ${F.id}의 특별한 인사!`); }, 700);
+  } else if (lv >= 2) setTimeout(() => { const l = F.bear ? '음냐… 단짝 왔다… 헤헤' : F.id === '모닥냥' ? '냥! 단짝 왔다냥~ 따라갈래!' : '단짝이다! 나도 같이 갈래!'; if (F.bear) bearSay(l); else if (o) showBubble(o.g, l, F.id, 3.5); }, 500);
+}
+
+/* ---------- 🏆 함께 놀이 ---------- */
+const REC = Object.assign({ sb: 0, sl: 0, tg: 0 }, ld('rec', {}));
+const recSave = () => sv('rec', REC);
+const peerRec = new Map();   // peer → { nm, rc }
+function emit(d) { try { if (room && room.emit) room.emit('chat', Object.assign({ nm: meName() }, d)).catch(() => {}); } catch (e) {} }
+const nearCamp = () => Math.hypot(P.pos.x - CAMP.c.x, P.pos.z - CAMP.c.z) < 50 && Math.abs(P.pos.y - CAMP.c.y) < 8;
+const nearWinter = () => Math.hypot(P.pos.x - WINT.c.x, P.pos.z - WINT.c.z) < 170 && Math.abs(P.pos.y - WINT.c.y) < 40;
+
+// ❄ 눈싸움 1분 대결
+const SBR = { on: false, end: 0, hits: 0, got: 0, host: '', res: [], inv: null };
+const mgHud = document.createElement('div'); mgHud.id = 'mgHud'; mgHud.hidden = true; document.body.appendChild(mgHud);
+const mgInv = document.createElement('button'); mgInv.id = 'mgInv'; mgInv.className = 'btn primary'; mgInv.hidden = true; document.body.appendChild(mgInv);
+const mgCard = document.createElement('div'); mgCard.id = 'mgCard'; mgCard.hidden = true; document.body.appendChild(mgCard);
+function sbStart(end, host) {
+  if (!nearCamp()) { toast('❄ 눈싸움 대결은 별빛 캠핑장에서 해요'); goSpace('camp'); setTimeout(() => { if (nearCamp()) sbStart(); }, 2500); return; }
+  if (SBR.on) return; closeDlg();
+  Object.assign(SBR, { on: true, end: end || Date.now() + 60000, hits: 0, got: 0, host: host || '', res: [] }); mgInv.hidden = true; mgCard.hidden = true;
+  say(host ? `${host}의 눈싸움 대결에 같이 하는구나! F(❄ 눈 뭉치기)로 뭉쳐서 던지렴!` : '눈싸움 1분 대결 시작! ❄ 눈 뭉치기로 뭉쳐서 친구들을 맞혀 보렴. 많이 맞히면 이겨!', 5);
+  sfx('portal'); if (!host) emit({ mg: 'sb', end: SBR.end });
+}
+function sbEnd() {
+  SBR.on = false; mgHud.hidden = true; const sc = SBR.hits, best = sc > REC.sb; if (best) { REC.sb = sc; recSave(); }
+  emit({ mg: 'sbr', end: SBR.end, sc }); SBR.res.push({ nm: meName() + ' (나)', sc, me: 1 });
+  if (sc >= 5) setTimeout(() => starAdd(2, `눈싸움 대결 ${sc}번 명중`), 400);
+  SBR.best = best; sbCard(); setTimeout(sbCard, 2500);
+}
+function sbCard() {
+  const r = SBR.res.slice().sort((a, b) => b.sc - a.sc);
+  mgCard.innerHTML = `<h2>❄ 눈싸움 1분 대결 끝!</h2><p class="big">명중 <b>${SBR.hits}</b>번 · 맞음 ${SBR.got}번</p>${SBR.best ? '<p class="nb">🎉 내 최고 기록!</p>' : `<p>내 최고 기록 ${REC.sb}번</p>`}
+    <ol class="rank">${r.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(x.nm)}</span><b>${x.sc}</b></li>`).join('')}</ol>
+    ${r.length < 2 ? '<p class="sm">친구가 같이 있으면 대결 순위가 같이 나와요</p>' : ''}<div class="row"><button class="btn primary" data-a="again">한 판 더</button><button class="btn" data-a="close">닫기</button></div>`;
+  mgCard.hidden = false;
+}
+mgCard.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; e.stopPropagation(); mgCard.hidden = true; if (a.dataset.a === 'again') sbStart(); canvas.focus(); });
+mgInv.addEventListener('click', e => { e.stopPropagation(); const v = SBR.inv; mgInv.hidden = true; if (v && v.end > Date.now() + 3000) sbStart(v.end, v.nm); canvas.focus(); });
+{ const _nh = npcHit; npcHit = function (t) { if (SBR.on) SBR.hits++; return _nh.apply(this, arguments); }; }
+{ const _ph = playerHit; playerHit = function () { if (SBR.on) SBR.got++; return _ph.apply(this, arguments); }; }
+
+// 🛷 썰매 언덕 기록 (💨 밀기 연타하면 빨라져요)
+const SL = { t: null, boost: 0, cd: 0 };
+const pushBtn = document.createElement('button'); pushBtn.id = 'pushBtn'; pushBtn.className = 'btn primary'; pushBtn.hidden = true; pushBtn.textContent = '💨 밀기!'; document.body.appendChild(pushBtn);
+function slPush() { if (P.mode !== 'sled' || sled.phase !== 'go' || SL.cd > 0) return; SL.cd = .16; SL.boost = Math.min(9, SL.boost + 2.1); emitDust(P.pos.clone().add(V3(0, .3, 0)), V3(R(-1, 1), R(.6, 1.4), R(-1, 1)), 1.4, .35); pushBtn.classList.remove('tap'); void pushBtn.offsetWidth; pushBtn.classList.add('tap'); }
+pushBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); slPush(); });
+addEventListener('keydown', e => { if (P.mode === 'sled' && (e.code === 'Space' || e.code === 'KeyE') && !/INPUT|TEXTAREA/.test(e.target.tagName)) { slPush(); } });
+function slDone() {
+  const t = SL.t; SL.t = null; if (!t) return; const best = !REC.sl || t < REC.sl; if (best) { REC.sl = +t.toFixed(2); recSave(); }
+  setTimeout(() => toast(`🛷 썰매 언덕 ${t.toFixed(2)}초!${best ? ' 🎉 내 최고 기록!' : ` (최고 ${REC.sl.toFixed(2)}초)`}`), 1600); emit({ mg: 'sl', t: +t.toFixed(2) });
+}
+{ const _sa = starAdd; starAdd = function (k, why) { if (why === '썰매 언덕' && SL.t != null) slDone(); return _sa.apply(this, arguments); }; }
+
+// 🏃 눈꽃 미로 눈꼬마 술래잡기: 미로 안에서 도망 다니는 눈꼬마를 잡아요
+const KID = { g: null, on: false, mzG: null, ci: 0, cj: 0, to: null, caught: false, wait: 0, gone: 0 };
+function kidMesh() {
+  const g = new THREE.Group(), w = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, emissive: 0xdfe8ff, emissiveIntensity: .15 }), red = new THREE.MeshStandardMaterial({ color: 0xe8303a, roughness: .6 }), blk = new THREE.MeshBasicMaterial({ color: 0x2b1416 });
+  const body = new THREE.Group(); g.add(body); g.userData.body = body;
+  add(body, new THREE.SphereGeometry(.42, 20, 14), w, 0, .42, 0); add(body, new THREE.SphereGeometry(.3, 20, 14), w, 0, 1.0, 0);
+  const sc = add(body, new THREE.TorusGeometry(.24, .07, 8, 20), red, 0, .78, 0); sc.rotation.x = Math.PI / 2;
+  add(body, new THREE.ConeGeometry(.24, .42, 16), red, 0, 1.38, 0); add(body, new THREE.SphereGeometry(.08, 10, 8), w, 0, 1.6, 0);
+  [-.1, .1].forEach(x => add(body, new THREE.SphereGeometry(.04, 8, 6), blk, x, 1.06, .27)); add(body, new THREE.ConeGeometry(.04, .16, 8), new THREE.MeshStandardMaterial({ color: 0xff8a3a }), 0, 1.0, .33).rotation.x = Math.PI / 2;
+  [-1, 1].forEach(s => { const a = add(body, new THREE.CylinderGeometry(.025, .025, .42, 6), new THREE.MeshStandardMaterial({ color: 0x8a5a3a }), s * .45, .75, 0); a.rotation.z = s * 1.0; });
+  const tag = makeNameTag('눈꼬마', '🏃 잡아 봐~!', 2.2); tag.position.set(0, 2.15, 0); g.add(tag); g.userData.tag = tag;
+  g.visible = false; scene.add(g); return g;
+}
+const cellC = (i, j) => V3(MZ.o.x + (i + .5) * MZ.cs, MZ.c.y, MZ.o.z + (j + .5) * MZ.cs);
+const cellOf = (x, z) => [Math.max(0, Math.min(MZ.N - 1, Math.floor((x - MZ.o.x) / MZ.cs))), Math.max(0, Math.min(MZ.N - 1, Math.floor((z - MZ.o.z) / MZ.cs)))];
+function kidNb(i, j) { const N = MZ.N, h = MZ.hW, v = MZ.vW, out = [];
+  if (i > 0 && !v[i][j]) out.push([i - 1, j]); if (i < N - 1 && !v[i + 1][j]) out.push([i + 1, j]); if (j > 0 && !h[j][i]) out.push([i, j - 1]); if (j < N - 1 && !h[j + 1][i]) out.push([i, j + 1]); return out; }
+function kidBfs(si, sj) { const N = MZ.N, d = new Int16Array(N * N).fill(-1), q = [[si, sj]]; d[sj * N + si] = 0;
+  while (q.length) { const [i, j] = q.shift(); for (const [a, b] of kidNb(i, j)) if (d[b * N + a] < 0) { d[b * N + a] = d[j * N + i] + 1; q.push([a, b]); } } return d; }
+function kidSpawn() {
+  if (!KID.g) KID.g = kidMesh(); KID.mzG = MZ.g; KID.caught = false; KID.gone = 0; KID.wait = 1; KID.on = true; KID.g.userData.body.rotation.set(0, 0, 0);
+  const [si, sj] = cellOf(MZ.spawn ? MZ.spawn.x : MZ.c.x, MZ.spawn ? MZ.spawn.z : MZ.o.z + MZ.N * MZ.cs); const d = kidBfs(si, sj); let best = [MZ.N >> 1, 1], bd = -1;
+  for (let k = 0; k < 30; k++) { const i = Math.random() * MZ.N | 0, j = Math.random() * (MZ.N >> 1) | 0, v = d[j * MZ.N + i]; if (v > bd) { bd = v; best = [i, j]; } }
+  KID.ci = best[0]; KID.cj = best[1]; KID.to = null; KID.g.position.copy(cellC(KID.ci, KID.cj)); KID.g.visible = true;
+  const u = KID.g.userData.tag.userData; u.title = '눈꼬마'; u.sub = '🏃 잡아 봐~!'; drawLabel(KID.g.userData.tag);
+  setTimeout(() => { if (MZ.on && KID.on) toast('🏃 미로 어딘가에 눈꼬마가 도망 다녀요! 지도의 하얀 점 · 잡아 보세요'); }, 8500);
+}
+function kidTick(t, dt) {
+  if (!MZ.on || !MZ.hW) { if (KID.g && KID.g.visible) KID.g.visible = false; KID.on = false; return; }
+  if (MZ.armed && KID.mzG !== MZ.g) kidSpawn(); if (!KID.on || !KID.g) return;
+  const g = KID.g, p = g.position, dP = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
+  if (KID.caught) { KID.gone += dt; g.userData.body.rotation.y += dt * 8; p.y = MZ.c.y + Math.abs(Math.sin(KID.gone * 7)) * .5; if (KID.gone > 2.4) { g.visible = false; KID.on = false; dustBurst(p.clone().add(V3(0, 1, 0)), 30, 2.5); } return; }
+  if (MZ.armed && P.mode === 'walk' && dP < 1.35 && Math.abs(P.pos.y - p.y) < 2) { kidCaught(); return; }
+  const flee = dP < 12;
+  if (!KID.to) {
+    KID.wait -= dt; if (KID.wait > 0 && !flee) { p.y = MZ.c.y; return; }
+    const nb = kidNb(KID.ci, KID.cj); if (!nb.length) return; let pick_ = null;
+    if (flee) { const [pi, pj] = cellOf(P.pos.x, P.pos.z), d = kidBfs(pi, pj), here = d[KID.cj * MZ.N + KID.ci]; let bd = -1;
+      nb.forEach(c => { const v = d[c[1] * MZ.N + c[0]] + Math.random() * .5; if (v > bd) { bd = v; pick_ = c; } });
+      if (bd < here) { pick_ = null; KID.wait = .25; if (Math.random() < .02) showBubble(g, pick(['히익, 막다른 길이다!', '잡히면 안 돼~']), '눈꼬마', 2); } }
+    else { const back = KID.last; const c2 = nb.filter(c => !back || c[0] !== back[0] || c[1] !== back[1]); pick_ = (c2.length ? c2 : nb)[Math.random() * (c2.length ? c2 : nb).length | 0]; }
+    if (pick_) { KID.last = [KID.ci, KID.cj]; KID.ci = pick_[0]; KID.cj = pick_[1]; KID.to = cellC(KID.ci, KID.cj); }
+    else return;
+  }
+  const sp = flee ? 5.3 : 1.7, dx = KID.to.x - p.x, dz = KID.to.z - p.z, dd = Math.hypot(dx, dz);
+  if (dd < sp * dt + .02) { p.x = KID.to.x; p.z = KID.to.z; KID.to = null; if (!flee) KID.wait = R(.3, 1.6); }
+  else { p.x += dx / dd * sp * dt; p.z += dz / dd * sp * dt; g.rotation.y = Math.atan2(dx, dz); }
+  p.y = MZ.c.y + Math.abs(Math.sin(t * (flee ? 14 : 7))) * (flee ? .22 : .1);
+  if (flee && Math.random() < dt * .25) showBubble(g, pick(['메롱~ 못 잡지롱!', '헤헤 여기야 여기!', '으앗 빠르다!', '눈꼬마 살려~']), '눈꼬마', 2);
+}
+function kidCaught() {
+  KID.caught = true; KID.gone = 0; const tt = MZ.t, best = !REC.tg || tt < REC.tg; if (best) { REC.tg = +tt.toFixed(1); recSave(); }
+  const u = KID.g.userData.tag.userData; u.sub = '잡혔다~ 헤헤'; drawLabel(KID.g.userData.tag);
+  showBubble(KID.g, pick(['으앗, 잡혔다! 헤헤 💗', '너 정말 빠르구나!', '다음엔 안 잡힐 거야~']), '눈꼬마', 3); heartBurst(KID.g.position.clone()); sfx('portal');
+  starAdd(1, '눈꼬마 잡기'); setTimeout(() => toast(`🏃 눈꼬마를 ${fmtS(tt)} 만에 잡았어요!${best ? ' 🎉 최고 기록!' : ''}`), 1500); emit({ mg: 'tg', t: +tt.toFixed(1) });
+}
+// 미로 지도에 눈꼬마(하얀 점)
+{ const _md = mzMapDraw; mzMapDraw = function (rb) { _md.apply(this, arguments); if (!KID.on || !KID.g || KID.caught) return; const S = (240 - 36) / (MZ.N * MZ.cs), x = 18 + (KID.g.position.x - MZ.o.x) * S, y = 30 + (KID.g.position.z - MZ.o.z) * S;
+  mzMapG.beginPath(); mzMapG.arc(x, y, 6, 0, 7); mzMapG.fillStyle = '#ffffff'; mzMapG.fill(); mzMapG.lineWidth = 2.5; mzMapG.strokeStyle = '#e8303a'; mzMapG.stroke(); }; }
+
+// 친구 기록 · 같이 하기 신호
+let hooked = false;
+function mgNet(d, peer) {
+  const nm = String(d.nm || '친구').slice(0, 10);
+  if (d.mg === 'sb' && +d.end > Date.now() + 5000) {
+    if (SBR.on) return; SBR.inv = { end: +d.end, nm };
+    if (nearCamp()) { mgInv.textContent = `❄ ${nm}님 눈싸움 대결! 같이 하기`; mgInv.hidden = false; setTimeout(() => { if (SBR.inv && SBR.inv.end === +d.end) mgInv.hidden = true; }, Math.max(0, +d.end - Date.now() - 3000)); }
+    else toast(`❄ ${nm}님이 캠핑장에서 눈싸움 1분 대결을 시작했어요!`);
+  } else if (d.mg === 'sbr') { if (Math.abs((+d.end || 0) - SBR.end) < 4000) { SBR.res = SBR.res.filter(x => x.peer !== peer); SBR.res.push({ nm, sc: Math.max(0, +d.sc | 0), peer }); if (!mgCard.hidden && !SBR.on) sbCard(); } }
+  else if (d.mg === 'sl' && nearWinter()) toast(`🛷 ${nm}님 썰매 언덕 ${(+d.t || 0).toFixed(2)}초!`);
+  else if (d.mg === 'tg' && MZ.on) toast(`🏃 ${nm}님이 눈꼬마를 ${fmtS(+d.t || 0)} 만에 잡았어요!`);
+}
+function hookRoom() {
+  if (hooked || !room) return; hooked = true;
+  try { room.onPeers(ch => { (ch.peers || []).forEach(pr => { if (pr.isMe) return; const ps = pr.presence || {}; if (ps.rc && typeof ps.rc === 'object') peerRec.set(pr.peer, { nm: String(ps.nm || '친구').slice(0, 10), rc: ps.rc }); }); (ch.left || []).forEach(pr => peerRec.delete(pr.peer)); }, () => {}); } catch (e) {}
+  try { room.on('chat', m => { if (m.sameTab) return; const d = m.data || {}; if (d.mg) mgNet(d, m.peer); }); } catch (e) {}
+}
+function pres() { return { sb: REC.sb | 0, sl: +(REC.sl || 0).toFixed(1), mz: Math.round(MZ.best || 0), tg: +(REC.tg || 0).toFixed(1) }; }
+
+/* ---------- 📖 버튼 · 수첩 창 ---------- */
+PXI.book = { p: { k: '#2b1416', r: '#e8303a', R: '#a3123f', w: '#fff6dc', y: '#ffd23a', g: '#22c55e' }, r: [
+  '............',
+  '.kkkkk.kkkk.',
+  'krrrrrkwwwwk',
+  'krryrrkwkkwk',
+  'kryyyrkwwwwk',
+  'krryrrkwkkwk',
+  'krrrrrkwwwwk',
+  'krrrrrkwkkwk',
+  'kRRRRRkwwwwk',
+  '.kkkkkgkkkk.',
+  '......g.....',
+  '............'] };
+const btn = document.createElement('button'); btn.className = 'btn'; btn.id = 'dexBtn'; btn.dataset.ic = '📖'; btn.setAttribute('aria-label', '도감 · 동물 친구 · 함께 놀이');
+pxLabel(btn, 'book', '도감');
+{ const tr = document.getElementById('tr'), ref = document.getElementById('menuBtn'); if (tr) tr.insertBefore(btn, ref && ref.parentNode === tr ? ref : null); }
+function btnPing() { btn.classList.remove('ping'); void btn.offsetWidth; btn.classList.add('ping'); setTimeout(() => btn.classList.remove('ping'), 4200); }
+const dlg = document.createElement('section'); dlg.id = 'dexDlg'; dlg.hidden = true;
+dlg.innerHTML = `<div class="dx" role="dialog" aria-label="산타월드 수첩"><div class="dxTop"><b>📒 산타월드 수첩</b><button class="dxX" aria-label="닫기">✕</button></div>
+  <div class="dxTabs" role="tablist"><button data-tab="dex">📖 도감</button><button data-tab="pal">🐾 동물 친구</button><button data-tab="mg">🏆 함께 놀이</button></div><div class="dxBody"></div></div>`;
+document.body.appendChild(dlg);
+let tab = 'dex';
+const body = dlg.querySelector('.dxBody');
+function hearts(h) { let s = ''; for (let i = 0; i < MAXH; i++) s += `<i class="${i < h ? 'on' : ''}">♥</i>`; return s; }
+function render() {
+  dlg.querySelectorAll('.dxTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'dex') {
+    const tot = CATS.reduce((a, c) => a + c.items.length, 0), got = CATS.reduce((a, c) => a + dexCount(c), 0);
+    body.innerHTML = `<p class="dxLead">산타월드 곳곳에서 만난 것들을 모아요. 한 칸을 다 채우면 <b>🍬 별사탕 5개</b>! <span class="pill">${got}/${tot}</span></p>` + CATS.map(c => { const n = dexCount(c), N = c.items.length;
+      return `<div class="sec"><div class="secH"><span>${c.ic} ${c.nm}</span><span class="cnt ${n >= N ? 'done' : ''}">${n >= N ? '✓ 완성!' : `${n}/${N}`}</span></div><div class="bar"><i style="width:${(n / N * 100).toFixed(0)}%"></i></div>
+        <div class="grid">${c.items.map(it => has(c.id, it[0]) ? `<div class="it"><span class="e">${it[2]}</span><span>${esc(it[1])}</span></div>` : `<div class="it no"><span class="e">❔</span><span>???</span></div>`).join('')}</div>
+        <div class="where">📍 ${c.where} <button class="go" data-go="${c.go}">가기</button></div></div>`; }).join('');
+  } else if (tab === 'pal') {
+    body.innerHTML = `<p class="dxLead">가까이 가서 <b>간식 주기</b>를 누르면 하트가 쌓여요 (하루에 ${PER_DAY}번). <span class="sm">친구 3 · 단짝 6 (졸졸 따라와요) · 소울메이트 10 (특별한 인사)</span></p>` + FRIENDS.map(F => { const f = fr(F.id), lv = lvOf(f.h), nx = LV[lv + 1];
+      return `<div class="sec pal"><div class="secH"><span class="big">${F.ic} ${F.id}</span><span class="lv lv${lv}">${LV[lv][1]}</span></div><div class="hearts">${hearts(f.h)}</div>
+        <div class="palRow"><span>${F.snack} ${F.snackNm} · 오늘 ${f.n}/${PER_DAY}</span><span class="sm">${nx ? `${nx[1]}까지 💗${nx[0] - f.h}` : '💗 최고 사이!'}</span></div>
+        <div class="where">📍 ${F.where} <button class="go" data-go="${F.go}">가기</button></div></div>`; }).join('');
+  } else {
+    const rows = [{ nm: meName() + ' (나)', rc: pres(), me: 1 }].concat([...peerRec.values()]);
+    const cell = v => v ? v : '-';
+    body.innerHTML = `<p class="dxLead">친구들과 같이 놀고 기록을 겨뤄요. 지금 같이 있는 친구 기록도 아래에 보여요.</p>
+      <div class="sec"><div class="secH"><span>❄ 눈싸움 1분 대결</span><span class="cnt">최고 ${REC.sb}번 명중</span></div><p class="sm">별빛 캠핑장에서 1분 동안 눈덩이로 많이 맞히기! 시작하면 캠핑장 친구들에게 '같이 하기'가 떠요. 5번 넘게 맞히면 별사탕 2개.</p>
+        <div class="where"><button class="go big" data-act="sb">${SBR.on ? '⏱ 대결 중!' : '❄ 대결 시작하기'}</button></div></div>
+      <div class="sec"><div class="secH"><span>🛷 썰매 언덕 기록</span><span class="cnt">최고 ${REC.sl ? REC.sl.toFixed(2) + '초' : '-'}</span></div><p class="sm">겨울 놀이터 썰매 언덕을 타는 동안 <b>💨 밀기</b>(Space)를 톡톡 연타하면 더 빨라져요. 두 줄이라 친구랑 나란히 경주!</p>
+        <div class="where"><button class="go" data-go="winter">놀이터 가기</button></div></div>
+      <div class="sec"><div class="secH"><span>🌀 눈꽃 미로 · 🏃 눈꼬마 잡기</span><span class="cnt">탈출 ${MZ.best ? fmtS(MZ.best) : '-'} · 잡기 ${fmtS(REC.tg)}</span></div><p class="sm">미로 안에서 도망 다니는 눈꼬마를 막다른 길로 몰아서 잡아요! (지도에 하얀 점) 잡으면 별사탕 1개.</p>
+        <div class="where"><button class="go" data-go="maze">미로 가기</button></div></div>
+      <div class="sec"><div class="secH"><span>👥 지금 같이 있는 친구 기록</span><span class="cnt">${rows.length}명</span></div>
+        <table class="tb"><tr><th>이름</th><th>❄</th><th>🛷</th><th>🌀</th><th>🏃</th></tr>${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${esc(r.nm)}</td><td>${cell(r.rc.sb)}</td><td>${r.rc.sl ? (+r.rc.sl).toFixed(1) : '-'}</td><td>${r.rc.mz ? fmtS(+r.rc.mz) : '-'}</td><td>${r.rc.tg ? (+r.rc.tg).toFixed(1) : '-'}</td></tr>`).join('')}</table>
+        ${rows.length < 2 ? '<p class="sm">친구가 들어오면 여기에 기록이 같이 보여요</p>' : ''}</div>`;
+  }
+}
+function openDlg(t) { if (t) tab = t; render(); dlg.hidden = false; btn.classList.remove('ping'); }
+function closeDlg() { dlg.hidden = true; }
+btn.addEventListener('click', e => { e.stopPropagation(); if (dlg.hidden) openDlg(); else closeDlg(); });
+dlg.addEventListener('click', e => {
+  e.stopPropagation(); if (e.target === dlg || e.target.closest('.dxX')) { closeDlg(); canvas.focus(); return; }
+  const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); body.scrollTop = 0; return; }
+  const g = e.target.closest('[data-go]'); if (g) { closeDlg(); goSpace(g.dataset.go); return; }
+  const a = e.target.closest('[data-act]'); if (a && a.dataset.act === 'sb') { if (!SBR.on) sbStart(); }
+});
+dlg.addEventListener('pointerdown', e => e.stopPropagation()); dlg.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !dlg.hidden) closeDlg(); });
+{ const st = document.createElement('style'); st.textContent = `
+#dexBtn.ping{animation:dexPing .9s ease-in-out 4;box-shadow:0 0 0 3px #fff6dc,0 0 22px #ffd86a}
+@keyframes dexPing{50%{transform:scale(1.15)}}
+#dexDlg{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:rgba(8,6,14,.35);-webkit-user-select:none;user-select:none}
+#dexDlg .dx{width:min(460px,calc(100vw - 20px));max-height:min(660px,calc(100dvh - 30px));display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(26,82,48,.985),rgba(10,44,26,.985));border:2px solid var(--panel-line);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,226,150,.14);color:var(--ink);overflow:hidden}
+#dexDlg .dxTop{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px 18px;font:400 20px/1.2 var(--display);color:#ffe7b0}
+#dexDlg .dxX{width:36px;height:36px;border-radius:50%;border:2px solid #d9a441;background:rgba(0,0,0,.25);color:#fff;font-size:16px}
+#dexDlg .dxTabs{display:flex;gap:6px;padding:4px 12px 10px}
+#dexDlg .dxTabs button{flex:1;border:2px solid rgba(217,164,65,.6);background:rgba(0,0,0,.2);color:#f3e2c2;border-radius:999px;padding:8px 4px;font-size:14px;white-space:nowrap}
+#dexDlg .dxTabs button.on{background:linear-gradient(180deg,#f7d27a,#d9a441);color:#3a1d0c;border-color:#fff0c0}
+#dexDlg .dxBody{overflow:auto;padding:0 14px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#dexDlg .dxLead{margin:2px 2px 10px;font-size:13.5px;line-height:1.5;color:#f3e6cf}
+#dexDlg .pill{display:inline-block;margin-left:4px;padding:1px 9px;border-radius:999px;background:#f2c46b;color:#3a1d0c;font:400 13px var(--display)}
+#dexDlg .sec{background:rgba(0,0,0,.2);border:1px solid rgba(242,196,107,.35);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+#dexDlg .secH{display:flex;justify-content:space-between;align-items:center;font:400 16px/1.3 var(--display);color:#ffe7b0;gap:8px}
+#dexDlg .secH .big{font-size:18px}
+#dexDlg .cnt{font-size:13px;color:#f2c46b;white-space:nowrap}#dexDlg .cnt.done{color:#9dffb5}
+#dexDlg .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin:6px 0 8px;overflow:hidden}#dexDlg .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd86a,#ff8ab4)}
+#dexDlg .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+#dexDlg .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px;border-radius:12px;background:rgba(255,246,220,.1);font-size:11.5px;line-height:1.25;text-align:center;word-break:keep-all}
+#dexDlg .it .e{font-size:24px;line-height:1.1}#dexDlg .it.no{opacity:.5}
+#dexDlg .where{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px;color:#d6bf9c}
+#dexDlg .go{flex:none;border:2px solid #fff0c0;background:linear-gradient(180deg,#f7d27a,#d9a441);color:#3a1d0c;border-radius:999px;padding:6px 14px;font-size:13px}
+#dexDlg .go.big{flex:1;font-size:15px;padding:9px 14px}
+#dexDlg .sm{font-size:12.5px;line-height:1.5;color:#e6d4b4;margin:6px 0 0}
+#dexDlg .hearts{margin:6px 0 4px;letter-spacing:1px;font-size:17px}#dexDlg .hearts i{font-style:normal;color:rgba(255,255,255,.2)}#dexDlg .hearts i.on{color:#ff6fa5;text-shadow:0 0 6px rgba(255,110,170,.7)}
+#dexDlg .palRow{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
+#dexDlg .lv{font:400 13px var(--display);padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.15)}#dexDlg .lv1{background:#7cc8ff;color:#08304d}#dexDlg .lv2{background:#ff8ab4;color:#4a0d24}#dexDlg .lv3{background:linear-gradient(90deg,#ffd86a,#ff8ab4);color:#4a0d24}
+#dexDlg .tb{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}#dexDlg .tb th{font-weight:400;color:#f2c46b;font-family:var(--display);padding:4px 2px}#dexDlg .tb td{padding:5px 2px;text-align:center;border-top:1px solid rgba(255,255,255,.08)}#dexDlg .tb td:first-child{text-align:left;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dexDlg .tb tr.me td{color:#ffe7b0}
+#snackBtn{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 250px);font-size:16px;padding:10px 20px;background:linear-gradient(180deg,#fff8e8,#ffd9a0)!important;color:#7a3a0c!important;border-color:#fff!important;white-space:nowrap;box-shadow:0 4px 18px rgba(255,190,110,.45)}
+#snackBtn.bear{bottom:calc(env(safe-area-inset-bottom,0px) + 184px)}#snackBtn.full{opacity:.8}
+#snackBtn:active{transform:translateX(-50%) scale(.94)}
+body.touch #snackBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 340px);font-size:15px;padding:11px 18px}
+body.touch #snackBtn.bear{bottom:calc(env(safe-area-inset-bottom,0px) + 256px)}
+body.bearLie #snackBtn.bear{bottom:calc(env(safe-area-inset-bottom,0px) + 184px)}
+#mgHud{position:fixed;z-index:7;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);padding:8px 18px;border-radius:999px;background:linear-gradient(180deg,rgba(40,80,130,.92),rgba(20,50,90,.92));border:2px solid #bfe6ff;color:#fff;font:400 17px var(--display);white-space:nowrap;box-shadow:0 0 18px rgba(160,215,255,.4);pointer-events:none}
+#mgHud b{color:#ffe6a0;font-size:20px;margin:0 2px}
+#mgInv{position:fixed;z-index:7;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);font-size:15px;padding:10px 18px;max-width:calc(100vw - 30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:fishPulse .6s ease-in-out infinite alternate}
+#mgCard{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:18px 18px 16px;border-radius:24px;text-align:center;background:linear-gradient(180deg,rgba(236,246,255,.97),rgba(200,228,255,.97));border:3px solid #fff;color:#1d3a5c;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#mgCard h2{margin:0 0 6px;font:400 22px var(--display);color:#2a5a8c}#mgCard .big{font-size:18px;margin:4px 0}#mgCard .big b{font-size:26px;color:#c4303a}#mgCard .nb{color:#c4303a;font:400 17px var(--display);margin:4px 0}#mgCard p{margin:4px 0}#mgCard .sm{font-size:12.5px;color:#4a6a8c}
+#mgCard .rank{list-style:none;padding:0;margin:10px 0;text-align:left;max-height:30vh;overflow:auto}#mgCard .rank li{display:flex;justify-content:space-between;padding:6px 10px;border-radius:10px;font-size:15px}#mgCard .rank li.me{background:rgba(255,216,106,.45)}
+#mgCard .row{display:flex;gap:10px;justify-content:center;margin-top:8px}#mgCard .btn{font-size:16px;padding:10px 18px}
+#pushBtn{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);font-size:20px;padding:14px 34px;border-radius:999px;white-space:nowrap}
+#pushBtn.tap{animation:pushTap .16s ease-out}@keyframes pushTap{50%{transform:translateX(-50%) scale(.9)}}
+body.touch #pushBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 190px);font-size:22px;padding:18px 40px}
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+  #dexBtn::after{content:"도감"}
+  #mgHud{top:calc(env(safe-area-inset-top,0px) + 106px);font-size:14px;padding:6px 14px}#mgHud b{font-size:17px}
+  #mgInv{top:calc(env(safe-area-inset-top,0px) + 150px);font-size:14px}
+  #dexDlg .dx{max-height:calc(100dvh - 24px)}
+  body:has(#mgHud:not([hidden])) #bubble{top:calc(env(safe-area-inset-top,0px) + 148px)}
+}
+.selfieOn #snackBtn,.selfieOn #mgHud,.selfieOn #mgInv,.selfieOn #pushBtn,.selfieOn #dexBtn{display:none!important}`; document.head.appendChild(st); }
+
+/* ---------- 매 프레임 ---------- */
+let acc = 0;
+tickers.push((t, dt) => {
+  try {
+    hookRoom(); friendsTick(t, dt); kidTick(t, dt);
+    if (owned.length !== keyN) { const grew = owned.length > keyN; keyN = owned.length; if (grew) window.swDex('key', owned[owned.length - 1]); }
+    btn.hidden = P.mode === 'intro' || P.mode === 'selfie';
+    // 눈싸움 대결
+    if (SBR.on) { const left = Math.max(0, (SBR.end - Date.now()) / 1000); const s = `❄ 눈싸움 대결 <b>${Math.ceil(left)}</b>초 · 명중 <b>${SBR.hits}</b> · 맞음 ${SBR.got}`; if (mgHud.innerHTML !== s) mgHud.innerHTML = s; mgHud.hidden = false; if (left <= 0) sbEnd(); else if (!nearCamp()) { SBR.end = Date.now(); } }
+    // 썰매 기록
+    const onSled = P.mode === 'sled' && sled.phase === 'go';
+    if (onSled) { if (SL.t == null) { SL.t = 0; SL.boost = 0; } SL.t += dt; SL.cd -= dt; if (SL.boost > 0) { sled.d += SL.boost * dt; SL.boost = Math.max(0, SL.boost - dt * 6); } }
+    else if (SL.t != null && P.mode !== 'sled') SL.t = null;
+    if (pushBtn.hidden === onSled) pushBtn.hidden = !onSled;
+    if (onSled) { const s = `💨 밀기! ${SL.t.toFixed(1)}초`; if (pushBtn.textContent !== s) pushBtn.textContent = s; }
+    acc += dt; if (acc > 1 && !dlg.hidden && tab !== 'dex') { acc = 0; render(); }
+  } catch (e) { console.warn('수첩', e); }
+});
+window.__dex = { pres, CATS, DEX, FR, REC, dexAdd, feed: id => feed(FRIENDS.find(F => F.id === id)), FRIENDS, SBR, sbStart, KID, open: openDlg, close: closeDlg, peerRec, mgNet, fr, SL };
+})();
+
+/* ===================================================================== */
 /*  🌌 핑크 오로라 + 순둥하트곰 선물                                       */
 /*  - 12월 17일엔 오후 3~4시(한국 시간) 한 시간                            */
 /*  - 12월 18일부터는 매일 밤 11시 하늘쇼가 끝나면 바로(23:05~23:15) 10분   */
@@ -8598,7 +8999,7 @@ function kiteOpen() { dlg.querySelector('.best').textContent = K.best > 0 ? `내
 function kiteStart(i) {
   if (!starSpend(3, KITES[i].nm + ' 날리기')) { dlg.hidden = true; return; }
   dlg.hidden = true; canvas.focus();
-  if (K.o) K.o.dispose(); K.o = makeKite(i, 3); K.kind = i; K.on = true; K.L = 7; K.th = .35; K.low = 0; K.mark = Math.max(20, Math.floor(K.best / 10) * 10 + 10);
+  if (K.o) K.o.dispose(); K.o = makeKite(i, 3); K.kind = i; K.on = true; if (window.swDex && KITES[i]) window.swDex('kite', KITES[i].id); K.L = 7; K.th = .35; K.low = 0; K.mark = Math.max(20, Math.floor(K.best / 10) * 10 + 10);
   ui.hidden = false; sfx('portal'); windSound(true);
   const d = WIND.dir; P.facing = Math.atan2(d.x, d.z); camYaw = Math.atan2(-d.x, -d.z); camPitch = .1; camDist = 10.5;
   say(pick(['바람이 솔솔 부는구나! 당기기를 톡톡 누르면 연이 높이 솟고, 줄 풀기를 누르면 멀리 날아간단다.', '호호호! 연이 바람을 탔구나. 줄을 쭉쭉 풀어서 하늘 높이 날려 보렴!']), 6);

@@ -46,6 +46,7 @@ const TASKS = [
   { id: 'stage', ic: '🎤', t: '공룡소녀 무대 구경하기', go: 'stage', zone: 'stage' },
   { id: 'candy', ic: '🍭', t: '솜사탕 점핑장에서 통통 뛰기', go: 'candy', zone: 'candy' },
   { id: 'letter', ic: '💌', t: '우체국에서 따뜻한 한마디 보내기', ev: 'letter', tab: 'post' },
+  { id: 'garden', ic: '🌱', t: '오두막 텃밭에 씨앗 심거나 물 주기', go: 'home', ev: 'garden' },
 ];
 const TASK_N = 3, TASK_STAR = 1, ALL_STAR = 5;
 function todayTasks(day = today()) {

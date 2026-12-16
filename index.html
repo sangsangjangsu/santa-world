@@ -316,6 +316,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div id="menu" hidden>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
+  <label class="toggle">🌅 내 시간대 하늘 (해가 뜨고 져요) <input type="checkbox" id="realSky" checked></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
   <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
 </div>
@@ -1368,6 +1369,14 @@ const sgD = (x, z) => Math.max(0, Math.max(Math.abs(x - SG.c.x) - SG.hx, Math.ab
 // 순둥하트곰 숲 (캠핑장 서쪽 숲속 빈터) · 커다란 하트곰이 누워 자요 (v3.1)
 const BEAR = { c: new THREE.Vector3(-330, VY + 1, -240), r: 26 };
 const bearD = (x, z) => Math.hypot(x - BEAR.c.x, z - BEAR.c.z);
+// 🌊 눈꽃바다 (v5.0): 광장 동쪽 아래 들판 너머로 끝없이 펼쳐진 바다 (해가 떠오르는 쪽)
+const SEA = { y: VY - 3, bz: 30 };   // 바다 높이(평균) · 바닷가 가운데 z
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const seaShoreX = z => 150 + 110 * sstep(-100, -150, z) + 7 * Math.sin(z * .021) + 4 * Math.sin(z * .053 + 1);   // 바닷가 선 (북쪽 하트탕·미술관은 비켜서)
+const seaBed = s => s < 0 ? 1 - (s + 40) * .1 : Math.max(-34, -3 - s * .12 - Math.max(0, s - 60) * .05);   // 바닷가에서 잰 거리 s(+는 바다) → 땅 높이(VY 기준)
+const seaK = s => sstep(-70, -40, s);
+const seaGround = (x, z, base) => { const s = x - seaShoreX(z), k = seaK(s); return k <= 0 ? base : base * (1 - k) + seaBed(s) * k; };
+const groundBase = (x, z) => Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25;
 const wintD = (x, z) => Math.min(Math.hypot(x - WINT.c.x, z - WINT.c.z), Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16);
 // 썰매 언덕 자리 (북쪽으로 길게, v4.0): 언덕 가운데 줄에서 떨어진 거리
 const sledHillD = (x, z) => Math.max(0, Math.abs(x - (WINT.c.x + 8)) - 16, (WINT.c.z - 118) - z, z - (WINT.c.z - 6));
@@ -1378,7 +1387,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const gg = new THREE.PlaneGeometry(1600, 1600, 120, 120); gg.rotateX(-Math.PI / 2);
   const pa = gg.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); { const md = Math.hypot(Math.max(0, Math.abs(x - (WINT.c.x - 62)) - 36), Math.max(0, Math.abs(z - (WINT.c.z - 132)) - 40)); if (md < 14) { const k = 1 - md / 14, y0 = pa.getY(i); pa.setY(i, y0 * (1 - k) + Math.min(y0, WINT.c.y - VY - 3) * k); } }   // 눈꽃 미로 바닥 아래로 땅 낮추기 (v4.6)
-    const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const bd = bearD(x, z) - BEAR.r; if (bd < 24) { const k = Math.min(1, Math.max(0, (24 - bd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (BEAR.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } }
+    const cd = campD(x, z); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const bd = bearD(x, z) - BEAR.r; if (bd < 24) { const k = Math.min(1, Math.max(0, (24 - bd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (BEAR.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } pa.setY(i, seaGround(x, z, pa.getY(i))); }
   gg.computeVertexNormals();
   const groundMat = new THREE.MeshStandardMaterial({ color: 0xf1f5ff, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .25 });
   groundMat.onBeforeCompile = sh => {
@@ -1413,6 +1422,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
     const p = d < 260 ? .62 : .3; if (rnd() > p || inVil(x, z, 10) || campD(x, z) < 60 || wintD(x, z) < 76 || galD(x, z) < 26 || spaD(x, z) < SPA.r + 12 || sgD(x, z) < 26 || bearD(x, z) < BEAR.r + 26) continue;
     houses.push({ x: x + R(-6, 6), z: z + R(-6, 6), w: R(5, 9), d: R(5, 8), h: R(4, 8), r: pick([0, Math.PI / 2]) + R(-.15, .15) });
   }
+  { const keep = houses.filter(h => h.x - seaShoreX(h.z) < -88); houses.length = 0; houses.push(...keep); }   // v5.0 눈꽃바다 바닷가엔 집을 두지 않아요 (무작위 순서는 그대로)
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), wallMat, houses.length);
   const roofs = new THREE.InstancedMesh(roofGeo, roofMat, houses.length);
   const eaveLights = [], glowSpots = [];
@@ -1440,10 +1450,10 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const treeGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0);
   const NT = 900; const trees = new THREE.InstancedMesh(treeGeo, M.pine, NT * 2);
   for (let i = 0; i < NT; i++) {
-    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } if (sledHillD(x, z) < 8) x = WINT.c.x + 8 + (x < WINT.c.x + 8 ? -1 : 1) * R(26, 44); const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14);
+    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } if (sledHillD(x, z) < 8) x = WINT.c.x + 8 + (x < WINT.c.x + 8 ? -1 : 1) * R(26, 44); const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14), sk = x - seaShoreX(z) > -30 ? 1e-4 : 1;   // v5.0 바닷가·바다 위 나무는 숨겨요
     o.rotation.set(0, R(0, 6), 0);
-    o.position.set(x, y, z); o.scale.set(s, h, s); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
-    o.position.set(x, y + h * .45, z); o.scale.set(s * .7, h * .7, s * .7); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
+    o.position.set(x, y, z); o.scale.set(s * sk, h * sk, s * sk); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
+    o.position.set(x, y + h * .45, z); o.scale.set(s * .7 * sk, h * .7 * sk, s * .7 * sk); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
   }
   scene.add(trees);
   // 나무 위 눈 + 일부 나무에 전구 장식
@@ -1452,7 +1462,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   for (let i = 0; i < NT; i++) {
     trees.getMatrixAt(i * 2 + 1, m4); m4.decompose(pp, qq, ss);
     o.position.set(pp.x, pp.y + ss.y * .55, pp.z); o.quaternion.copy(qq); o.scale.set(ss.x * .55, ss.y * .45, ss.z * .55); o.updateMatrix(); caps.setMatrixAt(i, o.matrix);
-    if (i % 3 === 0) { const hgt = ss.y / .7, rad = ss.x / .7, base = pp.y - hgt * .45;
+    if (i % 3 === 0 && ss.x > .01) { const hgt = ss.y / .7, rad = ss.x / .7, base = pp.y - hgt * .45;
       for (let k = 0; k < 14; k++) { const u = k / 14, a = u * Math.PI * 2 * 3 + i; deco.push(new THREE.Vector3(pp.x + Math.cos(a) * rad * (1 - u) * .95, base + .5 + u * hgt * .9, pp.z + Math.sin(a) * rad * (1 - u) * .95)); }
       decoStar.push(new THREE.Vector3(pp.x, pp.y + ss.y * 1.02, pp.z)); }
   }
@@ -2523,6 +2533,7 @@ function blockedByBox(x, z, y) {
 function zoneOf(pos) {
   if (P.surf && P.surf.kite) return 'kite';
   if (P.surf && P.surf.stage) return 'stage';
+  if (P.surf && P.surf.zone === 'sea') return 'sea';
   if (P.surf && P.surf.zone === 'pizza') return 'pizza';
   if (P.surf && P.surf.zone === 'maze') return 'maze';
   if (P.surf && P.surf.zone === 'winter') return 'winter';
@@ -2539,7 +2550,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2705,6 +2716,19 @@ const PXI = {
   'kgggyggggGGk',
   'kkkkkkkkkkkk',
   '....kbbk....'] },
+ wave: { p: { k: '#2b1416', y: '#ffd23a', o: '#ff8a3a', b: '#5ab8f5', B: '#2a6ad0', w: '#ffffff' }, r: [
+  '............',
+  '....kkkk....',
+  '...kyyyyk...',
+  '..kyyyyyyk..',
+  '..kyyyyyok..',
+  'kkkkkkkkkkkk',
+  'kbbwbbbbwbbk',
+  'kbwbwbbwbwbk',
+  'kbbbbbbbbbbk',
+  'kBBwBBBBwBBk',
+  'kBwBwBBwBwBk',
+  'kkkkkkkkkkkk'] },
  kite: { p: { k: '#2b1416', b: '#4aa8f0', B: '#2a6ad0', p: '#ff5a9a', y: '#ffd23a', w: '#ffffff' }, r: [
   '.....k......',
   '....kbk.....',
@@ -2973,6 +2997,7 @@ function pxLabel(el, key, text) { if (!el) return; el.style.setProperty('--pxi',
   const t = text != null ? text : el.textContent.replace(/^[^0-9A-Za-z가-힣]+/, '').trim(); el.innerHTML = '<i class="pxi" aria-hidden="true"></i>'; el.appendChild(document.createTextNode(t)); }
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
   { go: 'hub', px: 'tree', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
+  { go: 'sea', px: 'wave', ic: '🌊', nm: '눈꽃바다', full: '눈꽃바다 · 해돋이', c1: '#d6f1ff', c2: '#2f7fc8' },
   { go: 'kite', px: 'kite', ic: '🪁', nm: '연날리기', full: '연날리기 언덕', c1: '#d8f0ff', c2: '#4a90d0' },
   { go: 'stage', px: 'mic', ic: '🎤', nm: '무대', full: '공룡소녀 라이브 무대', c1: '#e3ffe9', c2: '#3aa86a' },
   { go: 'spa', px: 'heart', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
@@ -3016,7 +3041,7 @@ function musicTick(dt) {
   const np = $('#nowPlaying'); np.hidden = !musicOn || P.mode === 'intro';
   if (musicOn && musicShown !== want) { musicShown = want; np.textContent = '♪ ' + BGM_NAMES[want]; }
   for (const [k, tr] of Object.entries(tracks)) {
-    const target = musicOn && k === want ? .6 * musicDuck * volume : 0; tr.v += (target - tr.v) * Math.min(1, dt * 1.6);
+    const target = musicOn && k === want ? .6 * musicDuck * volume * (window.__seaMusic == null ? 1 : window.__seaMusic) : 0; tr.v += (target - tr.v) * Math.min(1, dt * 1.6);
     if (k === 'bus' && tr.v > .01) { const ct = tr.a.currentTime; if (ct < BUS_SEG[0] - .3 || ct > BUS_SEG[1]) { try { tr.a.currentTime = BUS_SEG[0]; } catch (e) {} } }
     if (tr.v > .01) { if (tr.a.paused) tr.a.play().catch(() => {}); tr.a.volume = Math.max(0, Math.min(1, tr.v * (k === 'bus' ? Math.min(1, (BUS_SEG[1] - tr.a.currentTime) / .8, (tr.a.currentTime - BUS_SEG[0] + .2) / .6) : 1))); } else if (!tr.a.paused) { tr.a.pause(); tr.a.volume = 0; }
   }
@@ -3828,7 +3853,7 @@ function pushPresence(force) {
   try { room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { room = null; }
   if (!room && window.RTCPeerConnection && !/[?&]solo\b/.test(location.search)) { await entered; try { room = makeP2PRoom(await import('./lib/trystero-nostr.js')); } catch (e) { console.warn('함께하기 연결 실패', e); room = null; } }
   if (!room) return; onlineCount();
-  room.on('chat', m => { if (m.sameTab) return; const d = m.data || {}; if (snowNet(d)) return; if (d.doodle != null) { if (typeof doodleNet === 'function') doodleNet(d); return; } if (d.heart) { hangHeart(String(d.heart).slice(0, 36), String(d.name || '친구').slice(0, 10), HTREE.clone().add(new THREE.Vector3(0, 18, 0))); return; } const text = String(d.text || '').replace(/\s+/g, ' ').slice(0, 40), nm = String(d.name || '친구').slice(0, 10); if (!text) return; const e = peers.get(m.peer); showBubble(e && e.a.visible ? e.a : null, text, nm); addLog(nm, text); }, () => {});
+  room.on('chat', m => { if (m.sameTab) return; const d = m.data || {}; if (snowNet(d)) return; if (d.boat && window.boatNet) { window.boatNet(d, m.peer); return; } if (d.doodle != null) { if (typeof doodleNet === 'function') doodleNet(d); return; } if (d.heart) { hangHeart(String(d.heart).slice(0, 36), String(d.name || '친구').slice(0, 10), HTREE.clone().add(new THREE.Vector3(0, 18, 0))); return; } const text = String(d.text || '').replace(/\s+/g, ' ').slice(0, 40), nm = String(d.name || '친구').slice(0, 10); if (!text) return; const e = peers.get(m.peer); showBubble(e && e.a.visible ? e.a : null, text, nm); addLog(nm, text); }, () => {});
   room.onPeers(ch => { ch.peers.forEach(pr => { if (!pr.isMe && pr.kind === 'viewer') { if (!peers.has(pr.peer) && typeof doodleShareSoon === 'function') doodleShareSoon(); peerAvatar(pr); } }); ch.left.forEach(pr => { const e = peers.get(pr.peer); if (e) { charmSet(e.a, -1); scene.remove(e.a); disposeAvatar(e.a); peers.delete(pr.peer); } }); }, () => {});
   pushPresence(true);
 })();
@@ -3942,7 +3967,7 @@ function updatePlayer(dt) {
   for (const s of surfaces) if ((s.kind === 'disc' || s.kind === 'fn') && s.clampR && Math.abs(P.pos.y - s.top) < 1.5) { const dx = P.pos.x - s.c.x, dz = P.pos.z - s.c.z, d = Math.hypot(dx, dz); if (d > s.clampR && d < s.clampR + 6 && !surfaces.some(o => o !== s && o.kind === 'disc' && o.zone && o.zone === s.zone && Math.hypot(P.pos.x - o.c.x, P.pos.z - o.c.z) < o.clampR)) { P.pos.x = s.c.x + dx / d * s.clampR; P.pos.z = s.c.z + dz / d * s.clampR; } }
   if (PZ.active && P.pos.y < PZ.c.y - 24 && Math.hypot(P.pos.x - PZ.c.x, P.pos.z - PZ.c.z) < 90) { toast('앗, 피자에서 떨어졌어요! 다시 첫 피자로'); P.pos.copy(PZ.start); P.vy = 0; }
   else if (P.pos.y < CANDYP.c.y - 30 && P.pos.distanceTo(CANDYP.c) < 90) { toast('구름 아래로 퐁! 다시 점핑장으로'); SPAWNS.candy(); }
-  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12) && (spaD(P.pos.x, P.pos.z) > SPA.r + 12 || P.pos.y < SPA.c.y - 12) && (sgD(P.pos.x, P.pos.z) > 40 || P.pos.y < SG.c.y - 12) && (bearD(P.pos.x, P.pos.z) > BEAR.r + 14 || P.pos.y < BEAR.c.y - 12)) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
+  else if (P.pos.y < -40 && campD(P.pos.x, P.pos.z) > 70 && (wintD(P.pos.x, P.pos.z) > 70 || P.pos.y < WINT.c.y - 12) && (mazeD(P.pos.x, P.pos.z) > 70 || P.pos.y < MZ.c.y - 12) && (galD(P.pos.x, P.pos.z) > 40 || P.pos.y < GAL.c.y - 12) && (spaD(P.pos.x, P.pos.z) > SPA.r + 12 || P.pos.y < SPA.c.y - 12) && (sgD(P.pos.x, P.pos.z) > 40 || P.pos.y < SG.c.y - 12) && (bearD(P.pos.x, P.pos.z) > BEAR.r + 14 || P.pos.y < BEAR.c.y - 12) && !(window.__seaHere && window.__seaHere(P.pos))) { toast('앗! 다시 출발 지점으로'); const near = Math.hypot(P.pos.x, P.pos.z) < 100 ? 'hub' : 'hall'; SPAWNS[near](); }
   // 점프맵 진행
   if (P.onGround && P.surf && P.surf.kind === 'box') { const idx = P.surf.ref.i + 1; if (idx > P.best) { P.best = idx; if (P.surf.ref.golden) toast(`황금 선물상자 ${idx}/18`); } }
   if (P.onGround && P.surf && P.surf.zone === 'dock' && P.best >= NSTEP - 1 && !P.jumpDone) { P.jumpDone = true; toast('점프맵 완주! 공중 승강장 도착'); starAdd(5, '점프맵 정상 도착'); }
@@ -9008,6 +9033,530 @@ function toyRideTick(pc) {
   T.focusK = Math.max(0, Math.min(1, k)) * .5;
 }
 window.__toy = { TOYV, TOYG, samples, L, curve, ride, inLoop, loopWow, toyRideTick };
+/* ===================================================================== */
+/*  🌊 눈꽃바다 · 내 하늘의 해돋이 · 새해 소망 종이배 (2026-12-16, v5.0)     */
+/*  광장 동쪽 아래 들판 너머로 바다를 펼쳤어요. 접속한 사람의 시간대(또는    */
+/*  위치)로 실제 해의 높이·방향을 계산해서 해가 뜨고 져요.                  */
+/*  파도는 바닷가로 밀려왔다 빠지고(얕아질수록 높아지고 빨라짐), 발이 젖으면 */
+/*  살짝 밀리고 당겨져요. 부두 끝에서 새해 소망 종이배를 띄워요.            */
+/* ===================================================================== */
+(() => {
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const RV = (a, b) => a + Math.random() * (b - a);
+const BZ = SEA.bz, SY = SEA.y;
+const shoreS = (x, z) => x - seaShoreX(z);
+const root = new THREE.Group(); scene.add(root);
+
+/* ---------- 파도 (JS · GLSL 똑같이) ---------- */
+const WV = { A0: .36, k0: .16, w: 1.15 };
+function waveH(s, z, t) {   // 평균 바다 높이(SY)에서 잰 물 높이
+  const sp = Math.max(s, 0), sh = Math.exp(-sp / 24);
+  const A = WV.A0 * (1 + 1.25 * sh) * (s < 0 ? Math.max(.35, 1 + s / 30) : 1);
+  const ph = WV.k0 * s * (1 + .55 * Math.exp(-sp / 30)) + WV.w * t + .22 * Math.sin(z * .031) + .12 * Math.sin(z * .011 + 2);
+  const c = .5 + .5 * Math.sin(ph), crest = Math.pow(c, 2.4);
+  const far = sstep(20, 70, s);
+  return A * (crest * 1.7 - .5) + far * (.28 * Math.sin(s * .05 + z * .03 + t * .7) + .16 * Math.sin(-s * .021 + z * .07 + t * 1.1));
+}
+const bedL = s => seaBed(s) + 3;   // 바다 밑(평균 바다 높이 기준)
+const GLSL_COMMON = `
+float sst(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float shoreX(float z){ return 150.0 + 110.0 * sst(-100.0, -150.0, z) + 7.0 * sin(z * 0.021) + 4.0 * sin(z * 0.053 + 1.0); }
+float bedL(float s){ return (s < 0.0 ? 1.0 - (s + 40.0) * 0.1 : max(-34.0, -3.0 - s * 0.12 - max(0.0, s - 60.0) * 0.05)) + 3.0; }
+float waveH(float s, float z, float t, out float cr){
+  float sp = max(s, 0.0), sh = exp(-sp / 24.0);
+  float A = ${WV.A0.toFixed(3)} * (1.0 + 1.25 * sh) * (s < 0.0 ? max(0.35, 1.0 + s / 30.0) : 1.0);
+  float ph = ${WV.k0.toFixed(3)} * s * (1.0 + 0.55 * exp(-sp / 30.0)) + ${WV.w.toFixed(3)} * t + 0.22 * sin(z * 0.031) + 0.12 * sin(z * 0.011 + 2.0);
+  float c = 0.5 + 0.5 * sin(ph); float crest = pow(c, 2.4); cr = crest * sh * sst(-2.0, 6.0, s);
+  float far = sst(20.0, 70.0, s);
+  return A * (crest * 1.7 - 0.5) + far * (0.28 * sin(s * 0.05 + z * 0.03 + t * 0.7) + 0.16 * sin(-s * 0.021 + z * 0.07 + t * 1.1));
+}`;
+
+/* ---------- 하늘 상태 (해·노을·낮) ---------- */
+const SUNU = { uSun: { value: V3(0, -1, 0) }, uSunCol: { value: new THREE.Color(1, .6, .3) }, uDay: { value: 0 }, uTw: { value: 0 }, uSunVis: { value: 0 }, uHaze: { value: new THREE.Color(.06, .08, .16) } };
+
+/* ---------- 바다 ---------- */
+const seaU = Object.assign({ uT: { value: 0 }, uFogC: { value: new THREE.Color() }, uFogD: { value: .0031 } }, SUNU);
+{
+  // (s, z) 격자: 바닷가 가까이는 촘촘하게, 멀수록 성기게
+  const S = []; { let s = -26; while (s < 34) { S.push(s); s += .9; } let ds = .9; while (s < 3000) { S.push(s); ds *= 1.075; s += ds; } }
+  const Z = [BZ]; { let z = BZ, dz = 1.4; while (z < BZ + 75) { z += dz; Z.push(z); } while (z < BZ + 3000) { dz *= 1.08; z += dz; Z.push(z); } z = BZ; dz = 1.4; while (z > BZ - 75) { z -= dz; Z.unshift(z); } while (z > BZ - 3000) { dz *= 1.08; z -= dz; Z.unshift(z); } }
+  const ns = S.length, nz = Z.length, pos = new Float32Array(ns * nz * 3), sAt = new Float32Array(ns * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < ns; i++) { const k = j * ns + i, z = Z[j], x = seaShoreX(z) + S[i]; pos[k * 3] = x; pos[k * 3 + 1] = SY; pos[k * 3 + 2] = z; sAt[k] = S[i]; }
+  const idx = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < ns - 1; i++) { const a = j * ns + i, b = a + 1, c = a + ns, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sAt, 1)); g.setIndex(idx); g.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({ uniforms: seaU, fog: false,
+    vertexShader: GLSL_COMMON + `
+uniform float uT; attribute float aS; varying vec3 vW; varying float vS, vH, vCr; varying vec3 vN;
+void main(){
+  vec3 p = position; float s = aS, cr, c2, c3;
+  float h = waveH(s, p.z, uT, cr);
+  float e = 0.7; float hs = waveH(s + e, p.z, uT, c2), hz = waveH(s, p.z + e, uT, c3);
+  vH = h; vS = s; vCr = cr; p.y += h;
+  vN = normalize(vec3(-(hs - h) / e, 1.0, -(hz - h) / e));
+  vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fragmentShader: GLSL_COMMON + `
+uniform float uT, uDay, uTw, uSunVis, uFogD; uniform vec3 uSun, uSunCol, uHaze, uFogC;
+varying vec3 vW; varying float vS, vH, vCr; varying vec3 vN;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+void main(){
+  float depth = vH - bedL(vS);
+  if (depth < -0.04) discard;
+  vec3 V = normalize(cameraPosition - vW); float dist = length(cameraPosition - vW);
+  float det = 1.0 - smoothstep(60.0, 600.0, dist);
+  vec2 q = vW.xz;
+  vec3 rip = vec3(sin(q.x * 0.9 + uT * 1.7 + sin(q.y * 0.5)) * 0.06 + sin(q.x * 2.3 - q.y * 1.7 + uT * 2.6) * 0.03, 0.0, sin(q.y * 1.1 - uT * 1.3 + sin(q.x * 0.4)) * 0.06 + sin(q.y * 2.9 + q.x * 1.3 + uT * 2.2) * 0.03);
+  vec3 N = normalize(vN + rip * (0.35 + det));
+  float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+  vec3 R = reflect(-V, N);
+  float ry = clamp(R.y, 0.0, 1.0);
+  vec3 skyNight = mix(vec3(0.10, 0.12, 0.24), vec3(0.03, 0.04, 0.10), ry);
+  vec3 skyDay = mix(vec3(0.62, 0.70, 0.84), vec3(0.22, 0.40, 0.74), pow(ry, 0.6));
+  vec2 rz = normalize(R.xz + 1e-5), sz = normalize(uSun.xz + 1e-5); float tow = dot(rz, sz) * 0.5 + 0.5;
+  vec3 skyTw = mix(vec3(0.40, 0.28, 0.55), vec3(1.0, 0.52, 0.30), pow(tow, 2.0));
+  vec3 sky = mix(skyNight, skyDay, uDay); sky = mix(sky, skyTw, uTw * (1.0 - ry) * (0.35 + 0.65 * tow));
+  float sd = max(dot(R, uSun), 0.0);
+  float spec = (pow(sd, 420.0) * 7.0 + pow(sd, 36.0) * 0.55 + pow(sd, 6.0) * 0.12) * uSunVis;
+  vec3 deep = mix(vec3(0.012, 0.05, 0.11), vec3(0.04, 0.24, 0.40), uDay);
+  vec3 shal = mix(vec3(0.05, 0.20, 0.25), vec3(0.22, 0.62, 0.66), uDay);
+  vec3 water = mix(shal, deep, smoothstep(0.0, 7.0, depth));
+  water += vec3(0.0, 0.07, 0.08) * vCr * (0.4 + uDay);
+  vec3 col = mix(water, sky, fres) + uSunCol * spec;
+  // 거품: 물가(얕은 곳) + 부서지는 물마루
+  float n = noise(q * 0.7 + vec2(uT * 0.3, 0.0)) * 0.6 + noise(q * 2.3 - vec2(0.0, uT * 0.5)) * 0.4;
+  float edge = 1.0 - smoothstep(0.0, 0.32, depth);
+  float brk = smoothstep(0.55, 0.95, vCr) * smoothstep(0.35, 0.7, n + 0.2);
+  float lace = smoothstep(0.55, 0.85, n) * (1.0 - smoothstep(0.0, 1.1, depth));
+  float foam = clamp(max(edge * (0.55 + 0.45 * n), max(brk, lace)) * det, 0.0, 1.0);
+  col = mix(col, vec3(0.92, 0.96, 1.0) * (0.42 + 0.58 * uDay) + uSunCol * 0.12 * uSunVis, foam * 0.85);
+  // 장면 안개(가까이) + 수평선 아지랑이(멀리)
+  float fg = 1.0 - exp(-pow(uFogD * dist * 0.55, 2.0));
+  col = mix(col, uFogC, fg * (1.0 - smoothstep(250.0, 900.0, dist)));
+  float hz = 1.0 - exp(-dist * dist * 2.2e-7);
+  col = mix(col, uHaze, hz);
+  gl_FragColor = vec4(col, 1.0);
+}` });
+  const sea = new THREE.Mesh(g, mat); sea.frustumCulled = false; root.add(sea);
+  timeUniforms.push(seaU.uT);
+}
+
+/* ---------- 젖은 모래 띠 (바닷가 따라) ---------- */
+{
+  const S = []; for (let s = -24; s <= 3; s += 1) S.push(s); const Z = []; for (let z = BZ - 110; z <= BZ + 130; z += 1.5) Z.push(z);
+  const ns = S.length, nz = Z.length, pos = new Float32Array(ns * nz * 3), sAt = new Float32Array(ns * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < ns; i++) { const k = j * ns + i, z = Z[j], x = seaShoreX(z) + S[i]; pos[k * 3] = x; pos[k * 3 + 1] = VY + seaGround(x, z, groundBase(x, z)) + .03; pos[k * 3 + 2] = z; sAt[k] = S[i]; }
+  const idx = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < ns - 1; i++) { const a = j * ns + i, b = a + 1, c = a + ns, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sAt, 1)); g.setIndex(idx);
+  const mat = new THREE.ShaderMaterial({ uniforms: seaU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: false,
+    vertexShader: 'attribute float aS; varying float vS; varying vec3 vW; void main(){ vS = aS; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: GLSL_COMMON + `uniform float uT, uDay, uTw, uFogD; uniform vec3 uFogC, uSunCol; varying float vS; varying vec3 vW;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main(){ float cr; float wet = 1.0 - smoothstep(-9.0, -1.5, vS);
+        float a = smoothstep(-24.0, -14.0, vS) * (1.0 - smoothstep(-24.0, -24.0, vS) * 0.0);
+        float gr = hash(floor(vW.xz * 6.0)) * 0.08;
+        vec3 sand = mix(vec3(0.86, 0.76, 0.60), vec3(0.52, 0.44, 0.34), 1.0 - wet) ;
+        sand = mix(vec3(0.86, 0.76, 0.60), vec3(0.50, 0.42, 0.33), smoothstep(-9.0, -2.0, vS));
+        vec3 col = (sand + gr) * (0.38 + 0.62 * uDay) + uSunCol * 0.08 * uTw;
+        float dist = length(cameraPosition - vW); float fg = 1.0 - exp(-pow(uFogD * dist, 2.0)); col = mix(col, uFogC, fg);
+        gl_FragColor = vec4(col, a * 0.92); }` });
+  const m = new THREE.Mesh(g, mat); m.renderOrder = -1; root.add(m);
+}
+
+/* ---------- 하늘 돔 (낮·노을·수평선 아지랑이) · 해 ---------- */
+const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 24), new THREE.ShaderMaterial({ uniforms: SUNU, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform vec3 uSun, uSunCol, uHaze; uniform float uDay, uTw; varying vec3 vD;
+    void main(){ vec3 d = normalize(vD); float h = d.y;
+      vec2 hz = normalize(d.xz + 1e-5), sz = normalize(uSun.xz + 1e-5); float tow = dot(hz, sz) * 0.5 + 0.5; float sd = max(dot(d, uSun), 0.0);
+      float sea = smoothstep(0.0, 0.5, hz.x);
+      vec3 day = mix(vec3(0.62, 0.70, 0.84), vec3(0.20, 0.38, 0.74), pow(clamp(h, 0.0, 1.0), 0.6)) + uSunCol * pow(sd, 6.0) * 0.2;
+      vec3 tw = mix(vec3(0.40, 0.28, 0.58), mix(vec3(1.0, 0.42, 0.30), vec3(1.0, 0.76, 0.46), smoothstep(0.75, 1.0, tow)), pow(tow, 1.5));
+      float twA = uTw * (1.0 - smoothstep(-0.03, 0.45, h)) * (0.25 + 0.75 * pow(tow, 2.2)) * 0.9;
+      vec3 c = vec3(0.0); float a = 0.0;
+      // 1) 바다 쪽 수평선 아지랑이 (바다 끝과 먼 산을 가려요)
+      float ha = (1.0 - smoothstep(-0.006, 0.045, h)) * sea * 0.97; c = uHaze * ha; a = ha;
+      // 2) 낮 하늘
+      float da = uDay * 0.93; c = day * da + c * (1.0 - da); a = da + a * (1.0 - da);
+      // 3) 노을
+      c = tw * twA + c * (1.0 - twA); a = twA + a * (1.0 - twA);
+      // 4) 해 둘레 빛
+      float ga = clamp(pow(sd, 18.0) * 0.55 * (uTw + uDay * 0.5) * step(-0.05, h), 0.0, 1.0); c = uSunCol * ga + c * (1.0 - ga); a = ga + a * (1.0 - ga);
+      gl_FragColor = vec4(a > 0.0 ? c / a : c, a); }` }));
+dome.renderOrder = -5; dome.frustumCulled = false; scene.add(dome);
+const sunU = Object.assign({ uHorE: { value: -1 } }, SUNU);
+const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: sunU, transparent: true, depthWrite: false, fog: false,
+  vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform vec3 uSunCol; uniform float uSunVis, uHorE, uTw; varying vec2 vUv; varying vec3 vW;
+    void main(){ vec3 v = vW - cameraPosition; float e = v.y / length(v); if (e < uHorE) discard;
+      float r = length(vUv - 0.5) * 2.0; float disc = 1.0 - smoothstep(0.17, 0.19, r); float glow = exp(-r * 5.0) * 0.9 + exp(-r * 2.2) * 0.25;
+      vec3 core = mix(uSunCol, vec3(1.0, 0.97, 0.9), 0.55);
+      float a = clamp(disc + glow, 0.0, 1.0) * uSunVis; if (a < 0.003) discard;
+      gl_FragColor = vec4(core * (disc * 2.2 + glow * 1.3) + uSunCol * glow, a); }` }));
+sunMesh.renderOrder = -4; sunMesh.frustumCulled = false; scene.add(sunMesh);
+
+/* ---------- 해 계산 (위치·시간) ---------- */
+const TZ_LOC = { 'Asia/Seoul': [37.57, 126.98, '서울'], 'Asia/Pyongyang': [39.03, 125.75, '평양'], 'Asia/Tokyo': [35.68, 139.69, '도쿄'], 'Asia/Shanghai': [31.23, 121.47, '중국'], 'Asia/Hong_Kong': [22.32, 114.17, '홍콩'], 'Asia/Taipei': [25.03, 121.56, '타이베이'], 'Asia/Singapore': [1.35, 103.82, '싱가포르'], 'Asia/Bangkok': [13.75, 100.5, '방콕'], 'Asia/Ho_Chi_Minh': [10.82, 106.63, '베트남'], 'Asia/Saigon': [10.82, 106.63, '베트남'], 'Asia/Jakarta': [-6.2, 106.85, '자카르타'], 'Asia/Manila': [14.6, 120.98, '마닐라'], 'Asia/Kolkata': [28.61, 77.21, '인도'], 'Asia/Calcutta': [28.61, 77.21, '인도'], 'Asia/Dubai': [25.2, 55.27, '두바이'], 'Asia/Ulaanbaatar': [47.92, 106.92, '울란바토르'], 'Asia/Almaty': [43.24, 76.89, '알마티'], 'Asia/Tashkent': [41.3, 69.24, '타슈켄트'],
+  'Europe/London': [51.51, -.13, '런던'], 'Europe/Paris': [48.86, 2.35, '파리'], 'Europe/Berlin': [52.52, 13.4, '베를린'], 'Europe/Madrid': [40.42, -3.7, '마드리드'], 'Europe/Rome': [41.9, 12.5, '로마'], 'Europe/Moscow': [55.76, 37.62, '모스크바'], 'Europe/Istanbul': [41.01, 28.98, '이스탄불'], 'Europe/Amsterdam': [52.37, 4.9, '암스테르담'], 'Europe/Vienna': [48.21, 16.37, '빈'], 'Europe/Prague': [50.08, 14.44, '프라하'],
+  'America/New_York': [40.71, -74.0, '뉴욕'], 'America/Chicago': [41.88, -87.63, '시카고'], 'America/Denver': [39.74, -104.99, '덴버'], 'America/Los_Angeles': [34.05, -118.24, 'LA'], 'America/Toronto': [43.65, -79.38, '토론토'], 'America/Vancouver': [49.28, -123.12, '밴쿠버'], 'America/Mexico_City': [19.43, -99.13, '멕시코시티'], 'America/Sao_Paulo': [-23.55, -46.63, '상파울루'], 'America/Argentina/Buenos_Aires': [-34.6, -58.38, '부에노스아이레스'], 'America/Anchorage': [61.22, -149.9, '앵커리지'],
+  'Australia/Sydney': [-33.87, 151.21, '시드니'], 'Australia/Melbourne': [-37.81, 144.96, '멜버른'], 'Australia/Brisbane': [-27.47, 153.03, '브리즈번'], 'Australia/Perth': [-31.95, 115.86, '퍼스'], 'Pacific/Auckland': [-36.85, 174.76, '오클랜드'], 'Pacific/Honolulu': [21.31, -157.86, '호놀룰루'], 'Pacific/Guam': [13.44, 144.79, '괌'],
+  'Africa/Cairo': [30.04, 31.24, '카이로'], 'Africa/Johannesburg': [-26.2, 28.05, '요하네스버그'], 'Africa/Lagos': [6.52, 3.38, '라고스'], 'Africa/Nairobi': [-1.29, 36.82, '나이로비'] };
+const LOC = (() => {
+  try { const j = JSON.parse(localStorage.getItem('santaworld.sunLoc') || 'null'); if (j && isFinite(j.lat) && isFinite(j.lon)) return { lat: j.lat, lon: j.lon, name: j.name || '내 위치', gps: true }; } catch (e) {}
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const t = TZ_LOC[tz]; if (t) return { lat: t[0], lon: t[1], name: t[2], tz };
+  const off = -new Date().getTimezoneOffset() / 60; return { lat: 35, lon: off * 15, name: tz ? tz.split('/').pop().replace(/_/g, ' ') : '내 시간대', tz };
+})();
+function sunPos(ms, lat = LOC.lat, lon = LOC.lon) {
+  const rad = Math.PI / 180, d = ms / 864e5 - 10957.5;
+  const g = rad * (357.529 + .98560028 * d), q = 280.459 + .98564736 * d, L = rad * (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)), e = rad * (23.439 - .00000036 * d);
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24, H = gmst * 15 * rad + lon * rad - ra, la = lat * rad;
+  const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(H));
+  return { alt, az };
+}
+const H0 = -.833 * Math.PI / 180;
+function riseSet(dayMs) {   // 그 날(기기 시간 0시부터 24시간)의 해돋이·해넘이 ms
+  let rise = null, set = null, prev = sunPos(dayMs).alt;
+  for (let m = 4; m <= 1440; m += 4) { const t = dayMs + m * 6e4, a = sunPos(t).alt;
+    if (prev < H0 && a >= H0 && rise == null) rise = t - 4 * 6e4 * (a - H0) / (a - prev);
+    if (prev >= H0 && a < H0 && set == null) set = t - 4 * 6e4 * (a - H0) / (a - prev);
+    prev = a; }
+  return { rise, set };
+}
+const midnight = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const hm = ms => { if (ms == null) return '--:--'; const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const SUN = { now: 0, alt: -1, az: 0, day: 0, tw: 0, vis: 0, rs: null, rsKey: '', ny: null, nyYear: 0, real: true, sim: null };
+try { SUN.real = localStorage.getItem('santaworld.realSky') !== '0'; } catch (e) {}
+{ const cb = document.getElementById('realSky'); if (cb) { cb.checked = SUN.real; cb.addEventListener('change', e => { SUN.real = e.target.checked; try { localStorage.setItem('santaworld.realSky', SUN.real ? '1' : '0'); } catch (er) {} toast(SUN.real ? '🌅 내 시간대 하늘을 켰어요 (해가 뜨고 져요)' : '🌙 언제나 별이 빛나는 밤하늘로 바꿨어요'); }); } }
+const simNow = () => SUN.sim ? SUN.sim.t0 + (performance.now() - SUN.sim.p0) * SUN.sim.rate : Date.now();
+function nyInfo(now) {   // 다가오는(또는 오늘이) 1월 1일 해돋이
+  const d = new Date(now), y = d.getMonth() === 0 && d.getDate() === 1 ? d.getFullYear() : d.getFullYear() + 1;
+  if (SUN.nyYear !== y || SUN.nyLoc !== LOC.lat + ',' + LOC.lon) { SUN.nyYear = y; SUN.nyLoc = LOC.lat + ',' + LOC.lon; SUN.ny = riseSet(new Date(y, 0, 1).getTime()).rise; }
+  return { year: y, rise: SUN.ny };
+}
+function sunCompute() {
+  const now = SUN.now = simNow();
+  const p = sunPos(now); SUN.alt = p.alt; SUN.az = p.az;
+  const key = midnight(now) + '|' + LOC.lat + ',' + LOC.lon; if (SUN.rsKey !== key) { SUN.rsKey = key; SUN.rs = riseSet(midnight(now)); SUN.rsT = riseSet(midnight(now) + 864e5 + 3.6e6); }
+  const deg = p.alt * 180 / Math.PI;
+  const tgtDay = SUN.real ? sstep(-4, 9, deg) : 0, tgtTw = SUN.real ? Math.max(0, 1 - Math.abs(deg - 1) / 11) * (deg > -12 ? 1 : 0) : 0, tgtVis = SUN.real ? sstep(-1.6, .4, deg) : 0;
+  return { tgtDay, tgtTw, tgtVis, deg };
+}
+const sunDir = V3(0, -1, 0);
+const fogNight = fogBase.clone(), fogDay = new THREE.Color(0x5f7aa0), fogDawn = new THREE.Color(0x8a5a6a);
+const hemi = scene.children.find(o => o.isHemisphereLight); const hemiSky0 = hemi ? hemi.color.clone() : null, hemiGr0 = hemi ? hemi.groundColor.clone() : null;
+const warmCol0 = warm.color.clone(), warmPos0 = warm.position.clone();
+let skyT = 0, tgt = { tgtDay: 0, tgtTw: 0, tgtVis: 0, deg: -30 };
+function skyTick(dt) {
+  skyT -= dt; if (skyT <= 0) { skyT = SUN.sim ? .05 : .5; tgt = sunCompute(); }
+  const k = Math.min(1, dt * (SUN.sim ? 6 : 1.5));
+  SUN.day += (tgt.tgtDay - SUN.day) * k; SUN.tw += (tgt.tgtTw - SUN.tw) * k; SUN.vis += (tgt.tgtVis - SUN.vis) * k;
+  const ca = Math.cos(SUN.alt); sunDir.set(Math.sin(SUN.az) * ca, Math.sin(SUN.alt), -Math.cos(SUN.az) * ca).normalize();
+  SUNU.uSun.value.copy(sunDir); SUNU.uDay.value = SUN.day; SUNU.uTw.value = SUN.tw; SUNU.uSunVis.value = SUN.vis;
+  const lowK = sstep(14, -1, tgt.deg); SUNU.uSunCol.value.setRGB(1, .93 - .5 * lowK, .82 - .6 * lowK);
+  SUNU.uHaze.value.setRGB(.06, .08, .16).lerp(new THREE.Color(.62, .70, .84), SUN.day).lerp(new THREE.Color(.86, .52, .48), SUN.tw * .7);
+  // 장면 빛·안개
+  fogBase.copy(fogNight).lerp(fogDawn, SUN.tw * .45 * (1 - SUN.day)).lerp(fogDay, SUN.day * .6);
+  if (hemi) { hemi.intensity = .6 + SUN.day * .12; hemi.color.copy(hemiSky0).lerp(new THREE.Color(0xc8d8f0), SUN.day * .8); hemi.groundColor.copy(hemiGr0).lerp(new THREE.Color(0x8a8070), SUN.day * .6); }
+  warm.intensity = .55 + SUN.vis * (.3 + SUN.day * .05); warm.color.copy(warmCol0).lerp(SUNU.uSunCol.value, SUN.vis);
+  if (SUN.vis > .01) warm.position.copy(warmPos0).lerp(V3(sunDir.x * 200, Math.max(30, sunDir.y * 200), sunDir.z * 200), SUN.vis); else warm.position.copy(warmPos0);
+  renderer.toneMappingExposure = 1 - SUN.day * .12;
+  { const lg = document.getElementById('lowGlow'); bloom.strength = (lg && lg.checked ? .35 : .85) * (1 - SUN.day * .55); }
+  seaU.uFogC.value.copy(scene.fog.color); seaU.uFogD.value = scene.fog.density;
+  dome.position.copy(camera.position); dome.visible = SUN.day > .002 || SUN.tw > .002 || seaNear();
+  sunMesh.visible = SUN.vis > .003;
+  if (sunMesh.visible) { const D = 2150; sunMesh.position.copy(camera.position).addScaledVector(sunDir, D); sunMesh.lookAt(camera.position); const sz = D * .085 * (1 + .35 * sstep(10, 0, tgt.deg)); sunMesh.scale.set(sz, sz, 1); sunU.uHorE.value = sunDir.x > 0 ? -(camera.position.y - SY) / 2700 : -1; }
+}
+function seaNear() { return camera.position.x > 40 || (camera.position.y < -30 && camera.position.x > -60); }
+
+/* ---------- 바닷가 · 부두 (걸을 수 있는 곳) ---------- */
+const BEACH = { z0: BZ - 75, z1: BZ + 95, s0: -72, s1: 12 };
+const BEACH_SURF = { kind: 'fn', zone: 'sea', c: V3(seaShoreX(BZ) - 30, VY, BZ), top: VY, at: (x, z) => { if (z < BEACH.z0 || z > BEACH.z1) return null; const s = shoreS(x, z); if (s < BEACH.s0 || s > BEACH.s1) return null; return VY + seaGround(x, z, groundBase(x, z)); } };
+surfaces.push(BEACH_SURF);
+const PS0 = -32, PS1 = 40, PX0 = seaShoreX(BZ) + PS0, PX1 = seaShoreX(BZ) + PS1, PTOP = VY + .6, PW = 3.4;
+const PIER = { kind: 'obox', zone: 'sea', c: V3((PX0 + PX1) / 2, PTOP, BZ), t: V3(1, 0, 0), hl: (PX1 - PX0) / 2, hw: PW / 2 };
+const PEND = { kind: 'obox', zone: 'sea', c: V3(PX1 + 3, PTOP, BZ), t: V3(1, 0, 0), hl: 3.4, hw: 3.6, end: true };
+surfaces.push(PIER, PEND);
+window.__seaHere = p => p.y > SY - 8 && p.z > BEACH.z0 - 20 && p.z < BEACH.z1 + 20 && shoreS(p.x, p.z) > BEACH.s0 - 6 && p.x < PX1 + 60;
+const SPAWN = V3(seaShoreX(BZ) - 40, 0, BZ - 7); SPAWN.y = BEACH_SURF.at(SPAWN.x, SPAWN.z);
+SPAWNS.sea = () => { teleport(SPAWN.clone(), -Math.PI / 2, () => { P.facing = Math.PI / 2; camPitch = .2; camDist = 9.5; }); setTimeout(() => say(seaHello(), 6), 600); };
+function seaHello() { const r = SUN.rs || {}; if (SUN.alt > H0) return `눈꽃바다에 온 걸 환영한단다! ${LOC.name}의 해는 오늘 ${hm(r.set)}에 진단다. 부두 끝에서 새해 소망 종이배를 띄워 보렴.`;
+  return `눈꽃바다에 온 걸 환영한단다! ${LOC.name}의 해는 ${hm(SUN.now < (r.rise || 0) ? r.rise : (SUN.rsT || {}).rise)}에 저 바다 위로 떠오른단다. 부두 끝에서 새해 소망 종이배를 띄워 보렴.`; }
+{
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: .8, emissive: 0x2a1408, emissiveIntensity: .35 });
+  const woodD = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .9 });
+  // 발판 판자
+  const L = PX1 - PX0, nb = Math.floor(L / .55);
+  const plank = new THREE.BoxGeometry(.5, .14, PW);
+  const im = new THREE.InstancedMesh(plank, wood, nb + 14); const mm = new THREE.Matrix4(); let n = 0;
+  for (let i = 0; i < nb; i++) { mm.makeRotationY(RV(-.015, .015)); mm.setPosition(PX0 + .3 + i * .55, PTOP - .07, BZ); im.setMatrixAt(n++, mm); }
+  const endPl = new THREE.BoxGeometry(6.8, .14, 7.2); add(root, endPl, wood, PEND.c.x, PTOP - .07, BZ);
+  im.count = n; root.add(im);
+  // 기둥
+  const post = new THREE.CylinderGeometry(.16, .2, 1, 8);
+  for (let x = PX0 + 1; x <= PX1 + 6; x += 4) [-1, 1].forEach(sd => { const hw = x > PX1 ? 3.5 : PW / 2 + .05, s = x - seaShoreX(BZ), bot = VY + seaBed(s) - .5, h = PTOP + 1.1 - bot;
+    if (h < .3) return; const m = add(root, post, woodD, x, bot + h / 2, BZ + sd * hw); m.scale.y = h; });
+  // 난간 줄 + 전구
+  const lp = []; for (let x = PX0 + 1; x <= PX1 + 6.2; x += .7) [-1, 1].forEach(sd => { const hw = x > PX1 ? 3.5 : PW / 2 + .05; lp.push(V3(x, PTOP + .95 + Math.sin((x - PX0) * 1.2) * .06, BZ + sd * hw)); });
+  root.add(lightPoints(lp, 'mixed', .42));
+  // 등불 기둥
+  for (let x = PX0 + 4; x <= PX1 + 6; x += 10) [-1, 1].forEach(sd => { const hw = x > PX1 ? 3.5 : PW / 2 + .05; add(root, new THREE.CylinderGeometry(.06, .08, 2.2, 6), M.black, x, PTOP + 1.1, BZ + sd * hw); add(root, new THREE.SphereGeometry(.24, 12, 10), M.lamp, x, PTOP + 2.3, BZ + sd * hw); });
+  const pl = new THREE.PointLight(0xffb86a, 1.6, 26, 1.6); pl.position.set(PEND.c.x, PTOP + 3, BZ); root.add(pl);
+  const pl2 = new THREE.PointLight(0xffb86a, 1.2, 30, 1.6); pl2.position.set(PX0 + 8, PTOP + 3, BZ); root.add(pl2);
+  // 부두 끝 표지판
+  const lab = makeLabel('⛵ 새해 소망 종이배', '여기서 바다에 띄워요', 6.5); lab.position.set(PEND.c.x - 2.2, PTOP + 3.6, BZ - 3.3); root.add(lab);
+  const lab2 = makeLabel('🌊 눈꽃바다', '새해 첫 해를 보는 바닷가', 9); lab2.position.set(SPAWN.x - 6, SPAWN.y + 6.5, BZ - 14); root.add(lab2);
+  // 바닷가 눈 덮인 바위 · 유목 의자 · 모닥 등불
+  const rockM = M.rock, snowM = M.snow;
+  for (let i = 0; i < 26; i++) { const z = RV(BEACH.z0 - 10, BEACH.z1 + 10), s = RV(-30, -6); if (Math.abs(z - BZ) < 8) continue; const x = seaShoreX(z) + s, y = VY + seaGround(x, z, groundBase(x, z)), r = RV(.6, 1.8);
+    const rk = add(root, new THREE.DodecahedronGeometry(r, 0), rockM, x, y + r * .25, z, 1, RV(.5, .8), RV(.8, 1.2)); rk.rotation.set(RV(0, 3), RV(0, 3), RV(0, 3));
+    add(root, new THREE.SphereGeometry(r * .78, 10, 6, 0, 6.3, 0, 1.2), snowM, x, y + r * .55, z, 1, .55, 1); }
+  for (let i = 0; i < 5; i++) { const z = BZ + [-22, -12, 12, 24, 40][i], s = -24 + RV(-3, 3), x = seaShoreX(z) + s, y = VY + seaGround(x, z, groundBase(x, z));
+    const lg = add(root, new THREE.CylinderGeometry(.32, .36, 3.4, 10), woodD, x, y + .3, z); lg.rotation.set(0, RV(-.4, .4), Math.PI / 2); lg.rotation.order = 'YXZ'; lg.rotation.set(0, Math.PI / 2 + RV(-.3, .3), 0); lg.rotateX(Math.PI / 2);
+    add(root, new THREE.SphereGeometry(.2, 10, 8), M.lamp, x + 1, y + .25, z + 1.6); }
+  const bl = []; for (let z = BEACH.z0; z <= BEACH.z1; z += 3) { const s = -27, x = seaShoreX(z) + s, y = VY + seaGround(x, z, groundBase(x, z)); bl.push(V3(x, y + .35, z)); } root.add(lightPoints(bl, 'warm', .55));
+}
+
+/* ---------- 포털: 광장 ↔ 바다 ---------- */
+const HP = V3(Math.cos(1.05) * 21, HUB_TOP, Math.sin(1.05) * 21), BP = V3(seaShoreX(BZ) - 62, 0, BZ); BP.y = BEACH_SURF.at(BP.x, BP.z);
+{
+  [[HP, '🌊 눈꽃바다', '해돋이 바닷가로'], [BP, '🎄 광장으로', 'HUB 광장으로 돌아가기']].forEach(([p, t, sub], i) => {
+    const w = makeWreath(2.1, .42, i ? [0xff9a2a, 0xa3161f, 0xffe2a0] : [0x6ad0ff, 0x1a6ad0, 0xe8fbff]); w.position.set(p.x, p.y + 2.5, p.z); w.rotation.y = i ? Math.PI / 2 : Math.atan2(p.x, p.z); root.add(w);
+    add(root, new THREE.CylinderGeometry(1.9, 2.1, .2, 32), i ? M.gold : new THREE.MeshStandardMaterial({ color: 0x8ad8ff, emissive: 0x2a8ad0, emissiveIntensity: 1.2, roughness: .3 }), p.x, p.y + .05, p.z);
+    const lb = makeLabel(t, sub, 5.5); lb.position.set(p.x, p.y + 5.6, p.z); root.add(lb);
+  });
+}
+
+/* ---------- 종이배 ---------- */
+const BOAT_COLS = [['흰 종이', 0xfff8ee], ['분홍', 0xffc4d8], ['하늘', 0xbfe4ff], ['노랑', 0xffe9a0], ['연두', 0xd2f5c0]];
+const boatGeo = (() => {
+  const v = [], P_ = (x, y, z) => v.push(x, y, z), tri = (a, b, c) => { P_(...a); P_(...b); P_(...c); };
+  const b0 = [-.48, 0, 0], b1 = [.48, 0, 0], t0 = [-.86, .3, .2], t1 = [.86, .3, .2], u0 = [-.86, .3, -.2], u1 = [.86, .3, -.2];
+  tri(b0, b1, t1); tri(b0, t1, t0); tri(b1, b0, u0); tri(b1, u0, u1);           // 양옆 배 몸통
+  tri([-.46, .3, 0], [.46, .3, 0], [0, .78, 0]);                                  // 가운데 돛(삼각)
+  tri([-.86, .3, .2], [-.86, .3, -.2], [-.48, 0, 0]); tri([.86, .3, -.2], [.86, .3, .2], [.48, 0, 0]);   // 뾰족 끝
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); g.scale(1.7, 1.7, 1.7); return g;
+})();
+const boatMats = BOAT_COLS.map(([, c]) => new THREE.MeshStandardMaterial({ color: c, roughness: .9, side: THREE.DoubleSide, emissive: c, emissiveIntensity: .22, flatShading: true }));
+const BOATS = [];
+const WISHES = ['새해 복 많이 받으세요', 'Happy New Year!', '明けましておめでとう', '新年快乐', 'Feliz Año Nuevo', 'Bonne année !', 'Frohes neues Jahr', 'С Новым годом!', 'Feliz Ano Novo', 'Chúc mừng năm mới', 'Selamat Tahun Baru', 'Buon anno!', 'สวัสดีปีใหม่', 'Gelukkig nieuwjaar', '가족 모두 건강하게', '올해도 행복하자', '꿈이 이루어지길', 'Peace & love 2027'];
+function textSprite(text, w = 6) {
+  const tex = canvasTex(512, 128, (g, W, H) => { g.font = `700 54px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'middle'; let t = text; while (g.measureText(t).width > 480 && t.length > 2) t = t.slice(0, -2) + '…';
+    g.lineWidth = 9; g.strokeStyle = 'rgba(40,20,40,.85)'; g.strokeText(t, W / 2, H / 2 + 2); g.fillStyle = '#fff6e0'; g.fillText(t, W / 2, H / 2 + 2); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); s.scale.set(w, w / 4, 1); return s;
+}
+function makeBoat(o) {   // o: { x, z, text, col, mine, npc, name, vy }
+  const g = new THREE.Group(); const m = new THREE.Mesh(boatGeo, boatMats[o.col % boatMats.length]); g.add(m);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc070, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.scale.setScalar(2.2); glow.position.y = .9; g.add(glow);
+  add(g, new THREE.CylinderGeometry(.07, .07, .22, 8), M.lamp, 0, .62, .0);
+  const lab = o.text ? textSprite(o.text, 5.2) : null; if (lab) { lab.position.y = 2.3; g.add(lab); }
+  root.add(g);
+  const b = Object.assign({ g, lab, glow, age: 0, ph: Math.random() * 6, drop: o.drop ? 1 : 0, drift: RV(.75, 1.15), side: RV(-.25, .25) }, o); b.y = b.vy != null ? b.vy : SY; BOATS.push(b);
+  if (BOATS.length > 46) { const i = BOATS.findIndex(q => !q.npc && !q.mine) >= 0 ? BOATS.findIndex(q => !q.npc && !q.mine) : BOATS.findIndex(q => !q.npc); if (i >= 0) boatGone(BOATS[i]); }
+  return b;
+}
+function boatGone(b) { const i = BOATS.indexOf(b); if (i >= 0) BOATS.splice(i, 1); root.remove(b.g); if (b.lab) { b.lab.material.map.dispose(); b.lab.material.dispose(); } }
+for (let i = 0; i < 9; i++) { const z = BZ + RV(-90, 110), s = RV(25, 260); makeBoat({ x: seaShoreX(z) + s, z, text: WISHES[i * 2 % WISHES.length], col: i, npc: true }); }
+const tmpN = V3();
+function boatsTick(t, dt) {
+  const cp = camera.position;
+  for (let i = BOATS.length - 1; i >= 0; i--) { const b = BOATS[i]; b.age += dt;
+    const s = shoreS(b.x, b.z);
+    // 해가 있는 쪽(바다 쪽)으로 천천히 떠가요 + 파도 따라 앞뒤로 흔들
+    const sx = sunDir.x, sz = sunDir.z, sl = Math.hypot(sx, sz) || 1; const toward = sx > .1 ? sz / sl * .45 : 0;
+    const orb = (waveH(s + .6, b.z, t) - waveH(s - .6, b.z, t)) * -.6;
+    b.x += (b.drift + orb) * dt; b.z += (toward + b.side * .4 + Math.sin(t * .2 + b.ph) * .15) * dt;
+    const s2 = shoreS(b.x, b.z), h = waveH(s2, b.z, t);
+    const ty = SY + h + .12;
+    if (b.drop > 0) { b.y += (ty - b.y) * Math.min(1, dt * 1.6); b.drop -= dt * .6; if (b.drop <= 0 || Math.abs(b.y - ty) < .05) b.drop = 0; } else b.y = ty;
+    b.g.position.set(b.x, b.y, b.z);
+    const gx = (waveH(s2 + 1, b.z, t) - waveH(s2 - 1, b.z, t)) / 2, gz = (waveH(s2, b.z + 1, t) - waveH(s2, b.z - 1, t)) / 2;
+    b.g.rotation.set(Math.atan(gz) * .9, Math.sin(t * .3 + b.ph) * .5 + (b.yaw || 0), -Math.atan(gx) * .9);
+    b.glow.material.opacity = .65 + .25 * Math.sin(t * 7 + b.ph * 3) * Math.sin(t * 3.1 + b.ph);
+    const d = b.g.position.distanceTo(cp); if (b.lab) b.lab.visible = d < (b.mine ? 120 : 60);
+    if (s2 > (b.npc ? 330 : 420) || b.age > 420) { if (b.npc) { const z = BZ + RV(-90, 110); b.x = seaShoreX(z) + RV(18, 40); b.z = z; b.age = 0; b.y = SY; } else boatGone(b); }
+  }
+}
+
+/* ---------- 파도 물리: 발이 젖으면 밀려왔다 당겨지기 + 첨벙 ---------- */
+const WET = { was: false, cold: 0, splashT: 0, h0: 0 };
+function waveTick(t, dt) {
+  if (P.mode !== 'walk' || !P.surf || P.surf !== BEACH_SURF) { WET.was = false; return; }
+  const s = shoreS(P.pos.x, P.pos.z), h = waveH(s, P.pos.z, t), h1 = waveH(s, P.pos.z, t + .08), dh = (h1 - h) / .08;
+  const depth = h - bedL(s), wet = depth > .03;
+  if (wet) { const k = Math.min(1, depth * 2.2); P.pos.x += -dh * 1.5 * k * dt; if (s > 3) P.pos.x -= (s - 3) * .35 * dt; }
+  if (wet && !WET.was && dh > .15 && WET.splashT <= 0) { WET.splashT = .9; const p = P.pos.clone(); p.y = SY + h + .05; for (let i = 0; i < 14; i++) emitDust(p, V3(RV(-1.4, 1.4), RV(1, 2.6), RV(-1.4, 1.4)), 1.1, .25); splashSnd(.5 + Math.min(.5, depth));
+    if (performance.now() - WET.cold > 40000) { WET.cold = performance.now(); say(['앗, 차가워! 파도가 발을 간지럽혔어요', '쏴아~ 파도가 밀려왔다가 다시 가는구나!', '바닷물이 발을 톡톡! 호호호'][Math.floor(Math.random() * 3)], 3); } }
+  WET.splashT -= dt; WET.was = wet;
+  // 너무 깊이는 못 가요 · 바닷가 끝 막기
+  if (s > BEACH.s1 - .5) P.pos.x -= (s - (BEACH.s1 - .5));
+  if (s < BEACH.s0 + .5) P.pos.x += (BEACH.s0 + .5 - s);
+  P.pos.z = Math.max(BEACH.z0 + .5, Math.min(BEACH.z1 - .5, P.pos.z));
+}
+
+/* ---------- 바다 소리 (파도 쏴아 · 낮은 물소리) ---------- */
+let SND = null;
+function sndInit() {
+  if (SND || !AC) return;
+  const len = AC.sampleRate * 3, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); let b = 0;
+  for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + .02 * w) / 1.02; d[i] = w * .5 + b * 3.2; }
+  const mk = (type, f, q) => { const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.playbackRate.value = RV(.9, 1.1); const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.value = 0; src.connect(fl).connect(g).connect(master); src.start(); return { fl, g }; };
+  SND = { low: mk('lowpass', 320, .6), surf: mk('bandpass', 900, .55), hiss: mk('highpass', 2400, .4) };
+}
+function splashSnd(v) { if (!soundOn || !AC) return; sndInit(); const t = AC.currentTime, len = .5, b = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+  const s = AC.createBufferSource(); s.buffer = b; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1600; f.Q.value = .8; const g = AC.createGain(); g.gain.value = .35 * v; s.connect(f).connect(g).connect(master); s.start(t); }
+const SE = { env: 0, prev: 0 };
+function soundTick(t, dt) {
+  const p = P.mode === 'walk' || P.mode === 'sit' ? P.pos : camera.position;
+  const s = shoreS(p.x, p.z), nearZ = Math.max(0, Math.abs(p.z - BZ) - 160), dist = Math.hypot(Math.max(0, -s), nearZ, Math.max(0, p.y - (VY + 6)) * .6);
+  const prox = Math.max(0, Math.min(1, 1 - (Math.max(0, s > 0 ? 0 : dist) - 12) / 140));
+  window.__seaMusic = 1 - prox * .72;
+  if (!soundOn || !AC) return; if (prox <= 0 && !SND) return; sndInit();
+  const zz = Math.max(BEACH.z0, Math.min(BEACH.z1, p.z)), h = waveH(0, zz, t), dh = (waveH(0, zz, t + .08) - h) / .08;
+  SE.env += ((Math.max(0, dh) * .9 + Math.max(0, h) * .45) - SE.env) * Math.min(1, dt * 3.5);
+  const back = Math.max(0, -dh) * .5, T = AC.currentTime, v = prox * prox;
+  SND.low.g.gain.setTargetAtTime(v * (.16 + SE.env * .12), T, .2);
+  SND.surf.g.gain.setTargetAtTime(v * Math.min(.55, SE.env * .5), T, .12); SND.surf.fl.frequency.setTargetAtTime(600 + SE.env * 1400, T, .15);
+  SND.hiss.g.gain.setTargetAtTime(v * Math.min(.22, back * .22 + SE.env * .05), T, .25);
+}
+
+/* ---------- 종이배 띄우기 창 ---------- */
+const dlg = document.createElement('div'); dlg.id = 'boatDlg'; dlg.hidden = true;
+dlg.innerHTML = `<div class="bd"><button class="gx" id="bdX" aria-label="닫기">✕</button><h2>⛵ 새해 소망 종이배</h2>
+<p class="sun" id="bdSun"></p>
+<textarea id="bdText" maxlength="40" rows="2" placeholder="새해에 이루고 싶은 소망을 적어 보렴…"></textarea>
+<div class="cols" id="bdCols"></div>
+<label class="sh"><input type="checkbox" id="bdShare" checked> 친구들 화면에도 소망 글 보여 주기</label>
+<button class="btn primary" id="bdGo">⛵ 바다에 띄우기</button>
+<details><summary>내가 띄운 종이배 <span id="bdN"></span></summary><div id="bdList"></div></details>
+<button class="loc" id="bdLoc">📍 내 위치로 해 시간 맞추기</button></div>`;
+document.body.appendChild(dlg);
+{ const st = document.createElement('style'); st.textContent = `
+#boatDlg{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(10,24,48,.6);padding:14px;box-sizing:border-box}
+#boatDlg[hidden]{display:none!important}
+#boatDlg .bd{position:relative;width:min(440px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:14px 16px 12px;background:linear-gradient(180deg,#fff7ec,#ffe3c8 55%,#cfe9ff);border:3px solid #2b1416;box-shadow:6px 6px 0 #2b1416;color:#2b2a4a;text-align:center;font-family:'Gaegu',var(--display)}
+#boatDlg h2{margin:2px 0 4px;font-size:26px}#boatDlg .sun{margin:0 0 8px;font-size:16px;line-height:1.35;color:#8a4a2a;word-break:keep-all}
+#boatDlg .gx{position:absolute;right:10px;top:6px;border:0;background:none;font-size:22px;color:#2b4a6a;cursor:pointer}
+#boatDlg textarea{display:block;width:100%;box-sizing:border-box;border:3px solid #2b1416;padding:8px 10px;font:20px/1.4 'Gaegu',var(--display);background:#fffdf6;color:#2b1416;resize:none}
+#boatDlg .cols{display:flex;justify-content:center;gap:8px;margin:8px 0 4px}#boatDlg .cols button{width:34px;height:34px;border:3px solid #2b1416;cursor:pointer;box-shadow:2px 2px 0 #2b1416}#boatDlg .cols button.on{outline:3px solid #ff6a3a;outline-offset:2px}
+#boatDlg .sh{display:block;font-size:16px;margin:4px 0 8px}#boatDlg #bdGo{font-size:19px;padding:10px 22px}
+#boatDlg details{margin-top:8px;font-size:16px;text-align:left}#boatDlg summary{cursor:pointer;text-align:center}#bdList p{margin:4px 0;padding:4px 8px;background:#fff;border:2px dashed #e8a070;font-size:17px;word-break:keep-all}
+#boatDlg .loc{margin-top:8px;border:0;background:none;color:#2a6ad0;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}
+#sunChip{cursor:pointer;background:linear-gradient(180deg,#fff3dc,#ffd3a6)!important;color:#6a2a10!important}
+#sunChip.ny{animation:sunPulse 1.4s ease-in-out infinite}
+@keyframes sunPulse{0%,100%{box-shadow:0 0 8px rgba(255,180,90,.5)}50%{box-shadow:0 0 24px rgba(255,140,60,.95)}}
+#nyCap{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);z-index:9;pointer-events:none;text-align:center;font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(28px,6vw,54px);color:#fff4d0;text-shadow:0 3px 0 #6a2a10,0 0 24px rgba(255,160,60,.95);word-break:keep-all;width:min(92vw,820px);opacity:0;transition:opacity 1.2s}
+#nyCap.on{opacity:1}#nyCap small{display:block;font-size:.5em;color:#ffe6c0}
+.selfieOn #nyCap{display:none!important}`; document.head.appendChild(st); }
+const $b = id => document.getElementById(id);
+let boatCol = 0, myBoats = []; try { myBoats = JSON.parse(localStorage.getItem('santaworld.boats') || '[]'); if (!Array.isArray(myBoats)) myBoats = []; } catch (e) { myBoats = []; }
+BOAT_COLS.forEach(([nm, c], i) => { const b = document.createElement('button'); b.title = nm; b.setAttribute('aria-label', nm); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.addEventListener('click', () => { boatCol = i; $b('bdCols').querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); }); $b('bdCols').appendChild(b); });
+$b('bdCols').firstChild.classList.add('on');
+function sunLine() { const r = SUN.rs || {}, ny = nyInfo(SUN.now || Date.now()); return `${LOC.name} · 해돋이 ${hm(r.rise)} · 해넘이 ${hm(r.set)}<br>🌅 ${ny.year}년 새해 첫 해: 1월 1일 ${hm(ny.rise)}`; }
+function boatOpen() { $b('bdSun').innerHTML = sunLine(); renderList(); dlg.hidden = false; $('#act').hidden = true; setTimeout(() => $b('bdText').focus(), 50); }
+function renderList() { $b('bdN').textContent = myBoats.length ? `(${myBoats.length})` : ''; const L = $b('bdList'); L.innerHTML = ''; myBoats.slice(-20).reverse().forEach(o => { const p = document.createElement('p'); p.textContent = `⛵ ${o.text}  · ${new Date(o.t).toLocaleDateString('ko-KR')}`; L.appendChild(p); }); if (!myBoats.length) L.innerHTML = '<p>아직 띄운 종이배가 없어요</p>'; }
+function boatLaunch() {
+  const text = $b('bdText').value.replace(/\s+/g, ' ').trim().slice(0, 40); if (!text) { toast('소망을 한 줄 적어 주세요 ✍️'); $b('bdText').focus(); return; }
+  dlg.hidden = true; canvas.focus();
+  const x = PEND.c.x + 3.6, z = Math.max(BZ - 3, Math.min(BZ + 3, P.pos.z));
+  makeBoat({ x, z, text, col: boatCol, mine: true, drop: true, vy: PTOP + .3, yaw: 0 });
+  avPlay(player, 'Wave', .15); P.animLock = 1.2; P.animName = 'Wave'; sfx('portal');
+  myBoats.push({ t: Date.now(), text, c: boatCol }); if (myBoats.length > 60) myBoats = myBoats.slice(-60); try { localStorage.setItem('santaworld.boats', JSON.stringify(myBoats)); } catch (e) {}
+  const share = $b('bdShare').checked; if (room) room.emit('chat', { boat: { t: share ? text : '', c: boatCol, z: +(z - BZ).toFixed(1) }, name: myName }).catch(() => {});
+  $b('bdText').value = '';
+  const d = new Date(), key = 'santaworld.boat.' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); let first = false; try { first = !localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) {}
+  if (first) starAdd(d.getMonth() === 0 && d.getDate() === 1 ? 5 : 2, '새해 소망 종이배');
+  say(pick(['소망을 실은 종이배가 해가 뜨는 바다로 떠나는구나. 꼭 이루어질 거란다!', '호호호, 반짝이는 종이배가 파도를 타고 멀리멀리 가는구나!', '네 소망이 바다 건너 온 세상에 닿기를!']), 5);
+}
+$b('bdGo').addEventListener('click', boatLaunch);
+$b('bdX').addEventListener('click', () => { dlg.hidden = true; canvas.focus(); });
+dlg.addEventListener('click', e => { if (e.target === dlg) { dlg.hidden = true; canvas.focus(); } });
+$b('bdText').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); boatLaunch(); } if (e.key === 'Escape') { dlg.hidden = true; canvas.focus(); } });
+$b('bdLoc').addEventListener('click', () => {
+  if (!navigator.geolocation) { toast('이 기기에서는 위치를 쓸 수 없어요'); return; }
+  navigator.geolocation.getCurrentPosition(p => { LOC.lat = Math.round(p.coords.latitude * 10) / 10; LOC.lon = Math.round(p.coords.longitude * 10) / 10; LOC.name = '내 위치'; LOC.gps = true; try { localStorage.setItem('santaworld.sunLoc', JSON.stringify({ lat: LOC.lat, lon: LOC.lon, name: LOC.name })); } catch (e) {} SUN.rsKey = ''; sunCompute(); $b('bdSun').innerHTML = sunLine(); toast('📍 내 위치의 해 시간으로 맞췄어요 (위치는 이 기기에만 저장돼요)'); },
+    () => toast('위치를 못 받았어요. 시간대 기준으로 계속 보여 줄게요'), { timeout: 12000, maximumAge: 3.6e6 });
+});
+window.boatNet = (d, peer) => { const b = d.boat || {}; const z = BZ + Math.max(-3, Math.min(3, +b.z || 0)); makeBoat({ x: PEND.c.x + 3.6, z, text: String(b.t || '').slice(0, 40), col: Math.abs(b.c | 0) % BOAT_COLS.length, drop: true, vy: PTOP + .3, name: String(d.name || '친구').slice(0, 10) }); };
+
+/* ---------- 상호작용 ---------- */
+ACT_EXTRA.boat = '⛵ 새해 소망 종이배 띄우기';
+ACT_FN.boat = boatOpen;
+ACT_PROBES.unshift(() => (P.onGround && P.surf === PEND && P.pos.x > PEND.c.x - 1.5) ? 'boat' : null);
+
+/* ---------- 🌅 새해 첫 해 칩 (공룡소녀 칩 바로 아래) ---------- */
+const chip = document.createElement('button'); chip.className = 'chip btn'; chip.id = 'sunChip'; chip.type = 'button'; chip.textContent = '🌅 1/1 새해 첫 해';
+{ const dc = document.getElementById('dinoChip'), sky = document.getElementById('skyChip'), ref = dc || sky; if (ref && ref.parentNode) ref.parentNode.insertBefore(chip, ref.nextSibling); else { const tl = document.getElementById('tl'); if (tl) tl.appendChild(chip); } }
+const cap = document.createElement('div'); cap.id = 'nyCap'; document.body.appendChild(cap);
+let taps = [];
+chip.addEventListener('click', e => { e.stopPropagation(); const n = performance.now(); taps = taps.filter(x => n - x < 1600); taps.push(n); if (taps.length >= 5) { taps = []; sunPreview('newyear'); return; } if (P.mode === 'intro') return; goSpace('sea'); canvas.focus(); });
+const NY = { done: {}, capT: 0, label: null };
+function nyLabel(on) {
+  if (on && !NY.label) { const tex = canvasTex(1024, 300, (g, W, H) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 120px ${HAND}`; g.shadowColor = 'rgba(255,150,40,.95)'; g.shadowBlur = 30; g.fillStyle = '#fff1c2'; g.fillText(`${NY.year || nyInfo(SUN.now).year} Happy New Year`, W / 2, 105); g.font = `700 84px ${HAND}`; g.fillStyle = '#ffd9a0'; g.fillText('새해 복 많이 받으세요', W / 2, 225); });
+    NY.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); NY.label.scale.set(60, 60 * 300 / 1024, 1); NY.label.position.set(seaShoreX(BZ) + 150, SY + 34, BZ); root.add(NY.label); }
+  if (NY.label) NY.label.visible = on;
+}
+function nyCelebrate(year, preview) {
+  cap.innerHTML = `🌅 ${year}년 새해 첫 해가 떴어요!<small>새해 복 많이 받으세요 · 바다에 소망 종이배를 띄워 보렴</small>`; cap.classList.add('on'); NY.capT = 9;
+  if (soundOn && AC) [0, 2, 4, 7, 9, 7, 4, 7].forEach((n, i) => bell(NOTES[n % 8] * (n > 6 ? 2 : 1), AC.currentTime + i * .16, .16, 2));
+  if (P.mode === 'walk' && P.surf && P.surf.zone === 'sea') { for (let i = 0; i < 4; i++) setTimeout(() => dustBurst(P.pos.clone().add(V3(RV(-2, 2), 2.5, RV(-2, 2))), 30, 3.5), i * 350);
+    if (!preview) { const k = 'santaworld.ny.' + year; let first = false; try { first = !localStorage.getItem(k); localStorage.setItem(k, '1'); } catch (e) {} if (first) starAdd(10, `${year} 새해 첫 해 선물`); } }
+  say(`${LOC.name}에 ${year}년 첫 해가 떠올랐단다! 올 한 해도 반짝반짝 행복하렴, 호호호!`, 7);
+}
+let chipT = 0;
+function chipTick(dt) {
+  if (NY.capT > 0) { NY.capT -= dt; if (NY.capT <= 0) cap.classList.remove('on'); }
+  chipT -= dt; if (chipT > 0) return; chipT = SUN.sim ? .1 : .5;
+  const now = SUN.now || Date.now(), ny = nyInfo(now), d = new Date(now), isNY = d.getMonth() === 0 && d.getDate() === 1, rise = ny.rise;
+  NY.year = ny.year;
+  let txt;
+  if (isNY && rise && now < rise) { const m = Math.ceil((rise - now) / 6e4); txt = m <= 90 ? `🌅 새해 첫 해까지 ${m}분!` : `🌅 오늘 ${hm(rise)} 새해 첫 해`; }
+  else if (isNY && rise && now < rise + 3 * 3600e3) txt = `🌅 ${ny.year} 새해 첫 해가 떴어요!`;
+  else if (isNY) txt = `🌅 ${ny.year} 새해 복 많이 받으세요`;
+  else { const dd = Math.round((new Date(ny.year, 0, 1).getTime() - midnight(now)) / 864e5); txt = `🌅 1/1 ${hm(rise)} 새해 첫 해${dd > 0 && dd < 40 ? ' · D-' + dd : ''}`; }
+  if (chip.textContent !== txt) chip.textContent = txt;
+  chip.classList.toggle('ny', isNY && rise && now > rise - 90 * 6e4 && now < rise + 3 * 3600e3);
+  chip.hidden = P.mode === 'selfie' || P.mode === 'intro';
+  nyLabel(isNY || NY.prev);
+  if (isNY && rise && now >= rise && now < rise + 20 * 6e4 && !NY.done[ny.year + (SUN.sim ? 'p' : '')] && P.mode !== 'intro') { NY.done[ny.year + (SUN.sim ? 'p' : '')] = 1; nyCelebrate(ny.year, !!SUN.sim); }
+}
+
+/* ---------- 미리보기 (?sunrise · ?sunset · ?newyear · ?suntime=HH:MM) ---------- */
+function sunPreview(kind, arg) {
+  const now = Date.now(), m0 = midnight(now); let t0, rate = 1;
+  if (kind === 'sunrise') { const r = riseSet(m0).rise || m0 + 7 * 3.6e6; t0 = r - 8 * 6e4; rate = 16; }
+  else if (kind === 'sunset') { const r = riseSet(m0).set || m0 + 17 * 3.6e6; t0 = r - 6 * 6e4; rate = 16; }
+  else if (kind === 'newyear') { const y = new Date(now).getMonth() === 0 && new Date(now).getDate() === 1 ? new Date(now).getFullYear() : new Date(now).getFullYear() + 1; const r = riseSet(new Date(y, 0, 1).getTime()).rise; t0 = r - 4 * 6e4; rate = 10; NY.prev = true; toast(`🌅 ${y}년 새해 첫 해 미리 보기 (빨리 감기)`); if (P.mode !== 'intro') goSpace('sea'); }
+  else if (kind === 'at') { const [h, mi] = String(arg).split(':').map(Number); t0 = m0 + ((h || 0) * 60 + (mi || 0)) * 6e4; rate = 1; }
+  else { SUN.sim = null; NY.prev = false; SUN.rsKey = ''; return; }
+  SUN.sim = { t0, p0: performance.now(), rate }; SUN.rsKey = ''; skyT = 0; SUN.real = true;
+}
+window.sunPreview = sunPreview; window.sunAt = s => sunPreview('at', s);
+{ const q = location.search; const m = /[?&](sunrise|sunset|newyear)\b/.exec(q), m2 = /[?&]suntime=(\d{1,2}:\d{2})/.exec(q);
+  if (m) { const go = () => { if (P.mode === 'intro') return setTimeout(go, 500); sunPreview(m[1]); if (m[1] !== 'newyear') goSpace('sea'); }; setTimeout(go, 1200); }
+  if (m2) sunPreview('at', m2[1]); }
+
+/* ---------- 매 프레임 ---------- */
+tickers.push((t, dt) => {
+  try {
+    skyTick(dt);
+    boatsTick(t, dt);
+    waveTick(t, dt);
+    soundTick(t, dt);
+    chipTick(dt);
+    // 포털
+    if (portalCooldown <= 0 && P.mode === 'walk') {
+      if (Math.hypot(P.pos.x - HP.x, P.pos.z - HP.z) < 1.7 && Math.abs(P.pos.y - HP.y) < 2) { portalCooldown = 2; sfx('portal'); SPAWNS.sea(); }
+      else if (Math.hypot(P.pos.x - BP.x, P.pos.z - BP.z) < 1.7 && Math.abs(P.pos.y - BP.y) < 2.5) { portalCooldown = 2; sfx('portal'); SPAWNS.hub(); }
+    }
+    // 바다에 빠지면 바닷가로
+    if (P.mode === 'walk' && P.pos.y < SY - 2.5 && window.__seaHere(V3(P.pos.x, SY, P.pos.z))) { toast('풍덩! 바닷가로 돌아왔어요'); const p = P.pos.clone(); for (let i = 0; i < 18; i++) emitDust(V3(p.x, SY, p.z), V3(RV(-2, 2), RV(2, 5), RV(-2, 2)), 1.4, .3); splashSnd(1); SPAWNS.sea(); }
+  } catch (e) { console.error('눈꽃바다', e); }
+});
+window.__sea = { SUN, LOC, sunPos, riseSet, waveH, BOATS, PEND, PIER, BEACH_SURF, SPAWN, HP, BP, makeBoat, sunDir, nyInfo, dome, sunMesh };
+})();
 window.__ui = { SPAWNS, P, doJump, player, get handItem() { return handItem; }, eval: s => eval(s), cam(p, d) { camPitch = p; camDist = d; }, toExit() { P.pos.set(MZ.outX, MZ.c.y, MZ.o.z + 1.5); P.facing = Math.PI; camYaw = Math.PI; camPitch = .45; camDist = 9; } };
 window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTarget,  set SK_SZ(v) { SK_SZ = v; }, set SK_Y(v) { SK_Y = v; }, set SK_Z(v) { SK_Z = v; }, set SLED_SEAT(v) { SLED_SEAT = v; }, skateOn, skateOff, inAnnex, kidsLaugh, takeFood, starAdd, mount, dismount, buyKey, vendFire, throwHate, PZ, WINT, SK, ENERGY, SHOPS, fluffSnowMat, fuzz, energyHit, disembarkToPizza, startSled, shopAct, FIRES, CANDYP, addWood, setDraft, hangDraft, snowHitFx, SNOWMEN, SM_SPOTS, COMP, set compTalkCD(v) { compTalkCD = v; }, set compFightCD(v) { compFightCD = v; }, smStart, get smb() { return smb; }, snowKey, SB, snowEdit, npcThrow, set idleT(v) { idleT = v; }, get idleT() { return idleT; }, Dw, T, S, trackY, H, HUB_TOP, samples, wpS, sendChat, showBubble, npcs, BOOTH, openSelfie, closeSelfie, startRoll, get roll() { return roll; }, CAMP, CHAIRS, hearts3d, camera, player, sitDown, standUp, openHeart, hangHeart, openTree, FISH, get seatOn() { return seatOn; }, stopBegin, stopEnd, STOPS, AVATARS, VIL, get elfReady() { return elfReady; }, dust, P, ride, L, camera, SPAWNS, boardPlayer, endRide, curve, MODELS, WATER, CLOUD, SNOW, openWish, get santaHub() { return santaHub; }, get mermaid() { return mermaid; }, setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; } };
 })();

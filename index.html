@@ -562,6 +562,13 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 .btn:active,#heartBar .hb:active{filter:none;translate:0 3px}
 .btn[disabled]{filter:grayscale(.5) drop-shadow(0 4px 0 rgba(43,20,22,.25))}
 #jumpBtn{border-radius:0!important;font-size:20px;width:74px!important;height:66px!important}
+/* v5.4 (2026-12-16): 점프 버튼 조금 작게, 휴대폰 세로에서 하트 글쓰기·트리 매달기 버튼 작게 */
+#jumpBtn{font-size:17px!important;width:62px!important;height:54px!important}
+#jumpBtn::after{top:-17px!important;width:21px!important;height:19px!important;margin-left:-10px!important}
+@media (max-width:700px) and (orientation:portrait),(max-width:520px){
+  #heartBar{gap:9px!important}
+  #heartBar .hb{font-size:12px!important;padding:5px 9px 6px!important;line-height:1.2}
+}
 #vol{border:0!important;border-radius:0!important;background:#ffe1cc!important;color:#5a2418!important;box-shadow:0 -3px 0 0 #2b1416,0 3px 0 0 #2b1416,-3px 0 0 0 #2b1416,3px 0 0 0 #2b1416,inset 0 3px 0 0 #fff6ec,inset 0 -4px 0 0 #f0b896!important;filter:drop-shadow(0 4px 0 rgba(43,20,22,.38))}
 #vol #volNum{color:#5a2418}
 #jumpBtn::after{content:"";position:absolute;left:50%;top:-20px;width:27px;height:24px;margin-left:-13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23ffd0b8'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23ffd0b8'/%3E%3C/svg%3E") no-repeat center/contain;image-rendering:pixelated;pointer-events:none}
@@ -9967,9 +9974,9 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 const ON_ITCH = /(^|\.)itch\.(zone|io)$/.test(location.hostname) || /(^|\.)hwcdn\.net$/.test(location.hostname);
 if (ON_ITCH && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (r.scope.startsWith(location.href.replace(/[^/]*$/, ''))) r.unregister(); })).catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !ON_ITCH) {
-  // 새 버전이 배포되면 새 서비스워커가 자리를 잡는 순간 한 번만 자동 새로고침 (예전 화면이 남지 않게)
-  const hadSW = !!navigator.serviceWorker.controller; let swReloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSW || swReloaded) return; swReloaded = true; location.reload(); });
+  // v5.4 (2026-12-16): 새 서비스워커가 자리 잡을 때 자동 새로고침하던 것 없앰.
+  //   화면(index.html)·js 는 이미 늘 네트워크에서 새로 받아서 새로고침이 필요 없고,
+  //   입장하기를 누른 뒤 새로고침되면 로딩 화면이 다시 떠서 입장하기를 한 번 더 눌러야 했어요.
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update && r.update()).catch(() => {}));
 }
 </script>

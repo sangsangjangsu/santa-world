@@ -8618,7 +8618,7 @@ window.__dex = { pres, CATS, DEX, FR, REC, dexAdd, feed: id => feed(FRIENDS.find
 /*  - 12월 18일부터는 매일 밤 11시 하늘쇼가 끝나면 바로(23:05~23:15) 10분   */
 /*  - 산타마을 하늘에 분홍 오로라가 커튼처럼 너울너울 흘러가요 (하늘도 밤처럼) */
 /*  - 2분마다: 앞 커튼이 양옆으로 열리고 → 순둥하트곰이 커다란 선물을 안고   */
-/*    나와 "안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~"                 */
+/*    나와 반짝이는 분홍 하트를 하늘 가득 흩뿌려요 (v6.4 말풍선·인사 없앰)   */
 /*    → 곰이 커튼을 위에서부터 스르륵 내리고 다시 안으로 쏙 들어가요         */
 /*  - 처음 만나면 하트곰 선물 별사탕 5개 (한 번)                             */
 /*  미리 보기: ?aurora (또는 ?aurora=25 → 한 바퀴 중 25초 지점), 🌌 칩 5번 톡톡 */
@@ -8688,6 +8688,44 @@ function bubbleTex() {
 }
 function heartTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ff7ab8'; g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♥', 32, 36); return new THREE.CanvasTexture(c); }
 
+/* ---------- v6.4 하트 비 (반짝이는 분홍 하트 + 하얀 눈송이) ---------- */
+function rainTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(64, 98); g.bezierCurveTo(14, 64, 26, 22, 64, 46); g.bezierCurveTo(102, 22, 114, 64, 64, 98); g.fill();
+  const t = new THREE.CanvasTexture(c); return t; }
+const RAIN = { N: 1400, X: 300, Z0: -70, Z1: 235, Y0: -20, Y1: 150 };
+function buildRain() {
+  const N = RAIN.N, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), aux = new Float32Array(N * 4), vel = new Float32Array(N * 3);
+  const pal = [[1, .42, .72], [1, .6, .84], [1, .78, .92], [.98, .34, .62], [1, .9, .97]];
+  for (let i = 0; i < N; i++) { const snow = i % 5 === 4;   // 5개 중 1개는 하얀 눈송이
+    pos[i * 3] = (Math.random() - .5) * RAIN.X; pos[i * 3 + 1] = RAIN.Y0 + Math.random() * (RAIN.Y1 - RAIN.Y0); pos[i * 3 + 2] = RAIN.Z0 + Math.random() * (RAIN.Z1 - RAIN.Z0);
+    const c = snow ? [1, 1, 1] : pal[i % pal.length]; col.set(c, i * 3);
+    aux.set([Math.random() * 6.28, snow ? .7 + Math.random() * .5 : 3.4 + Math.random() * 3.6, snow ? 1 : 0, Math.random()], i * 4);
+    vel.set([(Math.random() - .5) * 3, -(snow ? 5 + Math.random() * 4 : 4 + Math.random() * 5), (Math.random() - .5) * 2], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aux', new THREE.BufferAttribute(aux, 4));
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: UT, uK: { value: 0 }, uSc: { value: 500 }, uMap: { value: rainTex() } },
+    vertexShader: `uniform float uT, uSc; attribute vec3 color; attribute vec4 aux; varying vec3 vC; varying float vA, vS, vR;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = color; vS = aux.z;
+        float tw = .55 + .45 * sin(uT * (3.0 + aux.w * 4.0) + aux.x); vA = mix(tw, .85, aux.z);   // 하트는 반짝반짝
+        vR = sin(uT * .9 + aux.x) * .5;   // 살랑살랑 기울기
+        gl_PointSize = clamp(aux.y * uSc / -mv.z, 1.5, 90.0); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D uMap; uniform float uK; varying vec3 vC; varying float vA, vS, vR;
+      void main(){ vec2 p = gl_PointCoord - .5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + .5;
+        vec4 t = texture2D(uMap, vec2(p.x, 1.0 - p.y)); float a = t.a;
+        if (vS > .5) { float d = length(gl_PointCoord - .5); a = smoothstep(.5, .1, d); }   // 눈송이는 동글
+        gl_FragColor = vec4(vC * (1.0 + vA * .6), a * vA * uK); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 7; A.root.add(pts); A.rain = { pts, pos, vel, aux, g, m }; A.rainK = 0;
+}
+function rainTick(t, dt) {
+  const R0 = A.rain; if (!R0) return; const { pos, vel } = R0, N = RAIN.N, k = A.k * (A.rainK || 0);
+  R0.m.uniforms.uK.value += (k - R0.m.uniforms.uK.value) * Math.min(1, dt * 1.5); R0.pts.visible = R0.m.uniforms.uK.value > .005; if (!R0.pts.visible) return;
+  R0.m.uniforms.uSc.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+  for (let i = 0; i < N; i++) { const j = i * 3; pos[j] += (vel[j] + Math.sin(t * .7 + i) * 2.2) * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt;
+    if (pos[j + 1] < RAIN.Y0) { pos[j + 1] = RAIN.Y1 - Math.random() * 10; pos[j] = (Math.random() - .5) * RAIN.X; pos[j + 2] = RAIN.Z0 + Math.random() * (RAIN.Z1 - RAIN.Z0); } }
+  R0.g.attributes.position.needsUpdate = true;
+}
+
 /* ---------- 만들기 ---------- */
 function build() {
   if (A.built) return true; A.built = true;
@@ -8701,11 +8739,10 @@ function build() {
   curtain(760, 185, -90, AUR.base + 16, 4.3, 0, 1, .75);
   curtain(880, 200, -160, AUR.base + 28, 5.9, 0, 1, .6);
   curtain(980, 210, -230, AUR.base + 40, 7.7, 0, 1, .45);
-  // 말풍선
-  const bm = new THREE.SpriteMaterial({ map: bubbleTex(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false });
-  A.bub = new THREE.Sprite(bm); A.bub.scale.set(84, 32.8, 1); A.bub.renderOrder = 9; root.add(A.bub);
+  // v6.4 말풍선·인사는 없애고, 하트곰이 하늘 가득 반짝이는 하트를 흩뿌려요
+  buildRain();
   const hm = new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
-  for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(hm.clone()); s.visible = false; root.add(s); A.hearts.push({ s, life: 0, v: new THREE.Vector3() }); }
+  for (let i = 0; i < 60; i++) { const s = new THREE.Sprite(hm.clone()); s.visible = false; root.add(s); A.hearts.push({ s, life: 0, v: new THREE.Vector3() }); }
   return true;
 }
 function buildBear() {
@@ -8769,20 +8806,16 @@ function bearTick(ct, t, dt) {
   B.b.rotation.z = Math.sin(t * 2.2) * .07 * ss(10, 12, ct) * (1 - ss(28, 30, ct));   // 안녕~ 좌우로 살랑
   B.b.rotation.x = -ss(29, 33, ct) * .12 * (1 - ss(35, 38, ct));
   const U = B.U; U.uT.value = t; U.uBr.value = Math.sin(t * 1.4) * .5 + .5; U.uFid.value = ct > 10 && ct < 28 ? Math.sin(t * 3) * .6 : 0;
-  U.uHug.value = .55 * (1 - ss(29, 32, ct)) + .15;   // 선물을 꼭 안고 있다가 커튼을 내릴 땐 팔을 풀어요
-  B.gift.visible = ct < 33; B.lid.position.y = B.W * .25 + (ct > 12 && ct < 26 ? Math.abs(Math.sin(t * 5)) * B.W * .05 : 0);
-  // 말풍선
-  const sayOn = ct > 10.5 && ct < 28; A.bubK += ((sayOn ? 1 : 0) - A.bubK) * Math.min(1, dt * 4);
-  A.bub.material.opacity = A.bubK; A.bub.visible = A.bubK > .01; A.bub.position.set(0, B.g.position.y + B.H * sc + 14, B.g.position.z + 6);
-  // 하트 뿅뿅
-  if (sayOn && Math.random() < dt * 9) { const h = A.hearts.find(x => x.life <= 0); if (h) { h.life = 3; h.s.visible = true; h.s.position.set((Math.random() - .5) * B.W * .5, B.g.position.y + B.H * .5, B.g.position.z + B.Dp * .6 + 4); h.v.set((Math.random() - .5) * 6, 6 + Math.random() * 5, 2); } }
-  // 인사 (한 바퀴에 한 번)
+  U.uHug.value = .12 + Math.max(0, Math.sin(t * 2.4)) * .14 * ss(6, 9, ct) * (1 - ss(28, 31, ct));   // v6.4 두 팔을 벌려 하트를 훠이훠이 흩뿌려요
+  B.gift.visible = false; B.lid.position.y = B.W * .25 + (ct > 12 && ct < 26 ? Math.abs(Math.sin(t * 5)) * B.W * .05 : 0);
+  // v6.4 하트 우수수: 곰 품에서 하트가 퐁퐁 솟아 하늘로 흩어지고, 하늘 가득 하트가 눈처럼 내려요
+  A.rainK = ss(6, 11, ct) * (1 - ss(33, 40, ct)) * .85 + .15;
+  if (ct > 6 && ct < 34 && Math.random() < dt * 14) { const h = A.hearts.find(x => x.life <= 0); if (h) { h.life = 3; h.s.visible = true; h.s.position.set((Math.random() - .5) * B.W * .6, B.g.position.y + B.H * (.35 + Math.random() * .4), B.g.position.z + B.Dp * .6 + 4); h.v.set((Math.random() - .5) * 24, 10 + Math.random() * 10, 8 + Math.random() * 10); } }
+  // 처음 만나면 하트곰 선물 별사탕 (하루 한 번, 말 없이 살며시)
   if (ct > 11 && A.said !== A.cyc && P.mode !== 'intro') { A.said = A.cyc;
-    bearSay('안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~ 💗', 6);
-    try { merVoice('안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~'); } catch (e) {}
-    { try { const key = 'santaworld.aurora.gift.' + dayKeyA(Date.now()); if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); setTimeout(() => starAdd(5, '순둥하트곰의 오로라 선물 🎁'), 2600); } } catch (e) {} } }
+    { try { const key = 'santaworld.aurora.gift.' + dayKeyA(Date.now()); if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); setTimeout(() => starAdd(5, '순둥하트곰의 오로라 하트 선물 💗'), 2600); } } catch (e) {} } }
 }
-function heartTick(dt) { for (const h of A.hearts) { if (h.life <= 0) continue; h.life -= dt; h.s.position.addScaledVector(h.v, dt); const k = Math.max(0, h.life / 3); h.s.material.opacity = k; const s = 3 + (1 - k) * 3; h.s.scale.set(s, s, 1); if (h.life <= 0) h.s.visible = false; } }
+function heartTick(dt) { for (const h of A.hearts) { if (h.life <= 0) continue; h.life -= dt; h.s.position.addScaledVector(h.v, dt); const k = Math.max(0, h.life / 3); h.s.material.opacity = k; const s = 4 + (1 - k) * 5; h.s.scale.set(s, s, 1); if (h.life <= 0) h.s.visible = false; } }
 
 /* ---------- 칩 ---------- */
 const st = document.createElement('style');
@@ -8834,7 +8867,7 @@ tickers.push((t, dt) => {
       A.root.visible = A.k > .01; UA.value = A.k; UT.value = t;
       if (A.root.visible) { place(false); if (!A.bear) buildBear();
         const ct = el != null ? ((el % AUR.CYC) + AUR.CYC) % AUR.CYC : 200; const cy = el != null ? Math.floor(el / AUR.CYC) : -1; if (cy !== A.cyc) A.cyc = cy;
-        bearTick(ct, t, dt); heartTick(dt); A.glow.material.opacity = .22 * A.k; }
+        bearTick(ct, t, dt); heartTick(dt); rainTick(t, dt); A.glow.material.opacity = .22 * A.k; }
     }
     lookTick(dt);
   } catch (e) { console.error('오로라', e); A.on = false; }

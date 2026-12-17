@@ -51,7 +51,7 @@ const TASKS = [
 const TASK_N = 3, TASK_STAR = 1, ALL_STAR = 5;
 function todayTasks(day = today()) {
   const r = rng('todo-' + day), pool = TASKS.slice(), out = [], gos = new Set();
-  while (out.length < TASK_N && pool.length) { const t = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (t.go && gos.has(t.go)) continue; out.push(t); if (t.go) gos.add(t.go); }
+  while (out.length < TASK_N && pool.length) { const t = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (t.go && gos.has(t.go)) continue; if (t.id === 'garden' && !window.__home) continue; /* 오두막이 꺼져 있으면 빼요 */ out.push(t); if (t.go) gos.add(t.go); }
   return out;
 }
 let TD = LS.get('daily.todo', null);

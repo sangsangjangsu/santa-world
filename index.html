@@ -1261,11 +1261,14 @@ function lightPoints(positions, palette = 'warm', size = .5) {
 
 /* ---------- 라벨(스프라이트) ---------- */
 const labels = [];
+const LABEL_BARS = false;   // v6.1 사용자 요청: 구역 위 간판 바 없애기. 다시 보이려면 true
 function makeLabel(title, sub, width = 14, plain = false) {
   const tex = canvasTex(1024, 300, () => {}, true);
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false });
   const s = new THREE.Sprite(mat); s.scale.set(width, width * 300 / 1024, 1);
-  s.userData = { tex, title, sub, plain }; drawLabel(s); labels.push(s); return s;
+  s.userData = { tex, title, sub, plain }; drawLabel(s); labels.push(s);
+  if (!plain && !LABEL_BARS) s.layers.set(31);   // v6.1 머리 위 간판 바는 숨겨요 (캐릭터 이름표 글씨는 그대로)
+  return s;
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function drawHolly(g, x, y, sc, flip) {
@@ -1395,8 +1398,9 @@ const campD = (x, z) => Math.hypot(x - CAMP.c.x, z - CAMP.c.z);
 // 🎬 별빛 야외 상영관: 캠핑장 동쪽 가장자리에 붙은 동그란 마당 (2026-12-16)
 const CIN = { a: -.3, d: 54, r: 15 }; CIN.dir = new THREE.Vector3(Math.cos(CIN.a), 0, Math.sin(CIN.a)); CIN.c = CAMP.c.clone().addScaledVector(CIN.dir, CIN.d);
 // 🏡 나만의 오두막·눈꽃 텃밭 마당: 캠핑장 서남쪽 가장자리 (상영관과 같은 크기라 집·나무·땅 고르기에서 같이 비워요, 2026-12-17)
+const HOME_ON = false;   // v6.1 사용자 요청: 오두막(·텃밭) 없애기. 다시 켜려면 true
 const HOME_ = { a: 2.38, d: 56, r: 15 }; HOME_.dir = new THREE.Vector3(Math.cos(HOME_.a), 0, Math.sin(HOME_.a)); HOME_.c = CAMP.c.clone().addScaledVector(HOME_.dir, HOME_.d);
-const cinD = (x, z) => Math.min(Math.hypot(x - CIN.c.x, z - CIN.c.z), Math.hypot(x - HOME_.c.x, z - HOME_.c.z));
+const cinD = (x, z) => Math.min(Math.hypot(x - CIN.c.x, z - CIN.c.z), HOME_ON ? Math.hypot(x - HOME_.c.x, z - HOME_.c.z) : 1e9);
 const WINT = { c: new THREE.Vector3(-200, VY + 1, -385), r: 58 };
 WINT.a = new THREE.Vector3(WINT.c.x - 100, WINT.c.y, WINT.c.z + 4); WINT.ar = 50; WINT.b = new THREE.Vector3(WINT.c.x + 96, WINT.c.y, WINT.c.z - 4); WINT.br = 42;
 // 드로잉 전시장 자리 (캠핑장 맞은편, 동쪽 들판)
@@ -3076,7 +3080,7 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'winter', px: 'skate', ic: '⛸️', nm: '놀이터', full: '겨울 놀이터·가게 거리', c1: '#c8eef5', c2: '#3b8fa8' },
   { go: 'camp', px: 'tent', ic: '🏕️', nm: '캠핑장', full: '별빛 캠핑장', c1: '#d6d2ff', c2: '#5b55a8' },
   { go: 'cinema', px: 'film', ic: '🎬', nm: '상영관', full: '별빛 야외 상영관', c1: '#ffe3c2', c2: '#c0602a' },
-  { go: 'home', px: 'house', ic: '🏡', nm: '오두막', full: '나만의 오두막 · 눈꽃 텃밭', c1: '#ffe6cf', c2: '#b8662e' },
+  ...(HOME_ON ? [{ go: 'home', px: 'house', ic: '🏡', nm: '오두막', full: '나만의 오두막 · 눈꽃 텃밭', c1: '#ffe6cf', c2: '#b8662e' }] : []),
   { go: 'bear', px: 'bear', ic: '🐻‍❄️', nm: '하트곰', full: '순둥하트곰 숲', c1: '#fff0f6', c2: '#e889b0' },
   { go: 'maze', px: 'flake', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
   { go: 'gallery', px: 'sculpt', ic: '⛄', nm: '눈조각', full: '눈조각 체험장', c1: '#e6f4ff', c2: '#5c9ad2' },
@@ -4028,6 +4032,7 @@ function updatePlayer(dt) {
   const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y) || propBlocked(x, z, P.pos.y) || bearBlocked(x, z, P.pos.y);
   if (!blk(nx, nz)) { P.pos.x = nx; P.pos.z = nz; }
   else if (!blk(nx, P.pos.z)) P.pos.x = nx; else if (!blk(P.pos.x, nz)) P.pos.z = nz;
+  else { const sl = propSlide(nx, nz, P.pos.y); if (sl && !blk(sl[0], sl[1])) { P.pos.x = sl[0]; P.pos.z = sl[1]; } }   // v6.1 둥근 테이블·의자에 걸리면 옆으로 스르륵 돌아가요
   if (ml > .05) { const target = Math.atan2(mv.x, mv.z); let d = target - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 12); }
   P.vy -= 26 * dt; let ny = P.pos.y + P.vy * dt;
   const g = groundAt(P.pos.x, P.pos.z, P.pos.y);
@@ -4403,7 +4408,7 @@ function snowTick(dt) {
   if (SB.scoopT > 0) { SB.scoopT -= dt; if (SB.scoopT <= 0 && !SB.hold && P.mode === 'walk') snowHoldMake(); }
   if (P.animLock > 0) P.animLock -= dt;
   if (SB.hold && (P.mode !== 'walk' || (P.onGround && P.surf && P.surf.zone !== 'camp'))) snowDrop();
-  const btn = $('#snowBtn'); btn.hidden = !(P.mode === 'walk' && P.surf && P.surf.zone === 'camp' && !P.surf.home && !smb && !wishOpen);
+  const btn = $('#snowBtn'); btn.hidden = !(P.mode === 'walk' && P.surf && P.surf.zone === 'camp' && !P.surf.home && !P.surf.cin && !nearCafe() && !smb && !wishOpen);
   const me = P.pos.clone().add(new THREE.Vector3(0, 1, 0));
   for (let i = SB.list.length - 1; i >= 0; i--) {
     const s = SB.list[i]; s.v.y -= G_SB * dt; s.m.position.addScaledVector(s.v, dt); s.life -= dt; const p = s.m.position; let end = s.life <= 0;
@@ -4521,7 +4526,7 @@ const SM_TRAIL = (() => { const m = new THREE.InstancedMesh(new THREE.CircleGeom
 const SM_MARK = makeLabel('⬇ 여기에 쌓여요', '다 굴린 눈덩이가 날아와요', 3.6); SM_MARK.visible = false; scene.add(SM_MARK);
 const _smM = new THREE.Matrix4(), _smQ = new THREE.Quaternion(), _smS = new THREE.Vector3();
 tickers.push((t, dt) => {
-  const show = !!(P.mode === 'walk' && P.surf && P.surf.zone === 'camp' && !P.surf.home && !wishOpen) || !!smb; if (smBtn.hidden === show) smBtn.hidden = !show;
+  const show = !!(P.mode === 'walk' && P.surf && P.surf.zone === 'camp' && !P.surf.home && !P.surf.cin && !nearCafe() && !wishOpen) || !!smb; if (smBtn.hidden === show) smBtn.hidden = !show;
   const txt = smb ? '⛄ 그만 굴리기' : '⛄ 눈사람 굴리기'; if (smBtn.textContent !== txt) smBtn.textContent = txt;
   { const ph = !smb; if (smProg.hidden !== ph) smProg.hidden = ph; }
   SM_RINGS.forEach((r, i) => { const on = smb && smb.spot === i; r.material.opacity = on ? .55 + Math.sin(t * 6) * .35 : .5; r.scale.setScalar(on ? 1.15 + Math.sin(t * 6) * .08 : 1); });
@@ -5209,6 +5214,8 @@ whenS2(() => {
 // ---------- 가게 패널: 새 상호작용이 먼저 ----------
 function shopNear() {
   if (P.mode === 'bus') return window.busShop ? busShop() : null;
+  // v6.1 커피숍 테이블에 앉아서도 별사탕으로 커피·핫초코를 바로 사요
+  if (P.mode === 'sit' && seatOn && seatOn.cafe != null && !wishOpen) { const cv = CAMPVM.find(v => v.id === 'cafe'); if (cv) return cv; }
   if (P.mode !== 'walk' || wishOpen) return null;
   if (MOUNT.on) { const o = MOUNT.a; return { id: 'mount', title: `${o.K.em} ${o.name} 타는 중`, btns: () => [['⬇ 내리기', () => dismount()]] }; }
   const ap = petAsking(); if (ap) return { id: 'ask' + ap.name, title: `${ap.K.em} ${ap.name}: "태워줄까?"`, btns: () => [[`${ap.K.em} 응, 태워 줘!`, () => mount(ap)], ['괜찮아', () => { ap.state = 'wander'; ap.cool = 25; ap.rig.play('Idle', .3); shopDirty = true; }]] };
@@ -6124,6 +6131,12 @@ function xPlace(k, h, x, y, z, ry = 0, parent = scene, after) {
   xWhen(k, src => { const o = src.clone(true); o.scale.setScalar(h / src.userData.h); g.add(o); if (after) after(g, o); }); return g;
 }
 const PROP_BLK = [];   // 부딪히는 둥근 기둥 { x, z, r, y }
+// v6.1 둥근 물건(테이블·의자 등)에 막히면 가장자리를 따라 미끄러지는 자리
+function propSlide(x, z, y) {
+  for (const b of PROP_BLK) { if (!(y > b.y - 1 && y < b.y + 4)) continue; const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d >= b.r) continue;
+    if (d < 1e-4) return null; const k = (b.r + .02) / d; return [b.x + dx * k, b.z + dz * k]; }
+  return null;
+}
 function propBlocked(x, z, y) {
   for (const b of PROP_BLK) if (y > b.y - 1 && y < b.y + 4 && Math.hypot(x - b.x, z - b.z) < b.r) return true;
   return busBlocked(x, z, y);
@@ -6282,7 +6295,7 @@ ACT_EXTRA.hiAdd = '❤ 하트 이글루에 눈 쌓기'; ACT_EXTRA.hiScoop = '❄
 ACT_FN.hiAdd = hiAdd; ACT_FN.hiScoop = snowScoop;
 ACT_FN.hiSit = () => { if (!HI.done) return; sitDown(HI.seat); camYaw = HI.ry; camDist = 8.5; camPitch = .3; say(pick(['내가 지은 하트 이글루 안은 정말 포근하구나!', '분홍빛 하트 이글루 안에서 쉬어 가자꾸나. 호호호!']), 4.5); };
 ACT_PROBES.unshift(() => {
-  if (!inCamp() || HI.melt > 0) return null;
+  if (!inCamp() || HI.melt > 0 || inCinema()) return null;
   if (HI.done) return Math.hypot(P.pos.x - HI.seat.door.x, P.pos.z - HI.seat.door.z) < 2.4 ? 'hiSit' : null;
   if (!hiNear()) return null; ACT_EXTRA.hiAdd = `❤ 하트 이글루에 눈 쌓기 (${HI.n}/${HI.N})`;
   return SB.hold ? 'hiAdd' : (SB.scoopT > 0 ? null : 'hiScoop');
@@ -6786,7 +6799,8 @@ const STRAWCAT = { g: null, hop: 0 };
   PROP_BLK.push({ x: easel.position.x, z: easel.position.z, r: 1.4, y: cy });
 }
 let actionIgloo = null;
-ACT_PROBES.push(() => { actionIgloo = null; if (!(P.onGround && P.surf && P.surf.zone === 'camp')) return null; let bd = 3.2; for (const c of IGLOO_SEATS) { const d = Math.hypot(P.pos.x - c.door.x, P.pos.z - c.door.z); if (d < bd) { bd = d; actionIgloo = c; } } return actionIgloo ? 'igloo' : null; });
+const inCinema = () => (P.surf && P.surf.cin) || cinD(P.pos.x, P.pos.z) < CIN.r + 4;   // v6.1 상영관 안에선 이글루 버튼 안 떠요
+ACT_PROBES.push(() => { actionIgloo = null; if (!(P.onGround && P.surf && P.surf.zone === 'camp') || inCinema()) return null; let bd = 3.2; for (const c of IGLOO_SEATS) { const d = Math.hypot(P.pos.x - c.door.x, P.pos.z - c.door.z); if (d < bd) { bd = d; actionIgloo = c; } } return actionIgloo ? 'igloo' : null; });
 ACT_EXTRA.catHi = '🍓 딸기고양이에게 인사하기';
 ACT_FN.catHi = () => { STRAWCAT.hop = 1.2; heartBurst(STRAWCAT.p.clone().add(new THREE.Vector3(0, 4.5, 0))); sfx('gift'); avPlay(player, 'Wave'); P.animLock = 1.4; P.animName = 'Wave';
   say(pick(['냐옹~ 딸기젤리고양이 그림전에 온 걸 환영해!', '안에 들어가면 내 그림이 잔뜩 걸려 있다냥!', '마음에 드는 그림 앞에서 꼭 크게 봐 줘냥~']), 4, '딸기고양이'); };
@@ -7001,6 +7015,7 @@ window.__bus = { busViewSet, IGLOO_SEATS, BUS, BUS_STOPS, busState, busBoard, bu
 // 글씨가 든 캔버스: 귀여운 글꼴(Jua)이 늦게 오면 한 번 더 그려요
 function texR(w, h, draw) { const t = canvasTex(w, h, draw); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const c = t.userData.canvas, x = c.getContext('2d'); x.clearRect(0, 0, w, h); draw(x, w, h); t.needsUpdate = true; }); return t; }
 const CAFE = { A: 1.92, R: 34, seats: [], tables: [], menu: [['☕ 따끈 커피', '따끈 커피', 0x6b3a1e], ['🍫 핫초코', '핫초코', 0x4a2414]] };
+function nearCafe() { return !!(CAFE.c && Math.hypot(P.pos.x - CAFE.c.x, P.pos.z - CAFE.c.z) < 13); }   // v6.1 커피숍 앞에선 눈 버튼을 숨겨 화면을 깔끔하게
 function cafeSeatTaken(slot) { for (const e of peers.values()) if (e.cf === slot && e.a.visible) return e.nm || '친구'; return null; }
 const CAFE_TALK = ['커피 향 너무 좋다~ 몸이 사르르 녹아', '이 커피숍 트리 반짝반짝 예쁘지?', '올해 제일 행복했던 일은 뭐였어?', '핫초코에 마시멜로 넣어 먹고 싶다!', '눈 오는 날 마시는 커피가 최고야', '이따가 같이 썰매 타러 갈래?', '크리스마스에 누구랑 보내고 싶어?', '호호~ 따뜻해서 졸려 온다'];
 // 손에 드는 머그컵 (커피 면이 한 모금마다 내려가요)
@@ -7208,6 +7223,7 @@ function plankTex(text, dir, tint) {
   });
 }
 const SIGNPOSTS = [];
+const SIGNS_ON = false;   // v6.1 사용자 요청: 길잡이 팻말·알림판·머리 위 이름 바 모두 없애기 (화면이 너무 복잡해 보여서)
 function makeSignpost(pos, fwd, title, items, parent = scene) {
   // fwd: 들어온 사람이 바라보는 방향. 팻말 판은 그 사람 쪽을 보고, 화살표 끝은 목적지 쪽(왼쪽/오른쪽/앞/뒤)을 가리켜요
   const f = fwd.clone().setY(0).normalize(), rgt = new THREE.Vector3(-f.z, 0, f.x);
@@ -7261,7 +7277,7 @@ tickers.push((t, dt) => SIGNPOSTS.forEach(s => { if (camera.position.distanceTo(
     ['🏡 나만의 오두막·텃밭', HOME_.c],
     ['✨ 광장 가는 길', CAMP.back],
   ];
-  CAFE.campSign = makeSignpost(pos, f, '별빛 캠핑장', items);
+  if (SIGNS_ON) CAFE.campSign = makeSignpost(pos, f, '별빛 캠핑장', items);
   PROP_BLK.push({ x: pos.x, z: pos.z, r: .45, y: cy });
 }
 { // 눈꽃미술관 도착 자리 (앞 왼쪽, 이젤과 사이)
@@ -7274,7 +7290,7 @@ tickers.push((t, dt) => SIGNPOSTS.forEach(s => { if (camera.position.distanceTo(
     ['🍓 딸기고양이', new THREE.Vector3(S.x + 7.5, sy, fz + 4.6)],
     ['📋 이번주 전시', new THREE.Vector3(S.x - 8, sy, fz + 4.6)],
   ];
-  CAFE.galSign = makeSignpost(pos, f, '눈꽃미술관', items, sgRoot); CAFE.galSign.g.scale.setScalar(1.05);
+  if (SIGNS_ON) { CAFE.galSign = makeSignpost(pos, f, '눈꽃미술관', items, sgRoot); CAFE.galSign.g.scale.setScalar(1.05); }
   PROP_BLK.push({ x: pos.x, z: pos.z, r: .45, y: sy });
 }
 xLoad();
@@ -8609,12 +8625,11 @@ window.__dex = { pres, CATS, DEX, FR, REC, dexAdd, feed: id => feed(FRIENDS.find
 /* ===================================================================== */
 (() => {
 const KST = 9 * 3600e3;
-const AUR = { start: 0, end: 0, CYC: 120, D: 230, base: 42, L: 68, first: Date.UTC(2026, 11, 17, 15, 0, 0) - KST, firstEnd: Date.UTC(2026, 11, 17, 16, 0, 0) - KST, nightH: 23, nightM: 5, nightMin: 10 };
+const AUR = { start: 0, end: 0, CYC: 120, D: 230, base: 42, L: 68, nightH: 23, nightM: 5, nightMin: 3, dur: 180 };   // v6.1 낮엔 낮 하늘 · 밤 11시 하늘쇼 끝나고 3분 · 칩을 누르면 언제든 3분
 // 지금 진행 중이거나 다음에 열릴 오로라 시간 (한국 시간 기준이라 모든 친구가 같이 봐요)
 function auroraWin(now) {
-  if (now < AUR.firstEnd) return { start: AUR.first, end: AUR.firstEnd, special: true };
   const k = new Date(now + KST); let d = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
-  const d18 = Date.UTC(2026, 11, 18); if (d < d18) d = d18;
+  const d17 = Date.UTC(2026, 11, 17); if (d < d17) d = d17;
   for (let i = 0; i < 3; i++, d += 864e5) { const st = d + (AUR.nightH * 60 + AUR.nightM) * 6e4 - KST, en = st + AUR.nightMin * 6e4; if (now < en) return { start: st, end: en, special: false }; }
   return { start: 0, end: 0 };
 }
@@ -8726,8 +8741,8 @@ function buildBear() {
 
 /* ---------- 지금이 언제? ---------- */
 function curT(now) {   // 쇼 시작부터 지난 초 (미리 보기 포함) · 아니면 null
-  if (A.preview) { const t = (performance.now() - A.p0) / 1000 + A.pOff; return t < AUR.CYC + 12 ? t : null; }
-  return AUR.start && now >= AUR.start && now < AUR.end ? (now - AUR.start) / 1000 : null;
+  if (A.preview) { const t = (performance.now() - A.p0) / 1000 + A.pOff; return t < AUR.dur ? t : null; }
+  return AUR.start && now >= AUR.start && now < AUR.end && now < AUR.start + AUR.dur * 1000 ? (now - AUR.start) / 1000 : null;
 }
 function place(snap) {
   const want = P.pos.clone().addScaledVector(A.fwd, AUR.D); want.y = P.pos.y;
@@ -8739,7 +8754,7 @@ function start(preview, off = 0) {
   A.fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)); if (P.mode === 'intro') A.fwd.set(0, 0, -1); place(true);
   chip.classList.add('live'); toast('🌌 산타마을 하늘에 분홍 오로라가 떴어요! 하늘을 올려다보세요');
 }
-function stop() { A.on = false; A.preview = false; chip.classList.remove('live'); toast('🌌 오로라가 사르르 사라졌어요. 하트곰이 밤 11시 하늘쇼 끝나고 또 만나재요~'); }
+function stop() { A.on = false; A.preview = false; A.done = AUR.start; chip.classList.remove('live'); toast('🌌 오로라가 사르르 사라졌어요. 보고 싶으면 🌌 오로라를 또 눌러요~'); }
 
 /* ---------- 하트곰 한 바퀴 (2분) ---------- */
 function bearTick(ct, t, dt) {
@@ -8765,7 +8780,7 @@ function bearTick(ct, t, dt) {
   if (ct > 11 && A.said !== A.cyc && P.mode !== 'intro') { A.said = A.cyc;
     bearSay('안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~ 💗', 6);
     try { merVoice('안녕~ 널 만나서 난 행복해~~ 네가 행복하길 바래~~'); } catch (e) {}
-    if (!A.preview) { try { const key = 'santaworld.aurora.gift.' + dayKeyA(Date.now()); if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); setTimeout(() => starAdd(5, '순둥하트곰의 오로라 선물 🎁'), 2600); } } catch (e) {} } }
+    { try { const key = 'santaworld.aurora.gift.' + dayKeyA(Date.now()); if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); setTimeout(() => starAdd(5, '순둥하트곰의 오로라 선물 🎁'), 2600); } } catch (e) {} } }
 }
 function heartTick(dt) { for (const h of A.hearts) { if (h.life <= 0) continue; h.life -= dt; h.s.position.addScaledVector(h.v, dt); const k = Math.max(0, h.life / 3); h.s.material.opacity = k; const s = 3 + (1 - k) * 3; h.s.scale.set(s, s, 1); if (h.life <= 0) h.s.visible = false; } }
 
@@ -8788,19 +8803,16 @@ const whenTxt = (ms, now) => (sameDay(ms, now) ? '오늘 ' : sameDay(ms, now + 8
 let taps = [], chipT = 0;
 chip.addEventListener('click', () => {
   if (A.on) { A.look = !A.look; toast(A.look ? '🌌 오로라를 올려다봐요' : '원래 화면으로'); return; }
-  const n = performance.now(); taps = taps.filter(x => n - x < 2200); taps.push(n);
-  if (taps.length >= 5) { taps = []; toast('🌌 핑크 오로라 미리 보기!'); start(true); return; }
-  const w = auroraWin(Date.now()); if (!w.start) return;
-  toast(w.special ? `🌌 ${whenTxt(w.start, Date.now())}부터 1시간, 산타마을 하늘에 핑크 오로라가 떠요! 하트곰이 선물을 들고 나와요` : `🌌 ${whenTxt(w.start, Date.now())}, 밤 11시 하늘쇼가 끝나면 바로 핑크 오로라가 떠요!`);
+  start(true);   // v6.1 누르면 바로 3분 동안 오로라 (끝나면 사르르 사라져요)
 });
 function chipTick(dt, now) {
   chipT -= dt; if (chipT > 0) return; chipT = .5;
   const w = auroraWin(now); AUR.start = w.start; AUR.end = w.end; const el = (now - w.start) / 1000; let txt;
   if (A.on) txt = A.look ? '🌌 핑크 오로라 진행 중!' : '🌌 핑크 오로라 · 하늘 보기';
-  else if (el < 0) { const m = Math.ceil(-el / 60); txt = m <= 60 ? `🌌 핑크 오로라까지 ${m}분` : (w.special ? `🌌 ${whenTxt(w.start, now)} 핑크 오로라` : '🌌 하늘쇼 끝나면 오로라'); }
-  else txt = '🌌 핑크 오로라';
+  else if (el < 0 && -el < 3600) txt = `🌌 핑크 오로라까지 ${Math.ceil(-el / 60)}분`;
+  else txt = '🌌 핑크 오로라 보기';
   if (chip.textContent !== txt) chip.textContent = txt;
-  chip.hidden = P.mode === 'selfie' || !w.start;
+  chip.hidden = P.mode === 'selfie';
 }
 
 /* ---------- 카메라: 하트곰 쪽 올려다보기 ---------- */
@@ -8814,7 +8826,7 @@ function lookTick(dt) {
 tickers.push((t, dt) => {
   try {
     const now = Date.now(); if (!AUR.start || now >= AUR.end) { const w = auroraWin(now); AUR.start = w.start; AUR.end = w.end; } chipTick(dt, now);
-    if (!A.on && !A.preview && AUR.start && now >= AUR.start && now < AUR.end - 3000 && P.mode !== 'intro') start(false);
+    if (!A.on && !A.preview && AUR.start && A.done !== AUR.start && now >= AUR.start && now < AUR.end - 3000 && P.mode !== 'intro') start(false);
     const el = A.on ? curT(now) : null;
     if (A.on && el == null) stop();
     A.k += ((A.on ? 1 : 0) - A.k) * Math.min(1, dt * .5); window.__auroraDim = A.k;
@@ -9713,21 +9725,100 @@ function toyRingCut(mt) { mt.onBeforeCompile = sh => {
         else if (nm === 'Light') { m.material.emissiveIntensity = 2.2; m.material.toneMapped = false; }
         else if (nm === 'Snow') { m.material.roughness = 1; m.material.emissive = new THREE.Color(0x6070a0); m.material.emissiveIntensity = .22; }
         else if (nm === 'Pine') { m.material.emissive = new THREE.Color(0x0a2a20); m.material.emissiveIntensity = .4; }
-        if (/^V_ring/.test(m.name)) { m.material = m.material.clone(); toyRingCut(m.material); } });
+        if (/^V_ring/.test(m.name)) { m.material = m.material.clone(); toyRingCut(m.material); }
+        if (/^V_doll/.test(m.name)) m.visible = false; });   // v6.1 줄지어 서 있기만 하던 인형들은 빼고, 아래 공방에서 일하는 인형들로
       TOYG.add(gv.scene); TOYV.ready = true;
     }, undefined, e => console.warn('목각인형 마을을 불러오지 못했어요', e));
-    // 블렌더로 만든 니트 모자 목각인형: 철길 양옆에서 손님을 맞이해요
+    // v6.1 🪵 목각인형 공방: 인형들이 철길 옆에서 크리스마스 장난감을 만들어요
+    //  망치질(기차) · 톱질(나무판) · 둘이 나무판 나르기 · 호두까기 인형 색칠 · 선물 포장 · 흔들목마 시험 · 블록 쌓기
     const base = gd.scene; base.scale.setScalar(1.32);
-    for (let i = 0; i < 9; i++) { const a = TOYV.a0 + (TOYV.a1 - TOYV.a0) * (i + .5) / 9, out = i % 2 ? -1.7 : 1.75, rr = 9.5 + out;
-      const d = base.clone(); d.position.set(rr * Math.cos(a), 0, -rr * Math.sin(a)); d.rotation.set(0, Math.atan2(9.5 * Math.cos(a) - d.position.x, -9.5 * Math.sin(a) - d.position.z) + (Math.random() - .5) * .5, 0);
-      d.userData.ph = Math.random() * 6; TOYG.add(d); TOYG.userData.dolls.push(d); }
+    const sm = (c, e = .35, r = .5) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: c, emissiveIntensity: e });
+    const W1 = MAT.Maple[0], W2 = MAT.Cherry[0], W3 = MAT.Walnut[0];
+    const RED = sm(0xd8333f), GRN = sm(0x2f8a5a), GLD = new THREE.MeshStandardMaterial({ color: 0xffc84a, metalness: .6, roughness: .3, emissive: 0x6a4a10, emissiveIntensity: .5 }), WHT = sm(0xfff6ec, .3), BLK = sm(0x2a2026, .2), BLU = sm(0x3a6ad0), IRON = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: .8, roughness: .3, emissive: 0x303438, emissiveIntensity: .4 });
+    const bx = (p, w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+    const cy_ = (p, rt, rb, h, m, x, y, z, sg = 14) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, sg), m); o.position.set(x, y, z); p.add(o); return o; };
+    const sp_ = (p, r, m, x, y, z) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); o.position.set(x, y, z); p.add(o); return o; };
+    const doll = (p, x, z, ry = 0) => { const d = base.clone(); d.position.set(x, 0, z); d.rotation.y = ry; p.add(d); TOYG.userData.dolls.push(d); return d; };
+    const bench = (p, z, w = .62, l = 1.1, h = .62) => { bx(p, w, .07, l, W2, 0, h, z); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => bx(p, .06, h, .06, W3, sx * (w / 2 - .06), h / 2, z + sz * (l / 2 - .06))); return h + .035; };
+    const glow = () => { const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); s2.scale.setScalar(.5); return s2; };
+    const WS = TOYG.userData.ws = [];
+    const KINDS = ['hammer', 'saw', 'carry', 'paint', 'wrap', 'horse', 'blocks'];
+    KINDS.forEach((kind, i) => {
+      const a = TOYV.a0 + (TOYV.a1 - TOYV.a0) * (i + .5) / KINDS.length, side = i % 2 ? -1 : 1, rr = 9.5 + side * 1.95;
+      const u = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), tn = new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a)).multiplyScalar(Math.sign(TOYV.a1 - TOYV.a0));
+      const g = new THREE.Group(); g.position.copy(u).multiplyScalar(rr); g.rotation.y = Math.atan2(tn.x, tn.z); TOYG.add(g);   // 로컬 +z = 철길 방향(인형이 보는 쪽), ±x = 철길 쪽
+      const W = { kind, g, ph: i * 1.7, parts: {} }, P_ = W.parts;
+      if (kind === 'hammer') {   // 나무 기차에 못 박기: 탕! 탕!
+        P_.d = doll(g, 0, -.5); const top = bench(g, .45);
+        const tr = new THREE.Group(); tr.position.set(0, top, .5); g.add(tr); bx(tr, .22, .18, .42, RED, 0, .13, 0); bx(tr, .2, .16, .16, RED, 0, .3, -.12); cy_(tr, .05, .05, .12, BLK, 0, .42, .08);
+        [-.13, .13].forEach(z => [-1, 1].forEach(sx => { const w = cy_(tr, .06, .06, .04, BLK, sx * .12, .06, z); w.rotation.z = Math.PI / 2; }));
+        const hm = new THREE.Group(); hm.position.set(.2, .95, -.15); g.add(hm); bx(hm, .04, .04, .55, W1, 0, 0, .27); bx(hm, .16, .09, .09, IRON, 0, 0, .55); P_.hm = hm;
+        P_.spark = glow(); P_.spark.position.set(.12, top + .25, .58); g.add(P_.spark);
+      } else if (kind === 'saw') {   // 나무판 톱질: 슥슥 · 톱밥 폴폴
+        P_.d = doll(g, 0, -.55); [-1, 1].forEach(s2 => { const l = bx(g, .5, .05, .05, W3, 0, .55, .25 + s2 * .3); [-1, 1].forEach(sx => { const leg = bx(g, .05, .58, .05, W3, sx * .22, .28, .25 + s2 * .3); leg.rotation.z = sx * .12; }); });
+        bx(g, .9, .06, .26, W1, .15, .6, .25);
+        const sw = new THREE.Group(); sw.position.set(.42, .78, .25); g.add(sw); bx(sw, .02, .18, .5, IRON, 0, 0, 0); bx(sw, .06, .12, .14, W2, 0, .06, -.3); P_.sw = sw;
+        P_.dust = []; for (let k = 0; k < 6; k++) P_.dust.push(bx(g, .03, .03, .03, W1, .42, .5, .25));
+      } else if (kind === 'carry') {   // 둘이서 긴 나무판을 영차영차 나르기
+        P_.d = doll(g, 0, -.75); P_.d2 = doll(g, 0, .75); P_.pl = bx(g, .2, .05, 2.1, W1, 0, 1.02, 0);
+      } else if (kind === 'paint') {   // 호두까기 인형 색칠하기 (나무색 → 빨강·초록)
+        P_.d = doll(g, 0, -.5); const top = bench(g, .45, .55, .8);
+        const nc = new THREE.Group(); nc.position.set(0, top, .5); g.add(nc);
+        const bodyM = W1.clone(), hatM = W1.clone(); P_.bodyM = bodyM; P_.hatM = hatM;
+        cy_(nc, .09, .1, .3, bodyM, 0, .15, 0); sp_(nc, .09, WHT, 0, .38, 0); cy_(nc, .08, .08, .14, hatM, 0, .52, 0); bx(nc, .2, .04, .04, GLD, 0, .22, .09);
+        cy_(g, .07, .06, .1, RED, .2, top + .05, .25); cy_(g, .07, .06, .1, GRN, -.2, top + .05, .25);
+        const br = new THREE.Group(); br.position.set(.16, .9, .1); g.add(br); bx(br, .025, .025, .34, W3, 0, 0, .17); const tip = bx(br, .05, .05, .07, RED, 0, 0, .36); P_.br = br; P_.tip = tip; P_.nc = nc;
+      } else if (kind === 'wrap') {   // 선물 상자 포장: 리본이 쓱 감기고 뚜껑 톡
+        P_.d = doll(g, 0, -.5); const top = bench(g, .45);
+        const gb = new THREE.Group(); gb.position.set(0, top, .48); g.add(gb); bx(gb, .34, .3, .34, GRN, 0, .15, 0);
+        P_.r1 = bx(gb, .36, .31, .06, GLD, 0, .15, 0); P_.r2 = bx(gb, .06, .31, .36, GLD, 0, .15, 0);
+        P_.lid = new THREE.Group(); gb.add(P_.lid); bx(P_.lid, .38, .07, .38, GRN, 0, 0, 0); sp_(P_.lid, .07, GLD, -.05, .07, 0); sp_(P_.lid, .07, GLD, .05, .07, 0); P_.gb = gb;
+        for (let k = 0; k < 3; k++) { const o = bx(g, .2, .2, .2, [RED, BLU, GLD][k], -.15 + (k % 2) * .3, .1 + (k > 1 ? .2 : 0), 1.15); o.rotation.y = k * .6; }   // 다 만든 선물 더미
+      } else if (kind === 'horse') {   // 흔들목마 시험 타기 (만든 걸 살살 밀어 봐요)
+        P_.d = doll(g, 0, -.6); const hz = new THREE.Group(); hz.position.set(0, 0, .45); g.add(hz); P_.hz = hz;
+        const rk = new THREE.Mesh(new THREE.TorusGeometry(.75, .035, 6, 24, 1.1), W3); rk.rotation.set(0, Math.PI / 2, -Math.PI / 2 - .55); rk.position.set(0, .77, 0); [-.13, .13].forEach(x => { const r2 = rk.clone(); r2.position.x = x; hz.add(r2); });
+        bx(hz, .2, .2, .55, W1, 0, .42, 0); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => bx(hz, .05, .3, .05, W1, sx * .08, .17, sz * .2));
+        bx(hz, .14, .32, .14, W1, 0, .62, .25).rotation.x = .35; bx(hz, .13, .13, .24, W1, 0, .76, .36); bx(hz, .04, .22, .12, RED, 0, .7, .17); bx(hz, .22, .04, .2, RED, 0, .53, -.04);
+      } else if (kind === 'blocks') {   // 알록달록 나무 블록을 차곡차곡 쌓았다가 와르르~
+        P_.d = doll(g, 0, -.45); P_.bl = []; const cols = [RED, W1, GRN, GLD, BLU, W2];
+        for (let k = 0; k < 6; k++) { const o = bx(g, .22, .16, .22, cols[k], 0, .08 + k * .16, .35); o.rotation.y = k * .3; o.visible = false; P_.bl.push(o); }
+      }
+      // 인형은 철길 쪽을 살짝 보면서 일해요
+      P_.d.rotation.y = side * .35; if (P_.d2) P_.d2.rotation.y = Math.PI - side * .2;
+      WS.push(W);
+    });
   }, undefined, e => console.warn('목각인형을 불러오지 못했어요', e));
 }
 tickers.push((t, dt) => {
   TOYG.visible = camera.position.distanceTo(TOYV.C) < 240;
   if (!TOYG.visible) return;
-  TOYG.userData.dolls.forEach((d, i) => { const ph = d.userData.ph; d.position.y = Math.max(0, Math.sin(t * 3.2 + ph)) * .12; d.rotation.z = Math.sin(t * 2.1 + ph) * .12; });
+  (TOYG.userData.ws || []).forEach(W => { try { toyWork(W, t + W.ph, dt); } catch (e) {} });
 });
+// v6.1 공방 인형들 움직임
+function toyWork(W, t, dt) {
+  const P_ = W.parts, d = P_.d, ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  if (W.kind === 'hammer') { const c = (t * 1.6) % 1, up = c < .6 ? ss(0, .6, c) : 1 - ss(.6, .72, c);   // 천천히 들고 → 탕!
+    P_.hm.rotation.x = -1.25 * up + .15; d.rotation.x = .1 * (1 - up); d.position.y = .03 * up;
+    const hit = c > .7 && c < .82; P_.spark.material.opacity = hit ? .9 * (1 - (c - .7) / .12) : 0; P_.spark.scale.setScalar(hit ? .3 + (c - .7) * 4 : .3); }
+  else if (W.kind === 'saw') { const s2 = Math.sin(t * 6); P_.sw.position.z = .25 + s2 * .16; d.position.z = -.55 + s2 * .05; d.rotation.x = .08 + s2 * .04;
+    P_.dust.forEach((o, k) => { const c = (t * .9 + k / 6) % 1; o.position.set(.42 + Math.sin(k * 3) * .06, .55 - c * .55, .25 + Math.cos(k * 5) * .08); o.visible = c < .95; o.rotation.set(c * 6, c * 4, 0); }); }
+  else if (W.kind === 'carry') { const c = (t * .12) % 1, x = Math.sin(c * Math.PI * 2) * 1.5, step = Math.abs(Math.sin(t * 5)) * .07;
+    const dir = Math.cos(c * Math.PI * 2) >= 0 ? 0 : Math.PI;
+    d.position.set(0, step, -.75 + x); P_.d2.position.set(0, Math.abs(Math.sin(t * 5 + 1.5)) * .07, .75 + x); P_.pl.position.set(0, 1.02 + step * .6, x); P_.pl.rotation.x = Math.sin(t * 5) * .03;
+    d.rotation.y = dir; P_.d2.rotation.y = dir; d.rotation.z = Math.sin(t * 5) * .08; P_.d2.rotation.z = -Math.sin(t * 5) * .08; }
+  else if (W.kind === 'paint') { const c = (t / 9) % 1, k = ss(.05, .75, c), done = ss(.8, .86, c) * (1 - ss(.94, 1, c));
+    P_.br.rotation.x = Math.sin(t * 7) * .22 - .1; P_.br.rotation.y = Math.sin(t * 3.1) * .25; d.rotation.x = .07 + Math.sin(t * 7) * .02;
+    if (!P_.c0) { P_.c0 = P_.bodyM.color.clone(); P_.cR = new THREE.Color(0xd8333f); P_.cG = new THREE.Color(0x1f2a26); }
+    P_.bodyM.color.copy(P_.c0).lerp(P_.cR, k); P_.hatM.color.copy(P_.c0).lerp(P_.cG, k);
+    P_.nc.position.y = .655 + done * .12; P_.nc.rotation.y = done * Math.PI * 2; d.position.y = done * .1; }
+  else if (W.kind === 'wrap') { const c = (t / 7) % 1, rb = ss(.1, .55, c), ld = ss(.6, .7, c), hop = ss(.75, .8, c) * (1 - ss(.9, .95, c));
+    P_.r1.scale.set(1, Math.max(.01, rb), 1); P_.r2.scale.set(1, Math.max(.01, ss(.3, .6, c)), 1); P_.lid.position.y = .32 + (1 - ld) * .5; P_.lid.visible = c > .58;
+    P_.gb.rotation.y = Math.sin(t * 1.3) * .2 + hop * Math.PI; d.rotation.x = .1 + Math.sin(t * 4) * .05 * (1 - ld); d.position.y = hop * .12; }
+  else if (W.kind === 'horse') { const r = Math.sin(t * 2.4) * .2; P_.hz.rotation.x = r; d.rotation.x = .08 + Math.max(0, -Math.sin(t * 2.4)) * .12; d.position.z = -.6 + Math.max(0, -Math.sin(t * 2.4)) * .06; }
+  else if (W.kind === 'blocks') { const c = (t / 8) % 1, n = Math.min(6, Math.floor(c * 9)), fall = ss(.8, .9, c);
+    P_.bl.forEach((o, k) => { o.visible = k < n || (c > .67 && c < .95); o.position.set(fall * Math.sin(k * 2.3) * .5 * (k / 5), Math.max(.08, .08 + k * .16 - fall * k * .16), .35 + fall * Math.cos(k * 2.3) * .35 * (k / 5)); o.rotation.z = fall * k * .4; });
+    d.rotation.x = .12 * Math.abs(Math.sin(t * 2.2)); d.position.y = c > .9 && c < .97 ? Math.abs(Math.sin(t * 12)) * .1 : 0; }
+}
 // 루프의 "우와~" (힉스필드로 만든 목소리를 살짝 다른 높이로 겹쳐 여럿이 외치는 느낌)
 let wowBuf = null, wowLoading = false;
 function wowLoad(then) { if (wowBuf) { then && then(wowBuf); return; } if (!AC || wowLoading) return; wowLoading = true; fetch('audio/loop_wow.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => AC.decodeAudioData(ab, ok, no))).then(b => { wowBuf = b; wowLoading = false; then && then(b); }).catch(() => { wowLoading = false; }); }
@@ -10511,12 +10602,13 @@ function soundTick(t, dt) {
   const p = P.mode === 'walk' || P.mode === 'sit' ? P.pos : camera.position;
   const s = shoreS(p.x, p.z), nearZ = Math.max(0, Math.abs(p.z - BZ) - 160), dist = Math.hypot(Math.max(0, -s), nearZ, Math.max(0, p.y - (VY + 6)) * .6);
   const prox = Math.max(0, Math.min(1, 1 - (Math.max(0, s > 0 ? 0 : dist) - 12) / 140));
-  const atSea = (P.surf && P.surf.zone === 'sea') || prox > .45;   // v5.4 바다에선 파도 소리만
-  window.__seaMusic = atSea ? 0 : 1 - prox * .72;
+  const inGal = sgD(p.x, p.z) < 16 && Math.abs(p.y - SG.c.y) < 14 && !(P.surf && P.surf.zone === 'sea');   // v6.1 눈꽃미술관은 바닷가여도 예전 차분한 캐롤 그대로 (파도 소리는 작게)
+  const atSea = !inGal && ((P.surf && P.surf.zone === 'sea') || prox > .45);   // v5.4 바다에선 파도 소리만
+  window.__seaMusic = inGal ? 1 : atSea ? 0 : 1 - prox * .72;
   if (!soundOn || !AC) return; if (prox <= 0 && !SND) return; sndInit();
   const zz = Math.max(BEACH.z0, Math.min(BEACH.z1, p.z)), h = waveH(0, zz, t), dh = (waveH(0, zz, t + .08) - h) / .08;
   SE.env += ((Math.max(0, dh) * .9 + Math.max(0, h) * .45) - SE.env) * Math.min(1, dt * 3.5);
-  const back = Math.max(0, -dh) * .5, T = AC.currentTime, v = prox * prox;
+  const back = Math.max(0, -dh) * .5, T = AC.currentTime, v = prox * prox * (inGal ? .3 : 1);
   SND.low.g.gain.setTargetAtTime(v * (.16 + SE.env * .12), T, .2);
   SND.surf.g.gain.setTargetAtTime(v * Math.min(.55, SE.env * .5), T, .12); SND.surf.fl.frequency.setTargetAtTime(600 + SE.env * 1400, T, .15);
   SND.hiss.g.gain.setTargetAtTime(v * Math.min(.22, back * .22 + SE.env * .05), T, .25);
@@ -10677,7 +10769,7 @@ window.__sea = { SUN, LOC, sunPos, riseSet, waveH, BOATS, PEND, PIER, BEACH_SURF
 //    거둔 재료로 별빛 커피숍에서 🍓 딸기 라떼 · 🍊 귤차 · 🍫 코코아 핫초코를 만들어 마셔요(별사탕 대신 재료 1개).
 //  - 저장: localStorage santaworld.home · 미리 보기: ?home (바로 오두막으로) · ?homefast (텃밭이 2분 만에 자라요)
 // =====================================================================
-(() => {
+if (HOME_ON) (() => {
 const H = HOME_, C = H.c, cy = CAMP.c.y, OUT = H.dir;
 const Q = new URLSearchParams(location.search), FAST = Q.has('homefast');
 const GROW = FAST ? 120e3 : 24 * 3600e3, WATER_CD = FAST ? 15e3 : 3 * 3600e3, WATER_CUT = FAST ? 15e3 : 2 * 3600e3;

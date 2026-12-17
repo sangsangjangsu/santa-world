@@ -8668,7 +8668,7 @@ function curtainMat(ph, gap, centerK, br) {
           float top = 1.08 - uLow * 1.16; g *= 1.0 - smoothstep(top - .06, top, v);
           float rim = smoothstep(w * .3, w, c) * (1.0 - smoothstep(w, w * 1.35, c)) * uOpen * (1.0 - uLow);
           a = a * (1.0 - g) + rim * .35 * (1.0 - v); }
-        gl_FragColor = vec4(col * (1.0 + hem * .9), a * uA * uBr); }`,
+        gl_FragColor = vec4(col * (1.0 + hem * .9), a * uA * uBr * .72); }`,   // v6.3 눈부심 살짝 줄임
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 }
 function curtain(W, H, z, y, ph, gap, ck, br) {
@@ -8834,7 +8834,7 @@ tickers.push((t, dt) => {
       A.root.visible = A.k > .01; UA.value = A.k; UT.value = t;
       if (A.root.visible) { place(false); if (!A.bear) buildBear();
         const ct = el != null ? ((el % AUR.CYC) + AUR.CYC) % AUR.CYC : 200; const cy = el != null ? Math.floor(el / AUR.CYC) : -1; if (cy !== A.cyc) A.cyc = cy;
-        bearTick(ct, t, dt); heartTick(dt); A.glow.material.opacity = .32 * A.k; }
+        bearTick(ct, t, dt); heartTick(dt); A.glow.material.opacity = .22 * A.k; }
     }
     lookTick(dt);
   } catch (e) { console.error('오로라', e); A.on = false; }

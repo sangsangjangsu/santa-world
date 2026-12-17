@@ -1261,6 +1261,7 @@ function lightPoints(positions, palette = 'warm', size = .5) {
 
 /* ---------- 라벨(스프라이트) ---------- */
 const labels = [];
+const SIGNS_ON = false;   // v6.1 사용자 요청: 길잡이 팻말·알림판 모두 없애기 (화면이 너무 복잡해 보여서)
 const LABEL_BARS = false;   // v6.1 사용자 요청: 구역 위 간판 바 없애기. 다시 보이려면 true
 function makeLabel(title, sub, width = 14, plain = false) {
   const tex = canvasTex(1024, 300, () => {}, true);
@@ -5845,7 +5846,7 @@ const spaSteam = [];
   const spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.Float32BufferAttribute(spk, 3)); spG.setAttribute('aP', new THREE.Float32BufferAttribute(spa, 1));
   const spP = new THREE.Points(spG, mzSparkMat); spP.frustumCulled = false; spaRoot.add(spP);
   // 나무 하트 알림판
-  const sp0 = spaW(12, 14), board = new THREE.Group(); board.position.copy(sp0); board.lookAt(spaW(-16, 0, sp0.y)); spaRoot.add(board); SPA.sign = sp0;
+  const sp0 = spaW(12, 14), board = new THREE.Group(); board.position.copy(sp0); board.lookAt(spaW(-16, 0, sp0.y)); spaRoot.add(board); SPA.sign = sp0; if (!SIGNS_ON) board.visible = false;   // v6.1 알림판도 숨겨요
   const woodM = new THREE.MeshStandardMaterial({ color: 0x8a4320, roughness: .78, emissive: 0x2a0d04, emissiveIntensity: .35 });
   add(board, new THREE.CylinderGeometry(.28, .36, 3.2, 12), woodM, 0, 1.6, -.15);
   const hs = new THREE.Shape(), hw = 4.6; { const o = spaHeartOutline(1, 96); o.pts.forEach(([x, y], i) => i ? hs.lineTo(x * hw, y * hw) : hs.moveTo(x * hw, y * hw)); }
@@ -5998,7 +5999,7 @@ ACT_FN.loveMail = () => loveOpenDlg(); ACT_FN.spaSign = () => { signDlg.hidden =
 ACT_PROBES.push(() => {
   if (!P.surf || P.surf.zone !== 'spa' || loveOpen || !signDlg.hidden) return null;
   if (Math.hypot(P.pos.x - SPA.mail.x, P.pos.z - SPA.mail.z) < 2.8) return 'loveMail';
-  if (Math.hypot(P.pos.x - SPA.sign.x, P.pos.z - SPA.sign.z) < 3.4) return 'spaSign';
+  if (SIGNS_ON && Math.hypot(P.pos.x - SPA.sign.x, P.pos.z - SPA.sign.z) < 3.4) return 'spaSign';
   const q = spaPoolAt(P.pos.x, P.pos.z); if (q && q.d < -.4) return 'spaSit';
   return null;
 });
@@ -6712,7 +6713,7 @@ const FISH_INFO = { board: null, fish: null, wasCamp: false, lastShow: -99 };
   const tex = canvasTex(W, H, drawBoard);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawBoard(tex.userData.canvas.getContext('2d')); tex.needsUpdate = true; });   // 귀여운 글꼴이 늦게 오면 다시 그리기
   const ry = Math.atan2(CAMP.spawn.x - (C.x + 3.4), CAMP.spawn.z - (C.z + 16.2));
-  const b = new THREE.Group(); b.position.set(C.x + 3.4, cy, C.z + 16.2); b.rotation.y = ry; scene.add(b); FISH_INFO.board = b;
+  const b = new THREE.Group(); b.position.set(C.x + 3.4, cy, C.z + 16.2); b.rotation.y = ry; scene.add(b); FISH_INFO.board = b; if (!SIGNS_ON) b.visible = false;   // v6.1 안내판 숨김
   const postM = new THREE.MeshStandardMaterial({ color: 0x6a4020, roughness: .8 });
   [-1, 1].forEach(sx => add(b, new THREE.CylinderGeometry(.09, .11, 2.2, 8), postM, sx * 1.75, 1.1, -.05));
   const BW = 4, fm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false });
@@ -6720,7 +6721,7 @@ const FISH_INFO = { board: null, fish: null, wasCamp: false, lastShow: -99 };
   add(b, new THREE.PlaneGeometry(BW, BW * H / W), fm, 0, 2.35, -.1).rotation.y = Math.PI;   // 뒤에서 봐도 보이게 양면
   add(b, new THREE.BoxGeometry(BW - .1, BW * H / W - .2, .06), new THREE.MeshStandardMaterial({ color: 0x5a3418, roughness: .9 }), 0, 2.3, -.05);
   const fl = new THREE.PointLight(0xffd0e8, 1.2, 7, 2); fl.position.set(0, 2.6, 1.4); b.add(fl);
-  PROP_BLK.push({ x: b.position.x + Math.cos(ry) * 1.75, z: b.position.z - Math.sin(ry) * 1.75, r: .25, y: cy }, { x: b.position.x - Math.cos(ry) * 1.75, z: b.position.z + Math.sin(ry) * 1.75, r: .25, y: cy }, { x: b.position.x, z: b.position.z, r: .8, y: cy });
+  if (SIGNS_ON) PROP_BLK.push({ x: b.position.x + Math.cos(ry) * 1.75, z: b.position.z - Math.sin(ry) * 1.75, r: .25, y: cy }, { x: b.position.x - Math.cos(ry) * 1.75, z: b.position.z + Math.sin(ry) * 1.75, r: .25, y: cy }, { x: b.position.x, z: b.position.z, r: .8, y: cy });
   // 안내판 위에서 빙글빙글 도는 하트 물고기 (모델을 받으면 모델로)
   const setFish = () => { if (FISH_INFO.fish) b.remove(FISH_INFO.fish); let f; if (XMODELS.heartfish) { const src = XMODELS.heartfish; f = new THREE.Group(); const o = src.clone(true); o.scale.setScalar(.62 / src.userData.h); o.rotation.y = Math.PI; f.add(o); } else f = iceFishMesh('heart');   // 안내판 위는 원래 분홍색 그대로
     f.scale.multiplyScalar(1.5); f.position.set(0, 4.5, 0); b.add(f); FISH_INFO.fish = f; };
@@ -7223,7 +7224,6 @@ function plankTex(text, dir, tint) {
   });
 }
 const SIGNPOSTS = [];
-const SIGNS_ON = false;   // v6.1 사용자 요청: 길잡이 팻말·알림판·머리 위 이름 바 모두 없애기 (화면이 너무 복잡해 보여서)
 function makeSignpost(pos, fwd, title, items, parent = scene) {
   // fwd: 들어온 사람이 바라보는 방향. 팻말 판은 그 사람 쪽을 보고, 화살표 끝은 목적지 쪽(왼쪽/오른쪽/앞/뒤)을 가리켜요
   const f = fwd.clone().setY(0).normalize(), rgt = new THREE.Vector3(-f.z, 0, f.x);

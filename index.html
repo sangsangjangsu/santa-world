@@ -6941,7 +6941,7 @@ const _bt = new THREE.Vector3();
 tickers.push((t, dt) => {
   if (!BUS.legs) return; const st = busState(); BUS.cur = st; const g = BUS.g;
   const calm = BUS.inside ? 1 : 0;   // v4.0 버스 안 시점: 흔들림 아주 살짝 (멀미 안 나게)
-  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); BUS.yaw = S.yaw; g.rotation.set(0, S.yaw, 0); if (!calm) g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; BUS.pitchS = 0; BUS.bankS = 0; }
+  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); BUS.yaw = S.yaw; g.rotation.set(0, S.yaw, 0); if (!calm) g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; BUS.pitchS = 0; BUS.bankS = 0; BUS.ySm1 = BUS.ySm2 = null; }
   else {
     const c = BUS.legs[st.leg], e = st.u - Math.sin(st.u * Math.PI * 2) / (Math.PI * 2);
     c.getPointAt(e, g.position); c.getTangentAt(Math.min(.999, Math.max(.001, e)), _bt);
@@ -6950,7 +6950,13 @@ tickers.push((t, dt) => {
     // 기울기는 부드럽게 따라가고(급하게 안 바뀜), 안에서 볼 땐 위아래 출렁임·기울기를 아주 작게
     const pT = -Math.asin(Math.max(-1, Math.min(1, _bt.y))) * (calm ? .12 : .55), bT = -(BUS.bank || 0) * fly * (calm ? .18 : 1), k = Math.min(1, dt * (calm ? 1.2 : 4));
     BUS.pitchS = (BUS.pitchS || 0) + (pT - (BUS.pitchS || 0)) * k; BUS.bankS = (BUS.bankS || 0) + (bT - (BUS.bankS || 0)) * k;
-    g.position.y += Math.sin(t * (calm ? 1.2 : 3)) * (calm ? .035 : .25) * fly; g.rotation.set(BUS.pitchS, BUS.yaw, BUS.bankS);
+    if (calm) {   // v6.5 버스 안: 덜컹거림 없이 길 높이를 두 번 부드럽게 따라가고, 천천히(약 7초에 한 번) 둥실 오르내리기. 앞뒤·옆 기울기 없음
+      const yC = g.position.y, kk = 1 - Math.exp(-dt / 1.4);
+      if (BUS.ySm1 == null) { BUS.ySm1 = yC; BUS.ySm2 = yC; }
+      BUS.ySm1 += (yC - BUS.ySm1) * kk; BUS.ySm2 += (BUS.ySm1 - BUS.ySm2) * kk;
+      g.position.y = yC + (BUS.ySm2 - yC) * fly + Math.sin(t * .9) * .45 * fly;
+      BUS.pitchS = 0; BUS.bankS = 0; g.rotation.set(0, BUS.yaw, 0);
+    } else { BUS.ySm1 = BUS.ySm2 = null; g.position.y += Math.sin(t * 3) * .25 * fly; g.rotation.set(BUS.pitchS, BUS.yaw, BUS.bankS); }
     BUS.glow.material.opacity = .5 * fly;
     if (g.visible && Math.random() < dt * 30 * fly) { const back = new THREE.Vector3(-Math.sin(BUS.yaw), 0, -Math.cos(BUS.yaw)); emitDust(g.position.clone().addScaledVector(back, 4.2).add(new THREE.Vector3(RR(-1.5, 1.5), RR(.4, 2.5), RR(-1.5, 1.5))), new THREE.Vector3(RR(-.4, .4), RR(-.6, .2), RR(-.4, .4)), 2.2, .5); }
   }

@@ -5844,7 +5844,7 @@ const spaSteam = [];
   const spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.Float32BufferAttribute(spk, 3)); spG.setAttribute('aP', new THREE.Float32BufferAttribute(spa, 1));
   const spP = new THREE.Points(spG, mzSparkMat); spP.frustumCulled = false; spaRoot.add(spP);
   // 나무 하트 알림판
-  const sp0 = spaW(12, 14), board = new THREE.Group(); board.position.copy(sp0); board.lookAt(spaW(-16, 0, sp0.y)); spaRoot.add(board); SPA.sign = sp0; if (!SIGNS_ON) board.visible = false;   // v6.1 알림판도 숨겨요
+  const sp0 = spaW(12, 14), board = new THREE.Group(); board.position.copy(sp0); board.lookAt(spaW(-16, 0, sp0.y)); spaRoot.add(board); SPA.sign = sp0;   // 하트 안내판은 늘 보여요 (사용자 요청, SIGNS_ON 과 상관없이)
   const woodM = new THREE.MeshStandardMaterial({ color: 0x8a4320, roughness: .78, emissive: 0x2a0d04, emissiveIntensity: .35 });
   add(board, new THREE.CylinderGeometry(.28, .36, 3.2, 12), woodM, 0, 1.6, -.15);
   const hs = new THREE.Shape(), hw = 4.6; { const o = spaHeartOutline(1, 96); o.pts.forEach(([x, y], i) => i ? hs.lineTo(x * hw, y * hw) : hs.moveTo(x * hw, y * hw)); }
@@ -5997,7 +5997,7 @@ ACT_FN.loveMail = () => loveOpenDlg(); ACT_FN.spaSign = () => { signDlg.hidden =
 ACT_PROBES.push(() => {
   if (!P.surf || P.surf.zone !== 'spa' || loveOpen || !signDlg.hidden) return null;
   if (Math.hypot(P.pos.x - SPA.mail.x, P.pos.z - SPA.mail.z) < 2.8) return 'loveMail';
-  if (SIGNS_ON && Math.hypot(P.pos.x - SPA.sign.x, P.pos.z - SPA.sign.z) < 3.4) return 'spaSign';
+  if (Math.hypot(P.pos.x - SPA.sign.x, P.pos.z - SPA.sign.z) < 3.4) return 'spaSign';
   const q = spaPoolAt(P.pos.x, P.pos.z); if (q && q.d < -.4) return 'spaSit';
   return null;
 });

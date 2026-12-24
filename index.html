@@ -10234,7 +10234,7 @@ window.__toy = { TOYV, TOYG, samples, L, curve, ride, inLoop, loopWow, toyRideTi
 /* ===================================================================== */
 /*  🎬 별빛 야외 상영관 (2026-12-16)                                      */
 /*  캠핑장 동쪽 가장자리에 붙은 동그란 마당(CIN). 큰 스크린 + 의자 14개.   */
-/*  - 리모컨(🎬 버튼)으로 유튜브 영상을 골라요: 우리 채널 애니메이션 목록  */
+/*  - 리모컨(🎬 버튼)으로 산타월드 채널의 가로(16:9) 영상을 골라요       */
 /*    또는 유튜브 링크 붙여 넣기.                                          */
 /*  - 같은 광장(방)에 있는 친구는 같은 영상을 같은 장면으로 봐요.          */
 /*    (presence 의 tv = [영상, 시작 시각(ms), 멈춘 곳(초, -1=재생 중), 바꾼 시각])*/
@@ -10245,7 +10245,7 @@ window.__toy = { TOYV, TOYG, samples, L, curve, ride, inLoop, loopWow, toyRideTi
 /* ===================================================================== */
 (() => {
 const C = CIN.c, cy = CAMP.c.y, OUT = CIN.dir;                 // OUT: 캠핑장 → 상영관 방향
-const CHANNEL = 'UCokeBTS2BTIOLOmiD-loDXA', UPLOADS = 'UU' + CHANNEL.slice(2);   // 공룡소녀 채널 (@SleepyDinoGirl) 올린 영상 목록
+const CHANNEL = 'UCokeBTS2BTIOLOmiD-loDXA', UPLOADS = 'UU' + CHANNEL.slice(2), LONGS = 'UULF' + CHANNEL.slice(2);   // 산타월드 채널(@santaworld_gogo): UU 올린 영상 전부 · UULF 쇼츠 뺀 가로 영상
 const SW = 11, SH = SW * 9 / 16, SB = 2.7, SZ = -9.6;          // 스크린 폭·높이·바닥에서 띄운 높이·가운데에서 거리(로컬 z)
 const FONT_ = "'Gaegu', 'Jua', 'Nanum Pen Script', sans-serif";
 const root = new THREE.Group(); root.position.set(C.x, cy, C.z); root.rotation.y = Math.atan2(-OUT.x, -OUT.z); scene.add(root);   // 로컬 +z = 캠핑장 쪽(관객석), -z = 스크린 쪽
@@ -10336,15 +10336,23 @@ const SEATS = [];
 
 /* ---------- 상태 (친구와 같이) ---------- */
 // v 영상 ID · s 0초 지점 시각(ms, 재생 중일 때) · ps 멈춘 곳(초, -1 이면 재생 중) · n 바꾼 시각(나중 것이 이겨요) · t 제목
+// 기본 영상 (2026-12-24 사용자 요청): 아무도 고르지 않았거나 '끄기'를 누르면 이 영상이 반복해서 나와요.
+// 모두 같은 기준 시각(DEF_EPOCH)에서 재니까 친구와도 같은 장면이에요.
+// 기본 영상 (2026-12-24 사용자 요청): 상영관에 오면 이 영상부터 처음부터 나오고, 끝나면 산타월드 채널의
+// 가로(16:9) 영상이 랜덤으로 이어져요. 처음 기본 영상은 나만 틀어요(n=0 → 친구가 보던 게 있으면 그걸 따라가요).
+// 이어지는 랜덤 영상은 바꾼 시각(n)과 함께 친구에게 보내서 같은 영상을 같이 봐요.
+const DEF_V = 'y2YErMNVU_4';
 const ST = { v: '', s: 0, ps: -1, n: 0, t: '' };
+const isDef = () => ST.v === DEF_V;
 const posNow = () => ST.ps >= 0 ? ST.ps : (Date.now() - ST.s) / 1000;
+const toDef = () => { if (!ST.v) { ST.v = DEF_V; ST.s = ST.n + 1500; ST.ps = -1; ST.t = ''; } };
 const VID_RE = /^[\w-]{11}$/;
-function setState(o, why) { Object.assign(ST, o, { n: Math.max(Date.now(), ST.n + 1) }); if (!ST.v) ST.t = ''; pushPresence(true); apply(true); drawPoster(); chipTick(true); if (why) toast(why); }
+function setState(o, why) { Object.assign(ST, o, { n: Math.max(Date.now(), ST.n + 1) }); if (!ST.v) ST.t = ''; toDef(); pushPresence(true); apply(true); drawPoster(); chipTick(true); if (why) toast(why); }
 let lastNetToast = 0;
 function net(tv, who) {
   if (!Array.isArray(tv) || tv.length < 4) return; const [v, s, ps, n, t] = tv;
   if (typeof v !== 'string' || (v && !VID_RE.test(v)) || !isFinite(s) || !isFinite(ps) || !isFinite(n) || n <= ST.n) return;
-  const changed = v !== ST.v; ST.v = v; ST.s = +s; ST.ps = +ps; ST.n = +n; ST.t = typeof t === 'string' ? t.slice(0, 60) : (changed ? '' : ST.t); if (!ST.v) ST.t = '';
+  const changed = v !== ST.v; ST.v = v; ST.s = +s; ST.ps = +ps; ST.n = +n; ST.t = typeof t === 'string' ? t.slice(0, 60) : (changed ? '' : ST.t); if (!ST.v) ST.t = ''; toDef();
   apply(true); drawPoster(); chipTick(true); uiRefresh();
   if (near(70) && performance.now() - lastNetToast > 4000) { lastNetToast = performance.now(); toast(!v ? `🎬 ${who || '친구'}가 상영을 껐어요` : changed ? `🎬 ${who || '친구'}가 영상을 틀었어요!` : ps >= 0 ? `⏸ ${who || '친구'}가 잠깐 멈췄어요` : `▶ ${who || '친구'}와 같은 장면으로 맞췄어요`); }
 }
@@ -10368,7 +10376,6 @@ const css = document.createElement('style'); css.textContent = `
 #cinUI .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #cinUI .btn{font-size:14px;padding:7px 11px}
 #cinUI input,#cinUI select{font:inherit;font-size:14px;padding:7px 9px;border-radius:10px;border:2px solid #c9a050;background:#fffaf0;color:#3a2210;min-width:0}
-#cinUI #cinLink{flex:1 1 200px}
 #cinNow{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:rgba(255,255,255,.07)}
 #cinNow img{width:112px;height:63px;object-fit:cover;border-radius:8px;background:#000;flex:none}
 #cinNow b{display:block;font-size:15px;line-height:1.3;word-break:keep-all}
@@ -10392,8 +10399,10 @@ const YT_ = { st: 'none', p: null, ready: false, vid: '', cbs: [], dur: 0, playi
 function ytApi(cb) {
   if (window.YT && window.YT.Player) return cb();
   YT_.cbs.push(cb); if (YT_.st !== 'none') return; YT_.st = 'loading';
-  const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} YT_.st = 'ok'; const q = YT_.cbs.splice(0); q.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); };
-  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { YT_.st = 'none'; YT_.cbs.length = 0; toast('유튜브를 불러오지 못했어요. 인터넷을 확인해 주세요'); }; document.head.appendChild(s);
+  const flush = () => { if (YT_.st === 'ok') return; YT_.st = 'ok'; clearInterval(poll); const q = YT_.cbs.splice(0); q.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); };
+  const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} flush(); };
+  const poll = setInterval(() => { if (window.YT && window.YT.Player && window.YT.loaded !== 0) flush(); }, 400);   // 준비 알림을 놓쳐도 시작해요
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = () => { clearInterval(poll); YT_.st = 'none'; YT_.cbs.length = 0; toast('유튜브를 불러오지 못했어요. 인터넷을 확인해 주세요'); }; document.head.appendChild(s);
 }
 function ytMake(cb) {
   if (YT_.p) return YT_.ready ? cb() : YT_.cbs.push(cb);
@@ -10402,7 +10411,7 @@ function ytMake(cb) {
     YT_.p = new YT.Player('cinYT', { width: 640, height: 360, host: 'https://www.youtube.com', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, fs: 0, iv_load_policy: 3, disablekb: 1, origin: location.origin },
       events: { onReady: () => { YT_.ready = true; const f = YT_.p.getIframe && YT_.p.getIframe(); if (f) f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture'); const q = YT_.cbs.splice(0); q.forEach(g => { try { g(); } catch (e) { console.warn(e); } }); },
         onStateChange: e => { YT_.state = e.data; if (e.data === 1) { YT_.failT = 0; const d = YT_.p.getVideoData && YT_.p.getVideoData(); if (d && d.title && d.video_id === ST.v && ST.t !== d.title) { ST.t = d.title.slice(0, 60); drawPoster(); uiRefresh(); pushPresence(true); } const du = YT_.p.getDuration(); if (du > 0) YT_.dur = du; } },
-        onError: e => { toast(e.data === 101 || e.data === 150 ? '이 영상은 다른 곳에서 틀 수 없게 막혀 있어요 · 다른 영상을 골라 주세요' : '영상을 틀 수 없어요 · 다른 영상을 골라 주세요'); YT_.bad = ST.v; } } });
+        onError: e => { toast(e.data === 101 || e.data === 150 ? '이 영상은 다른 곳에서 틀 수 없게 막혀 있어요 · 다른 영상을 골라 주세요' : '영상을 틀 수 없어요 · 다른 영상을 골라 주세요'); YT_.bad = ST.v; if (near(95) && performance.now() - nextT > 5000) { nextT = performance.now(); setTimeout(nextVid, 1500); } } } });
   });
 }
 function ytCur() { try { return YT_.p.getCurrentTime() || 0; } catch (e) { return 0; } }
@@ -10477,11 +10486,9 @@ const btn = document.createElement('button'); btn.className = 'btn primary'; btn
 const ui = document.createElement('div'); ui.id = 'cinUI'; ui.hidden = true; ui.innerHTML = `
 <h3>🎬 별빛 야외 상영관 <button class="btn x" id="cinX">닫기</button></h3>
 <div id="cinNow"><img id="cinNowImg" alt=""><div><b id="cinNowT">아직 아무 영상도 안 틀었어요</b><small id="cinNowS">아래에서 영상을 골라 주세요</small></div></div>
-<div class="row" style="margin-top:8px"><button class="btn primary" id="cinPlay">▶ 재생</button><button class="btn" id="cinBack">⏪ 10초</button><button class="btn" id="cinFwd">10초 ⏩</button><button class="btn" id="cinStart">⏮ 처음부터</button><button class="btn" id="cinBig">🔍 크게 보기</button><button class="btn" id="cinOff">⏹ 끄기</button></div>
-<h4>📺 우리 채널 애니메이션 (공룡소녀 @SleepyDinoGirl)</h4>
+<div class="row" style="margin-top:8px"><button class="btn primary" id="cinPlay">▶ 재생</button><button class="btn" id="cinBack">⏪ 10초</button><button class="btn" id="cinFwd">10초 ⏩</button><button class="btn" id="cinStart">⏮ 처음부터</button><button class="btn" id="cinBig">🔍 크게 보기</button><button class="btn" id="cinOff">⏹ 기본 영상</button></div>
+<h4>📺 산타월드 유튜브 (@santaworld_gogo) · 가로 영상</h4>
 <div id="cinList"><p class="note">채널 영상을 불러오는 중이에요…</p></div>
-<h4>🔗 유튜브 링크로 고르기</h4>
-<div class="row"><input id="cinLink" placeholder="유튜브 주소를 붙여 넣어요 (youtu.be/… · shorts/…)" inputmode="url" autocomplete="off"><button class="btn" id="cinPick">고르기</button></div>
 <div id="cinPromise">
   <div class="row"><b id="cinSelT" style="flex:1 1 100%;font-size:14px">고른 영상: 없음</b></div>
   <div class="row" style="margin-top:6px"><button class="btn primary" id="cinNowGo">▶ 지금 같이 보기</button>
@@ -10502,7 +10509,7 @@ function uiRefresh() {
   $$('cinNowS').textContent = !ST.v ? '아래에서 영상을 골라 주세요' : pos < 0 ? `💌 ${kst(ST.s)} 상영 약속 · ${mmss(-pos)} 남았어요` : ST.ps >= 0 ? `⏸ ${mmss(ST.ps)}에서 멈춤` : `▶ ${mmss(pos)}${YT_.dur ? ' / ' + mmss(YT_.dur) : ''} 같이 보는 중`;
   $$('cinPlay').textContent = ST.v && ST.ps < 0 && pos >= 0 ? '⏸ 멈춤' : '▶ 재생'; ['cinPlay', 'cinBack', 'cinFwd', 'cinStart', 'cinBig', 'cinOff'].forEach(k => $$(k).disabled = !ST.v);
   $$('cinBig').textContent = YT_.big ? '🔍 작게 보기' : '🔍 크게 보기';
-  $$('cinSelT').textContent = SEL ? '고른 영상: ' + (SELT || SEL) : '고른 영상: 없음 (위 목록이나 링크에서 골라요)'; $$('cinNowGo').disabled = $$('cinPromiseGo').disabled = !SEL;
+  $$('cinSelT').textContent = SEL ? '고른 영상: ' + (SELT || SEL) : '고른 영상: 없음 (위 목록에서 골라요)'; $$('cinNowGo').disabled = $$('cinPromiseGo').disabled = !SEL;
 }
 function uiOpen() { ui.hidden = false; btn.hidden = true; loadList(); uiRefresh(); }
 function uiClose() { ui.hidden = true; canvas.focus(); }
@@ -10512,10 +10519,8 @@ $$('cinPlay').onclick = () => { if (!ST.v) return; const pos = posNow(); if (ST.
 const jump = d => { if (!ST.v) return; const p = Math.max(0, posNow() + d); if (ST.ps >= 0) setState({ ps: p }); else setState({ s: Date.now() - p * 1000 }); };
 $$('cinBack').onclick = () => jump(-10); $$('cinFwd').onclick = () => jump(10);
 $$('cinStart').onclick = () => { if (ST.v) setState({ s: Date.now(), ps: -1 }); unlockYT(); };
-$$('cinOff').onclick = () => { setState({ v: '', s: 0, ps: -1 }, '⏹ 상영을 껐어요'); setBig(false); };
+$$('cinOff').onclick = () => { setState({ v: DEF_V, s: Date.now() + 1500, ps: -1, t: '' }, '⏹ 기본 영상을 처음부터 틀어요'); setBig(false); };
 $$('cinBig').onclick = () => { setBig(!YT_.big); unlockYT(); };
-$$('cinPick').onclick = () => { const v = parseVid($$('cinLink').value); if (!v) { toast('유튜브 주소를 다시 확인해 주세요'); return; } pick(v, ''); $$('cinLink').value = ''; };
-$$('cinLink').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $$('cinPick').click(); } e.stopPropagation(); });
 $$('cinNowGo').onclick = () => { if (!SEL) return; setState({ v: SEL, s: Date.now() + 1500, ps: -1, t: SELT }, '🎬 친구랑 같이 봐요!'); unlockYT(); };
 $$('cinWhen').onchange = () => { const t = $$('cinWhen').value === 't'; $$('cinTime').hidden = !t; if (t && !$$('cinTime').value) { const d = new Date(Date.now() + 15 * 60e3); $$('cinTime').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } };
 $$('cinPromiseGo').onclick = async () => {
@@ -10545,18 +10550,21 @@ function unlockYT() { if (!YT_.p || !YT_.ready) { ytMake(() => apply(true)); ret
 let listT = 0;
 function loadList(force) {
   const box = $$('cinList');
-  const show = arr => { LIST = arr; box.innerHTML = ''; if (!arr.length) { box.innerHTML = '<p class="note">채널 영상을 불러오지 못했어요. 아래에 유튜브 링크를 붙여 넣어 주세요.</p>'; return; }
-    arr.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.title = '이 영상 고르기'; b.innerHTML = `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${v}/mqdefault.jpg"><span>애니메이션 ${i + 1}</span>`; b.onclick = () => pick(v, b.querySelector('span').textContent); if (v === SEL) b.classList.add('sel'); box.appendChild(b); titleOf(v, t => { b.querySelector('span').textContent = t; if (SEL === v && !SELT.indexOf('애니메이션')) { SELT = t; uiRefresh(); } }); }); };
+  const show = arr => { LIST = arr; box.innerHTML = ''; if (!arr.length) { box.innerHTML = '<p class="note">채널 영상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
+    arr.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.title = '이 영상 고르기'; b.innerHTML = `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${v}/mqdefault.jpg"><span>산타월드 ${i + 1}</span>`; b.onclick = () => pick(v, b.querySelector('span').textContent); if (v === SEL) b.classList.add('sel'); box.appendChild(b); titleOf(v, t => { b.querySelector('span').textContent = t; if (SEL === v && !SELT.indexOf('산타월드 ')) { SELT = t; uiRefresh(); } }); }); };
   if (LIST && !force) return show(LIST);
-  try { const c = JSON.parse(localStorage.getItem('santaworld.cinList') || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && c.ids.length) { show(c.ids); if (!force) return; } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem('santaworld.cinList2') || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && c.ids.length) { show(c.ids); if (!force) return; } } catch (e) {}
   if (performance.now() - listT < 15000) return; listT = performance.now();
   ytApi(() => {
     const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;height:180px;'; const inner = document.createElement('div'); d.appendChild(inner); document.body.appendChild(d);
-    let done = false; const fin = ids => { if (done) return; done = true; try { hp.destroy(); } catch (e) {} d.remove(); ids = (ids || []).filter(v => VID_RE.test(v)).slice(0, 60); if (ids.length) try { localStorage.setItem('santaworld.cinList', JSON.stringify({ t: Date.now(), ids })); } catch (e) {} if (ids.length || !LIST) show(ids); };
-    const hp = new YT.Player(inner, { width: 320, height: 180, playerVars: { listType: 'playlist', list: UPLOADS, origin: location.origin, playsinline: 1 }, events: {
-      onReady: () => { let k = 0; const tick = () => { let ids = null; try { ids = hp.getPlaylist(); } catch (e) {} if (ids && ids.length) return fin(ids); if (++k > 20) return fin([]); setTimeout(tick, 500); }; tick(); },
-      onError: () => fin([]) } });
-    setTimeout(() => fin([]), 14000);
+    let done = false, hp = null; const lists = [LONGS, UPLOADS];   // 가로 영상 목록이 안 되면 올린 영상 전부로
+    const fin = ids => { if (done) return; ids = (ids || []).filter(v => VID_RE.test(v) && v !== DEF_V).slice(0, 80); try { hp.destroy(); } catch (e) {}
+      if (!ids.length && lists.length) return tryList(); done = true; d.remove(); if (ids.length) try { localStorage.setItem('santaworld.cinList2', JSON.stringify({ t: Date.now(), ids })); } catch (e) {} if (ids.length || !LIST) show(ids); };
+    const tryList = () => { const el = document.createElement('div'); d.innerHTML = ''; d.appendChild(el); const list = lists.shift(); let k = 0;
+      hp = new YT.Player(el, { width: 320, height: 180, playerVars: { listType: 'playlist', list, origin: location.origin, playsinline: 1 }, events: {
+      onReady: () => { const me = hp; const tick = () => { if (me !== hp || done) return; let ids = null; try { ids = hp.getPlaylist(); } catch (e) {} if (ids && ids.length) return fin(ids); if (++k > 16) return fin([]); setTimeout(tick, 500); }; tick(); },
+      onError: () => fin([]) } }); };
+    tryList(); setTimeout(() => { lists.length = 0; fin([]); }, 20000);
   });
 }
 // 제목: 유튜브 oEmbed (안 되면 '애니메이션 n' 그대로)
@@ -10570,17 +10578,22 @@ chip.onclick = () => { goSpace('cinema'); };
 let chipKey = '';
 function chipTick() {
   const pos = posNow(); let txt = '', live = false;
-  if (ST.v && pos < 0) { txt = `🎬 상영 약속 ${kst(ST.s)} · ${mmss(-pos)} 남음`; live = -pos < 60; }
+  if (!ST.n || isDef() && pos >= 0) {}
+  else if (ST.v && pos < 0) { txt = `🎬 상영 약속 ${kst(ST.s)} · ${mmss(-pos)} 남음`; live = -pos < 60; }
   else if (ST.v && ST.ps < 0 && !(YT_.dur > 0 && pos > YT_.dur + .5) && pos < 4 * 3600) { txt = '🎬 친구랑 상영관에서 같이 보는 중'; live = true; }
   const k = txt + live; if (k === chipKey) return; chipKey = k; chip.hidden = !txt || P.mode === 'intro'; chip.textContent = txt; chip.classList.toggle('live', live);
 }
 
 /* ---------- 매 프레임 ---------- */
-let wasNear = false, cardT = -1e9, tickT = 0;
+let wasNear = false, cardT = -1e9, tickT = 0, nextT = -1e9;
+// 다 보면 산타월드 채널 가로 영상 중 하나를 랜덤으로 (친구에게도 같이 보내요)
+function nextVid() { const pool = (LIST || []).filter(v => v !== ST.v && v !== YT_.bad); const v = pool.length ? pool[Math.random() * pool.length | 0] : DEF_V; setState({ v, s: Date.now() + 1500, ps: -1, t: TITLES[v] || '' }); }
 tickers.push((t, dt) => {
   beamMat.uniforms.uT.value = t; const playing = !!ST.v && ST.ps < 0 && posNow() >= 0 && !(YT_.dur > 0 && posNow() > YT_.dur + .5);
   beamMat.uniforms.uOn.value += ((playing && shown ? 1 : .25) - beamMat.uniforms.uOn.value) * Math.min(1, dt * 3);
   const isNear = P.surf === SURF || near(CIN.r + 2) && P.mode !== 'ride';
+  if (isNear && !ST.v && !ST.n) { ST.v = DEF_V; ST.s = Date.now() + 1200; ST.ps = -1; ST.t = ''; apply(true); drawPoster(); }   // 들어오면 기본 영상부터
+  if (isNear && !LIST) loadList();
   const showBtn = (isNear || seatOn && seatOn.cin != null) && ui.hidden && P.mode !== 'intro' && P.mode !== 'ride' && P.mode !== 'bus';
   if (btn.hidden === showBtn) btn.hidden = !showBtn;
   if (isNear && !wasNear && t - cardT > 60) { cardT = t; say(ST.v && posNow() < 0 ? `친구와 약속한 영화가 ${mmss(-posNow())} 뒤에 시작한단다. 의자에 앉아 기다려 보자꾸나!` : '별빛 야외 상영관이란다! 의자에 앉아 🎬 리모컨으로 유튜브 영상을 고르면, 같은 광장 친구들도 같이 볼 수 있지. 호호호!', 6); }
@@ -10593,7 +10606,7 @@ tickers.push((t, dt) => {
   if (YT_.p && YT_.ready) { const d = Math.hypot(P.pos.x - C.x, P.pos.z - C.z), k = YT_.big ? 1 : Math.max(0, Math.min(1, 1 - (d - 12) / 45)); try { YT_.p.setVolume(Math.round(100 * k * (soundOn ? Math.max(.15, volume) : 0))); } catch (e) {}
     const duck = playing && (YT_.big || d < 40); if (duck && !YT_.ducked) { YT_.ducked = true; musicDuck = .15; } else if (!duck && YT_.ducked) { YT_.ducked = false; if (musicDuck === .15) musicDuck = 1; } }
   project();
-  tickT -= dt; if (tickT <= 0) { tickT = .5; apply(false); chipTick(); if (!ui.hidden) uiRefresh(); const ps = ST.v && posNow() < 0 ? Math.ceil(-posNow()) : -1; if (ps !== posterSec) { posterSec = ps; drawPoster(); } }
+  tickT -= dt; if (tickT <= 0) { tickT = .5; if (isNear && ST.v && ST.ps < 0 && YT_.dur > 0 && YT_.vid === ST.v && posNow() > YT_.dur + 1 && performance.now() - nextT > 5000) { nextT = performance.now(); nextVid(); } apply(false); chipTick(); if (!ui.hidden) uiRefresh(); const ps = ST.v && posNow() < 0 ? Math.ceil(-posNow()) : -1; if (ps !== posterSec) { posterSec = ps; drawPoster(); } }
 });
 drawPoster();
 
@@ -10608,7 +10621,7 @@ SPAWNS.cinema = () => teleport(W(0, 0, 6.2).setY(cy), Math.atan2(OUT.x, OUT.z) +
   if (v && isFinite(at) && at > 0) { ST.v = v; ST.s = at; ST.ps = -1; ST.n = isFinite(n) && n > 0 ? n : at; SEL = v; }
   if (v || q.has('cinema')) { const go = () => { if (P.mode === 'intro') return setTimeout(go, 500); goSpace('cinema'); setTimeout(() => { if (ST.v && posNow() < 0) toast(`💌 친구와 약속한 상영관이에요! ${kst(ST.s)}에 시작해요`); else if (ST.v) toast('🎬 친구와 같이 보는 중이에요!'); }, 900); }; setTimeout(go, 1200); }
   drawPoster(); }
-window.__cinema = { CIN, ST, SEATS, YT_, CORN, pres, net, seat: i => SEATS[i], sat, setState, apply, project, uiOpen, uiClose, loadList, parseVid, setBig, drawPoster };
+window.__cinema = { get LIST() { return LIST; }, CIN, ST, SEATS, YT_, CORN, pres, net, seat: i => SEATS[i], sat, setState, apply, project, uiOpen, uiClose, loadList, parseVid, setBig, drawPoster };
 })();
 
 /*  🌊 눈꽃바다 · 내 하늘의 해돋이 · 새해 소망 종이배 (2026-12-16, v5.0)     */

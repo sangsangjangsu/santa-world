@@ -3975,11 +3975,11 @@ function peerAvatar(pr) {
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeNameTag(String(ps.nm || '친구').slice(0, 10), '', 2.8); tag.position.set(0, 2.2, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 9 ? ps.cf | 0 : -1; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; return e;
+  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 9 ? ps.cf | 0 : -1; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; { const ok = window.__note && window.__note.okText, w = typeof ps.kw === 'string' ? [...ps.kw.replace(/\s+/g, ' ').trim()].slice(0, 24).join('') : ''; e.kw = e.kt && w && (!ok || ok(w)) ? w : ''; } return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1 };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, kw: window.__kite ? window.__kite.wish() : '', sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -9042,18 +9042,38 @@ const KTEX = KITES.map(k => canvasTex(256, 256, (g, W) => drawKite(g, W, k.id)))
 const BOW_TEX = KITES.map(k => canvasTex(64, 64, (g, W) => { g.fillStyle = k.tail[1]; g.beginPath(); g.moveTo(32, 32); g.lineTo(4, 12); g.lineTo(4, 52); g.closePath(); g.fill(); g.beginPath(); g.moveTo(32, 32); g.lineTo(60, 12); g.lineTo(60, 52); g.closePath(); g.fill(); g.fillStyle = k.tail[0]; g.beginPath(); g.arc(32, 32, 7, 0, 6.3); g.fill(); g.strokeStyle = '#2b1416'; g.lineWidth = 3; g.stroke(); }));
 const lineMat = new THREE.LineBasicMaterial({ color: 0xfff4e0, transparent: true, opacity: .8 });
 const NSEG = 18, NTAIL = 9;
-function makeKite(kind, size = 2.4) {
+// 소망 글씨: 연 얼굴 가운데 흰 띠에 손글씨로 써요 (줄 나눔 8글자씩 3줄까지)
+function wishLines(t) { const ch = [...String(t || '')], out = []; let cur = '';
+  for (const c of ch) { if (cur.length >= 8 || (c === ' ' && cur.length >= 5)) { out.push(cur.trim()); cur = c === ' ' ? '' : c; } else cur += c; }
+  if (cur.trim()) out.push(cur.trim()); return out.slice(0, 3); }
+function drawWish(g, W, kind, wish) { drawKite(g, W, KITES[kind].id); const ls = wishLines(wish); if (!ls.length) return;
+  const fs = W * (ls.length === 1 ? .15 : ls.length === 2 ? .12 : .1), lh = fs * 1.12, bh = lh * ls.length + fs * .45, by = W * .5 - bh / 2 + (kind === 2 ? W * .14 : 0);
+  g.font = `700 ${fs}px "Gaegu","Nanum Pen Script",sans-serif`; const bw = Math.min(W * .9, Math.max(...ls.map(l => g.measureText(l).width)) + fs * .9);
+  g.fillStyle = 'rgba(255,255,255,.9)'; rr(g, (W - bw) / 2, by, bw, bh, fs * .35); g.fill(); g.lineWidth = W * .012; g.strokeStyle = KITES[kind].col; g.stroke();
+  g.fillStyle = '#3a1020'; g.textAlign = 'center'; g.textBaseline = 'middle'; ls.forEach((l, i) => g.fillText(l, W / 2, by + fs * .22 + lh * (i + .5), bw - fs * .3)); }
+function wishTex(kind, wish) { const t = canvasTex(512, 512, (g, W) => drawWish(g, W, kind, wish)); fontReady().then(() => { const c = t.userData.canvas; drawWish(c.getContext('2d'), 512, kind, wish); t.needsUpdate = true; }); return t; }
+const fontReady = () => Promise.race([Promise.resolve(document.fonts && document.fonts.load('700 60px "Gaegu"', '소망가')).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+// 하늘 높이 떠도 읽히게: 연 아래에 늘 같은 크기로 보이는 말풍선 글씨
+function wishLabel(wish, who) { const tex = canvasTex(640, 150, (g, W, H) => {}); const draw = () => { const c = tex.userData.canvas, g = c.getContext('2d'), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+    const txt = '💭 ' + wish, sub = who ? who + '의 소망' : ''; g.font = `700 54px "Gaegu","Nanum Pen Script",sans-serif`; const tw = Math.min(W - 30, g.measureText(txt).width + 50), x = (W - tw) / 2;
+    g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, x, 8, tw, sub ? 98 : 84, 26); g.fill(); g.lineWidth = 5; g.strokeStyle = '#2b1416'; g.stroke();
+    g.fillStyle = '#3a1020'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, sub ? 42 : 50, tw - 30);
+    if (sub) { g.font = `700 28px "Gaegu",sans-serif`; g.fillStyle = '#c0306a'; g.fillText(sub, W / 2, 84, tw - 30); } tex.needsUpdate = true; };
+  draw(); fontReady().then(draw);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, fog: false })); sp.renderOrder = 5; sp.center.set(.5, 1); scene.add(sp); return sp; }
+function makeKite(kind, size = 2.4, wish = '', who = '') {
   const g = new THREE.Group();
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: KTEX[kind], transparent: true, alphaTest: .3, side: THREE.DoubleSide, fog: false })); g.add(face);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: wish ? wishTex(kind, wish) : KTEX[kind], transparent: true, alphaTest: .3, side: THREE.DoubleSide, fog: false })); g.add(face);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(KITES[kind].col), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.scale.setScalar(size * 2.2); glow.position.z = -.05; g.add(glow);
   scene.add(g);
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: NSEG + 1 }, () => new THREE.Vector3())), lineMat); line.frustumCulled = false; scene.add(line);
   const tailPts = Array.from({ length: NTAIL }, () => new THREE.Vector3());
   const tailLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: NTAIL }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: new THREE.Color(KITES[kind].tail[1]) })); tailLine.frustumCulled = false; scene.add(tailLine);
   const bows = tailPts.map((_, i) => { if (i === 0 || i % 2) return null; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BOW_TEX[kind], transparent: true, depthWrite: false, fog: false })); s.scale.setScalar(size * .32); scene.add(s); return s; });
-  const o = { kind, size, g, line, tailLine, tailPts, bows, pos: new THREE.Vector3(), placed: false, seed: Math.random() * 10 };
-  o.set = vis => { g.visible = line.visible = tailLine.visible = vis; bows.forEach(b => b && (b.visible = vis)); };
-  o.dispose = () => { [g, line, tailLine].concat(bows.filter(Boolean)).forEach(m => scene.remove(m)); line.geometry.dispose(); tailLine.geometry.dispose(); };
+  const lab = wish ? wishLabel(wish, who) : null;
+  const o = { kind, size, g, line, tailLine, tailPts, bows, lab, face, wish, pos: new THREE.Vector3(), placed: false, seed: Math.random() * 10 };
+  o.set = vis => { g.visible = line.visible = tailLine.visible = vis; bows.forEach(b => b && (b.visible = vis)); if (lab) lab.visible = vis; };
+  o.dispose = () => { [g, line, tailLine, lab].concat(bows.filter(Boolean)).forEach(m => m && scene.remove(m)); line.geometry.dispose(); tailLine.geometry.dispose(); if (face.material.map !== KTEX[kind]) face.material.map.dispose(); if (lab) lab.material.map.dispose(); };
   return o;
 }
 // 바람: 모두 같은 시계로 계산해서 친구 화면에서도 비슷하게 불어요
@@ -9075,6 +9095,7 @@ function placeKite(o, hand, L, th, t, dt, extraPh = 0) {
   const seg = o.size * .42, tp = o.tailLine.geometry.attributes.position;
   for (let i = 0; i < NTAIL; i++) { const p = o.tailPts[i]; p.copy(tail0).addScaledVector(flow, seg * i).addScaledVector(side, Math.sin(t * 6 - i * .8 + o.seed) * .12 * i).addScaledVector(UP, Math.cos(t * 5 - i * .9) * .06 * i); tp.setXYZ(i, p.x, p.y, p.z); if (o.bows[i]) o.bows[i].position.copy(p); }
   tp.needsUpdate = true;
+  if (o.lab) { o.lab.position.copy(o.pos); o.lab.position.y -= o.size * .62; const d = o.pos.distanceTo(camera.position), k = Math.max(o.size * 1.4, d * .3) * (o.labK || 1) * (innerWidth < innerHeight ? .78 : 1); o.lab.scale.set(k, k * 150 / 640, 1); }
 }
 
 /* ---------- 꼭대기: 연 가게 + 축제 장식 연 ---------- */
@@ -9105,13 +9126,18 @@ for (let i = 0; i < 6; i++) { const a = toHubA + Math.PI + (i - 2.5) * .42, p = 
 /* ---------- 내 연 ---------- */
 const K = { on: false, kind: 0, L: 10, th: .5, o: null, low: 0, best: +(localStorage.getItem('santaworld.kite.best') || 0), mark: 0, pull: false, let: false, hi: false, h: 0 };
 const ui = document.createElement('div'); ui.id = 'kiteUI'; ui.hidden = true;
-ui.innerHTML = `<div id="kiteInfo">🪁 <b id="kiteH">0</b>m · 줄 <b id="kiteL">0</b>m · 바람 <span id="kiteW">●●○</span></div>
+ui.innerHTML = `<div id="kiteWishTag" hidden></div><div id="kiteInfo">🪁 <b id="kiteH">0</b>m · 줄 <b id="kiteL">0</b>m · 바람 <span id="kiteW">●●○</span></div>
 <div class="row"><button class="btn" id="kitePull">⬇ 당기기</button><button class="btn" id="kiteLet">⬆ 줄 풀기</button></div><button class="btn" id="kiteStop">그만 날리기</button>`;
 document.body.appendChild(ui);
 const dlg = document.createElement('div'); dlg.id = 'kiteDlg'; dlg.hidden = true;
-dlg.innerHTML = `<div class="kd"><button class="gx" id="kiteX" aria-label="닫기">✕</button><h2>🪁 어떤 연을 날릴까요?</h2><p>별사탕 <b>3개</b>로 연 하나를 빌려 바람에 날려요.<br>당기면 높이 솟고, 줄을 풀면 멀리멀리 날아가요!</p><div class="picks"></div><p class="best"></p></div>`;
+dlg.innerHTML = `<div class="kd"><button class="gx" id="kiteX" aria-label="닫기">✕</button><h2>🪁 어떤 연을 날릴까요?</h2><p>별사탕 <b>3개</b>로 연 하나를 빌려 바람에 날려요.<br>당기면 높이 솟고, 줄을 풀면 멀리멀리 날아가요!</p><div class="picks"></div><p class="best"></p>
+<div class="step2" hidden><canvas id="kitePv" width="256" height="256"></canvas>
+<label class="wl" for="kiteWish">💭 연에 소망을 적어 띄워요 <small>(안 적어도 돼요)</small></label>
+<input id="kiteWish" maxlength="24" autocomplete="off" placeholder="예) 우리 가족 늘 건강하게!">
+<label class="sh"><input type="checkbox" id="kiteShare" checked> 언덕에 온 친구들에게도 보여 주기</label>
+<div class="row2"><button class="btn" id="kiteBack" type="button">← 다른 연</button><button class="btn primary" id="kiteGo" type="button">🪁 그냥 날리기</button></div></div></div>`;
 document.body.appendChild(dlg);
-KITES.forEach((k, i) => { const b = document.createElement('button'); b.className = 'kp'; b.innerHTML = `<i style="background-image:url(${KTEX[i].userData.canvas.toDataURL()})"></i><span>${k.nm}</span>`; b.addEventListener('click', () => kiteStart(i)); dlg.querySelector('.picks').appendChild(b); });
+KITES.forEach((k, i) => { const b = document.createElement('button'); b.className = 'kp'; b.innerHTML = `<i style="background-image:url(${KTEX[i].userData.canvas.toDataURL()})"></i><span>${k.nm}</span>`; b.addEventListener('click', () => kiteChoose(i)); dlg.querySelector('.picks').appendChild(b); });
 { const st = document.createElement('style'); st.textContent = `
 #kiteDlg{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(14,26,48,.6);padding:14px;box-sizing:border-box}
 #kiteDlg[hidden],#kiteUI[hidden]{display:none!important}
@@ -9122,6 +9148,13 @@ KITES.forEach((k, i) => { const b = document.createElement('button'); b.classNam
 #kiteDlg .kp{border:3px solid #2b1416;background:#fff;box-shadow:3px 3px 0 #2b1416;padding:8px 2px 6px;cursor:pointer;font:inherit;font-size:17px;color:#2b1416;display:flex;flex-direction:column;align-items:center;gap:4px}
 #kiteDlg .kp:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2b1416}
 #kiteDlg .kp i{width:58px;height:58px;background-size:contain;background-repeat:no-repeat;background-position:center}
+#kiteDlg .step2{display:flex;flex-direction:column;align-items:center;gap:8px}#kiteDlg .step2[hidden]{display:none}
+#kitePv{width:150px;height:150px;animation:kiteBob 2.4s ease-in-out infinite}@keyframes kiteBob{50%{transform:translateY(-6px) rotate(3deg)}}
+#kiteDlg .wl{font-size:19px;font-weight:700}#kiteDlg .wl small{font-size:15px;color:#4a6a8a;font-weight:400}
+#kiteWish{width:100%;box-sizing:border-box;border:3px solid #2b1416;padding:9px 12px;font:700 21px 'Gaegu',sans-serif;background:#fff;color:#3a1020;text-align:center}
+#kiteDlg .sh{font-size:16px;display:flex;gap:6px;align-items:center}#kiteDlg .sh input{width:18px;height:18px}
+#kiteDlg .row2{display:flex;gap:10px;justify-content:center;margin-top:2px}#kiteDlg .row2 .btn{font-size:18px;padding:10px 16px;white-space:nowrap}
+#kiteWishTag{font-family:'Gaegu',var(--display);font-size:18px;font-weight:700;background:#fff6fb;color:#a3123f;border:3px solid #2b1416;box-shadow:3px 3px 0 #2b1416;padding:2px 12px;max-width:min(320px,calc(100vw - 30px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #kiteUI{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 128px);display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none}
 #kiteUI>*{pointer-events:auto}
 #kiteInfo{font-family:'Gaegu',var(--display);font-size:19px;background:rgba(255,255,255,.92);color:#1d3a5a;border:3px solid #2b1416;box-shadow:3px 3px 0 #2b1416;padding:3px 12px;white-space:nowrap}
@@ -9139,23 +9172,43 @@ const $k = id => document.getElementById(id);
 function holdBtn(el, key) { const on = e => { e.preventDefault(); e.stopPropagation(); K[key] = true; el.classList.add('on'); }, off = e => { K[key] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, off)); el.addEventListener('contextmenu', e => e.preventDefault()); }
 holdBtn($k('kitePull'), 'pull'); holdBtn($k('kiteLet'), 'let');
-$k('kiteStop').addEventListener('click', e => { e.stopPropagation(); kiteEnd(); canvas.focus(); });
+$k('kiteStop').addEventListener('click', e => { e.stopPropagation(); if (K.wish) kiteEnd('💫 소망을 담은 연이 하늘 너머로 날아갔어요. 꼭 이루어지길!', true); else kiteEnd(); canvas.focus(); });
 $k('kiteX').addEventListener('click', () => { dlg.hidden = true; canvas.focus(); });
+// 2단계: 고른 연에 소망 적기 (미리보기에 바로 써져요)
+let pick_ = 0;
+const pvDraw = () => { const c = $k('kitePv'), g = c.getContext('2d'); drawWish(g, 256, pick_, $k('kiteWish').value.trim()); const has = !!$k('kiteWish').value.trim(); $k('kiteGo').textContent = has ? '💭 소망 띄우기' : '🪁 그냥 날리기'; };
+function kiteStep(two) { dlg.querySelector('.picks').hidden = two; dlg.querySelector('.kd>p').hidden = two; dlg.querySelector('.best').hidden = two; dlg.querySelector('.step2').hidden = !two; dlg.querySelector('h2').textContent = two ? `${KITES[pick_].ic} ${KITES[pick_].nm}에 소망 적기` : '🪁 어떤 연을 날릴까요?'; }
+function kiteChoose(i) { pick_ = i; kiteStep(true); pvDraw(); fontReady().then(pvDraw); setTimeout(() => { try { $k('kiteWish').focus({ preventScroll: true }); } catch (e) {} }, 60); }
+$k('kiteWish').addEventListener('input', pvDraw);
+$k('kiteWish').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); $k('kiteGo').click(); } if (e.key === 'Escape') { dlg.hidden = true; canvas.focus(); } });
+$k('kiteBack').addEventListener('click', () => kiteStep(false));
+$k('kiteGo').addEventListener('click', () => { const w = [...$k('kiteWish').value.replace(/\s+/g, ' ').trim()].slice(0, 24).join(''), sh = $k('kiteShare').checked, ok = window.__note && window.__note.okText;
+  if (w && sh && ok && !ok(w)) { toast('친구들에게 보이는 소망엔 거친 말·주소·전화번호를 쓸 수 없어요. 나만 보려면 체크를 꺼 주세요 💗'); return; }
+  kiteStart(pick_, w, sh); });
 dlg.addEventListener('click', e => { if (e.target === dlg) { dlg.hidden = true; canvas.focus(); } });
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!dlg.hidden && e.code === 'Escape') { dlg.hidden = true; return; } if (!K.on) return; if (e.code === 'KeyQ') { K.pull = true; e.preventDefault(); } if (e.code === 'KeyR') { K.let = true; e.preventDefault(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyQ') K.pull = false; if (e.code === 'KeyR') K.let = false; });
 
-function kiteOpen() { dlg.querySelector('.best').textContent = K.best > 0 ? `내 최고 기록: 하늘 ${K.best}m` : '바람을 잘 타면 구름까지 올라가요!'; dlg.hidden = false; $('#act').hidden = true; }
-function kiteStart(i) {
+function kiteOpen() { kiteStep(false); dlg.querySelector('.best').textContent = K.best > 0 ? `내 최고 기록: 하늘 ${K.best}m` : '바람을 잘 타면 구름까지 올라가요!'; dlg.hidden = false; $('#act').hidden = true; }
+function kiteStart(i, wish = '', share = true) {
   if (!starSpend(3, KITES[i].nm + ' 날리기')) { dlg.hidden = true; return; }
   dlg.hidden = true; canvas.focus();
-  if (K.o) K.o.dispose(); K.o = makeKite(i, 3); K.kind = i; K.on = true; if (window.swDex && KITES[i]) window.swDex('kite', KITES[i].id); K.L = 7; K.th = .35; K.low = 0; K.mark = Math.max(20, Math.floor(K.best / 10) * 10 + 10);
+  if (K.o) K.o.dispose(); K.wish = wish; K.share = share; K.o = makeKite(i, 3, wish); K.kind = i; K.on = true; $k('kiteWish').value = '';
+  $k('kiteWishTag').hidden = !wish; $k('kiteWishTag').textContent = '💭 ' + wish + (wish && !share ? ' (나만 보기)' : ''); $k('kiteStop').textContent = wish ? '💫 소망을 하늘로 보내기' : '그만 날리기'; if (window.swDex && KITES[i]) window.swDex('kite', KITES[i].id); K.L = 7; K.th = .35; K.low = 0; K.mark = Math.max(20, Math.floor(K.best / 10) * 10 + 10);
   ui.hidden = false; sfx('portal'); windSound(true);
   const d = WIND.dir; P.facing = Math.atan2(d.x, d.z); camYaw = Math.atan2(-d.x, -d.z); camPitch = .1; camDist = 10.5;
+  if (wish) say(pick(['소망을 적은 연이로구나! 하늘 높이 올려 보렴. 다 날리면 줄을 놓아 소망을 하늘로 보내 줄 수 있단다.', '호호호! 그 소망, 바람을 타고 꼭 이루어질 거란다. 높이높이 날려 보렴!']), 6); else
   say(pick(['바람이 솔솔 부는구나! 당기기를 톡톡 누르면 연이 높이 솟고, 줄 풀기를 누르면 멀리 날아간단다.', '호호호! 연이 바람을 탔구나. 줄을 쭉쭉 풀어서 하늘 높이 날려 보렴!']), 6);
 }
-function kiteEnd(msg) { if (!K.on) return; K.on = false; K.pull = K.let = false; ui.hidden = true; window.__kiteLook = null; windSound(false);
-  if (K.o) { K.o.dispose(); K.o = null; } toast(msg || '🪁 연을 잘 감아서 연 가게에 돌려줬어요'); pushPresence(true); }
+function kiteEnd(msg, fly) { if (!K.on) return; K.on = false; K.pull = K.let = false; ui.hidden = true; window.__kiteLook = null; windSound(false);
+  if (K.o) { if (fly) flyAway(K.o); else K.o.dispose(); K.o = null; } toast(msg || '🪁 연을 잘 감아서 연 가게에 돌려줬어요'); K.wish = ''; pushPresence(true); }
+// 줄을 놓으면 소망 연이 반짝이며 하늘 너머로 날아가요
+const FLY = [];
+function flyAway(o) { o.line.visible = false; FLY.push({ o, t: 0, v: WIND.dir.clone().multiplyScalar(4 + WIND.w * 3).setY(5) }); heartBurst(o.pos.clone()); sfx('portal'); }
+tickers.push((t, dt) => { for (let i = FLY.length - 1; i >= 0; i--) { const f = FLY[i]; f.t += dt; f.o.pos.addScaledVector(f.v, dt); f.o.g.position.copy(f.o.pos); f.o.g.rotation.z += dt * .4;
+  const a = Math.max(0, 1 - f.t / 7); f.o.face.material.opacity = a; f.o.tailLine.visible = a > .3; f.o.bows.forEach(b => b && (b.material.opacity = a)); if (f.o.lab) { f.o.lab.material.opacity = a; f.o.lab.position.copy(f.o.pos); f.o.lab.position.y -= f.o.size * .62; }
+  if (Math.random() < dt * 6) emitDust(f.o.pos.clone(), new THREE.Vector3(RV(-1, 1), RV(-1, .5), RV(-1, 1)), 1.4, .5);
+  if (f.t > 7) { f.o.face.material.opacity = 1; f.o.dispose(); FLY.splice(i, 1); } } });
 // 바람 소리 (WebAudio 잡음)
 let wn = null;
 function windSound(on) { if (!AC || !master) return; try {
@@ -9195,9 +9248,9 @@ tickers.push((t, dt) => {
 const PEER_KITES = new Map(), ph_ = new THREE.Vector3();
 tickers.push((t, dt) => {
   peers.forEach((e, id) => { const kt = e.kt; let o = PEER_KITES.get(id);
-    if (!kt || !e.a.visible) { if (o) { o.dispose(); PEER_KITES.delete(id); } return; }
-    if (o && o.kind !== kt[0]) { o.dispose(); o = null; }
-    if (!o) { o = makeKite(kt[0]); PEER_KITES.set(id, o); }
+    if (!kt || !e.a.visible) { if (o) { if (!kt && o.wish && e.a.visible) flyAway(o); else o.dispose(); PEER_KITES.delete(id); } return; }
+    if (o && (o.kind !== kt[0] || o.wish !== (e.kw || ''))) { o.dispose(); o = null; }
+    if (!o) { o = makeKite(kt[0], 2.4, e.kw || '', e.nm || '친구'); o.labK = .8; PEER_KITES.set(id, o); }
     o.L = o.L == null ? kt[1] : o.L + (kt[1] - o.L) * Math.min(1, dt * 3); o.th = o.th == null ? kt[2] : o.th + (kt[2] - o.th) * Math.min(1, dt * 3);
     placeKite(o, handOf(e.a.position, e.a.rotation.y, ph_), o.L, o.th, t, dt); });
   PEER_KITES.forEach((o, id) => { if (!peers.has(id)) { o.dispose(); PEER_KITES.delete(id); } });
@@ -9206,7 +9259,7 @@ let actionKite = false;
 ACT_EXTRA.kite = '🪁 연 날리기 (별사탕 3개)'; ACT_FN.kite = kiteOpen;
 ACT_PROBES.push(() => { if (K.on || P.mode !== 'walk' || !P.onGround) return null; return Math.hypot(P.pos.x - STALL.x, P.pos.z - STALL.z) < 3.2 && Math.abs(P.pos.y - TOPY) < 1.2 ? 'kite' : null; });
 SPAWNS.kite = () => teleport(new THREE.Vector3(KC.x + Math.cos(toHubA) * 1.2, TOPY + .1, KC.z + Math.sin(toHubA) * 1.2), Math.atan2(Math.cos(toHubA), Math.sin(toHubA)));
-window.__kite = { K, KC, TOPY, STALL, WIND, kiteStart, kiteEnd, kiteOpen, PEER_KITES, DECO, pres: () => K.on && K.o ? [K.kind, Math.round(K.L), +K.th.toFixed(2)] : 0 };
+window.__kite = { K, KC, TOPY, STALL, WIND, kiteStart, kiteEnd, kiteOpen, PEER_KITES, DECO, pres: () => K.on && K.o ? [K.kind, Math.round(K.L), +K.th.toFixed(2)] : 0, wish: () => K.on && K.share ? K.wish || '' : '', makeKite, flyAway, FLY };
 })();
 
 

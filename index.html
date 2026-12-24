@@ -308,7 +308,6 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   <div class="chip" id="jumpChip" hidden>선물상자 점프맵 0/18</div>
   <div class="chip" id="nowPlaying" hidden>♪ 산타할아버지는 모르신대</div>
   <button class="chip btn" id="islandChip" hidden>썰매로 돌아가기</button>
-  <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥<span class="lbl" id="onlineShard"></span><span class="lbl"> 지금</span> <b id="onlineNum">1</b><span class="lbl">명 함께</span></div>
   <div class="chip" id="starChip" title="별사탕"><span>🍬<span class="lbl"> 별사탕</span></span><b id="starNum">0</b></div>
   <div class="chip" id="energyChip" hidden title="에너지"><span>⚡<span class="lbl"> 에너지</span></span><span class="mini en"><i id="energyBar"></i></span><b id="energyNum">100</b><span id="snowHitTxt">❄ 0/3</span></div>
   <div class="chip" id="toppingChip" hidden>🍕 토핑 <b id="toppingNum">0</b>/5</div>
@@ -3886,11 +3885,10 @@ function makeP2PRoom(T) {
     const my = ++gen; jt = Date.now(); known.clear();
     r = T.joinRoom(cfg, shard === 1 ? base : base + '-' + shard, { onJoinError: d => console.warn('함께하기 연결 실패', d && d.error), handshakeTimeoutMs: 20000 });
     aP = r.makeAction('p'); aC = r.makeAction('c');
-    r.onPeerJoin = id => { if (my !== gen) return; known.set(id, null); if (me) sendP(me, id).catch(() => {}); onlineCount(); };
-    r.onPeerLeave = id => { if (my !== gen) return; known.delete(id); fire({ peers: [], left: [{ peer: id }] }); onlineCount(); };
+    r.onPeerJoin = id => { if (my !== gen) return; known.set(id, null); if (me) sendP(me, id).catch(() => {}); };
+    r.onPeerLeave = id => { if (my !== gen) return; known.delete(id); fire({ peers: [], left: [{ peer: id }] }); };
     aP.onMessage = (d, { peerId: id }) => { if (my !== gen || !d || typeof d !== 'object') return; known.set(id, d); fire({ peers: [{ peer: id, isMe: false, kind: 'viewer', presence: d }], left: [] }); };
     aC.onMessage = (d, { peerId: id }) => { if (my !== gen || !d || typeof d !== 'object') return; chatCbs.forEach(f => { try { f({ peer: id, data: d, sameTab: false }); } catch (e) { console.warn(e); } }); };
-    onlineCount();
   }
   // 나보다 먼저 온 사람이 이미 cap명이면 다음 광장으로 (먼저 온 사람은 절대 밀려나지 않아요)
   function crowded() {
@@ -3914,7 +3912,6 @@ function makeP2PRoom(T) {
     onPeers: cb => { peerCbs.push(cb); },
   };
 }
-function onlineCount() { const n = room && room.count ? room.count() : 0, c = $('#onlineChip'); if (!c) return; c.hidden = !n; $('#onlineNum').textContent = n; const sh = room && room.shard ? room.shard() : 1, sl = $('#onlineShard'); if (sl) sl.textContent = sh > 1 ? sh + '번 광장 · ' : ''; c.title = room && room.cap ? `지금 ${sh}번 광장에 같이 있는 사람 (한 광장 최대 ${room.cap}명, 꽉 차면 다음 광장이 자동으로 열려요)` : '지금 산타월드에 같이 있는 사람'; }
 let room = null; const peers = new Map(); let lastPres = 0, lastPresKey = '';
 function peerAvatar(pr) {
   let e = peers.get(pr.peer); const ps = pr.presence || {};
@@ -3931,7 +3928,7 @@ function pushPresence(force) {
 (async () => {
   try { room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { room = null; }
   if (!room && window.RTCPeerConnection && !/[?&]solo\b/.test(location.search)) { await entered; try { room = makeP2PRoom(await import('./lib/trystero-nostr.js')); } catch (e) { console.warn('함께하기 연결 실패', e); room = null; } }
-  if (!room) return; onlineCount();
+  if (!room) return;
   room.on('chat', m => { if (m.sameTab) return; const d = m.data || {}; if (snowNet(d)) return; if (d.boat && window.boatNet) { window.boatNet(d, m.peer); return; } if (d.doodle != null) { if (typeof doodleNet === 'function') doodleNet(d); return; } if (d.heart) { hangHeart(String(d.heart).slice(0, 36), String(d.name || '친구').slice(0, 10), HTREE.clone().add(new THREE.Vector3(0, 18, 0))); return; } const text = String(d.text || '').replace(/\s+/g, ' ').slice(0, 40), nm = String(d.name || '친구').slice(0, 10); if (!text) return; const e = peers.get(m.peer); showBubble(e && e.a.visible ? e.a : null, text, nm); addLog(nm, text); }, () => {});
   room.onPeers(ch => { ch.peers.forEach(pr => { if (!pr.isMe && pr.kind === 'viewer') { if (!peers.has(pr.peer) && typeof doodleShareSoon === 'function') doodleShareSoon(); peerAvatar(pr); } }); ch.left.forEach(pr => { const e = peers.get(pr.peer); if (e) { charmSet(e.a, -1); scene.remove(e.a); disposeAvatar(e.a); peers.delete(pr.peer); } }); }, () => {});
   pushPresence(true);

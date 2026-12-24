@@ -9478,7 +9478,7 @@ function petTick(t, dt, H, k) {   // H: 다이노걸 키, k: 신나는 정도 0~
   if (DG3.pet) pd3Tick(t, dt, k);
 }
 // 🦖 3D 다이노걸 + 분홍 아기 공룡 (모델이 오면 2D 컷아웃 대신 보여요, 못 받으면 2D 그대로)
-const DG3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, pet: null, walk: 0 };
+const DG3 = window.__dg3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, pet: null, walk: 0 };
 {
   const ld = new THREE.GLTFLoader(); if (window.MeshoptDecoder) ld.setMeshoptDecoder(window.MeshoptDecoder);
   const soft = m => { m.metalness = 0; m.roughness = .72; if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = .12; } m.envMapIntensity = .5; m.needsUpdate = true; };
@@ -9491,6 +9491,7 @@ const DG3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, pet: null, walk
     const mic = new THREE.Group(); const mm = new THREE.MeshStandardMaterial({ color: 0xff8ac8, metalness: .2, roughness: .35, emissive: 0xff5ab0, emissiveIntensity: .35 }), mh = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, metalness: .7, roughness: .25, emissive: 0xffffff, emissiveIntensity: .25 });
     mic.add(new THREE.Mesh(new THREE.CylinderGeometry(.011, .007, .085, 12).translate(0, -.01, 0), mm)); const hd = new THREE.Mesh(new THREE.SphereGeometry(.021, 16, 12), mh); hd.position.y = .045; mic.add(hd);
     const rg = new THREE.Mesh(new THREE.TorusGeometry(.013, .003, 6, 16), new THREE.MeshBasicMaterial({ color: 0xffe08a })); rg.rotation.x = Math.PI / 2; rg.position.y = .03; mic.add(rg);
+    try { dgFace(r); } catch (e) { console.warn('dino face', e); }
     const DGW = new THREE.Group(); DGW.add(r); DG3.root = DGW; DG3.mic = mic; mic.visible = false; DGW.add(mic);
     DGW.visible = false; CUT.add(DGW); DG3.ready = true;
   }, undefined, () => {});
@@ -9499,6 +9500,53 @@ const DG3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, pet: null, walk
     const box = new THREE.Box3().setFromObject(r), sz = box.getSize(new THREE.Vector3()); const s = 1 / sz.y; r.scale.setScalar(s); r.position.y = -box.min.y * s;
     const w = new THREE.Group(); w.add(r); w.visible = false; PET.add(w); DG3.pet = w;
   }, undefined, () => {});
+}
+// 😊 표정: 모델에 표정 뼈가 없어서 머리 뼈에 눈꺼풀·입 그림판을 붙여요 (기본 / ^^ 웃는 눈 / 윙크 / 눈 감고 노래 / 깜빡)
+function dgFace(r) {
+  const head = DG3.B.Head; if (!head) return; r.updateMatrixWorld(true); const hInv = head.matrixWorld.clone().invert();
+  const mk = (w, h, cw, ch, x, y, z, ry) => { const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding;
+    const mt = new THREE.MeshStandardMaterial({ map: tx, transparent: true, depthWrite: false, metalness: 0, roughness: .72, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .12, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mt); m.renderOrder = 9; m.frustumCulled = false; m.visible = false;
+    const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1));
+    hInv.clone().multiply(M).decompose(m.position, m.quaternion, m.scale); head.add(m); return { m, g: cv.getContext('2d'), tx, st: '' }; };
+  DG3.face = { eyeL: mk(.062, .042, 128, 88, .053, .779, .1285, .32), eyeR: mk(.062, .042, 128, 88, -.053, .779, .1285, -.32), mouth: mk(.034, .026, 96, 72, 0, .727, .139, 0), eye: 'open', mo: 'closed' };
+}
+// 눈꺼풀: 피부색으로 눈을 덮고 선을 그려요. kind: 'blink'(살짝 아래로 휜 속눈썹) | 'happy'(^ 모양) | 'soft'(편안히 감은 눈)
+function dgEyeDraw(e, kind, flip) {
+  if (e.st === kind) return; e.st = kind; e.m.visible = kind !== 'open'; if (kind === 'open') return; const g = e.g, W = 128, H = 88; g.clearRect(0, 0, W, H);
+  const gr = g.createRadialGradient(W / 2, H / 2, 6, W / 2, H / 2, W * .48); gr.addColorStop(0, 'rgba(236,178,170,1)'); gr.addColorStop(.72, 'rgba(236,176,168,1)'); gr.addColorStop(1, 'rgba(236,176,168,0)');
+  g.save(); g.translate(W / 2, H / 2); g.scale(1, .68); g.translate(-W / 2, -H / 2); g.fillStyle = gr; g.beginPath(); g.arc(W / 2, H / 2, W * .48, 0, 6.3); g.fill(); g.restore();
+  g.lineCap = 'round'; g.strokeStyle = '#5a2a3a'; g.lineWidth = 6; g.beginPath();
+  if (kind === 'happy') { g.moveTo(W * .2, H * .62); g.quadraticCurveTo(W * .5, H * .18, W * .8, H * .62); }
+  else { g.moveTo(W * .17, H * .45); g.quadraticCurveTo(W * .5, H * (kind === 'soft' ? .72 : .66), W * .83, H * .45);
+    g.lineWidth = 3; for (let i = 0; i < 3; i++) { const x = W * (.6 + i * .09); g.moveTo(x, H * (.58 - i * .03)); g.lineTo(x + 6, H * (.68 - i * .02)); } }
+  g.stroke(); if (flip) { const c = e.g.canvas; const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').drawImage(c, 0, 0); g.clearRect(0, 0, W, H); g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(t, 0, 0); g.restore(); }
+  e.tx.needsUpdate = true;
+}
+// 입: closed(원래 입술) · o · a · e · smile
+function dgMouthDraw(e, kind) {
+  if (e.st === kind) return; e.st = kind; e.m.visible = kind !== 'closed'; if (kind === 'closed') return; const g = e.g, W = 96, H = 72; g.clearRect(0, 0, W, H);
+  const [rx, ry, dy] = { o: [16, 15, 0], a: [22, 20, 2], e: [27, 11, 0], smile: [26, 16, -4] }[kind];
+  g.save(); g.translate(W / 2, H / 2 + dy);
+  g.fillStyle = '#e37f8e'; g.beginPath(); if (kind === 'smile') { g.moveTo(-rx - 4, -6); g.quadraticCurveTo(0, -2, rx + 4, -6); g.quadraticCurveTo(rx, ry + 8, 0, ry + 8); g.quadraticCurveTo(-rx, ry + 8, -rx - 4, -6); } else g.ellipse(0, 0, rx + 4, ry + 4, 0, 0, 6.3); g.fill();
+  g.fillStyle = '#6b1f33'; g.beginPath(); if (kind === 'smile') { g.moveTo(-rx, -3); g.quadraticCurveTo(0, 0, rx, -3); g.quadraticCurveTo(rx - 3, ry + 3, 0, ry + 3); g.quadraticCurveTo(-rx + 3, ry + 3, -rx, -3); } else g.ellipse(0, 0, rx, ry, 0, 0, 6.3); g.fill();
+  if (kind !== 'e') { g.fillStyle = '#ff9aa8'; g.beginPath(); g.ellipse(0, ry * .55, rx * .62, ry * .38, 0, 0, 6.3); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.85)'; if (kind === 'a' || kind === 'smile') { g.fillRect(-rx * .55, kind === 'smile' ? -3 : -ry + 2, rx * 1.1, 4); }
+  g.restore(); e.tx.needsUpdate = true;
+}
+function dgFaceTick(t, dt, mode, singing, beat) {
+  const F = DG3.face; if (!F) return; F.t = (F.t || 0) - dt; F.bl = (F.bl == null ? 3 : F.bl) - dt; F.sy = (F.sy || 0) - dt;
+  // 표정 바꾸기 (몇 초마다): 노래 중엔 기본·^^·눈 감고·윙크, 말할 땐 웃는 눈
+  if (F.t <= 0) { const r = Math.random(); F.ex = singing ? (r < .34 ? 'normal' : r < .62 ? 'happy' : r < .86 ? 'soft' : 'wink') : mode === 'talk' ? (r < .5 ? 'happy' : 'normal') : (r < .8 ? 'normal' : 'happy'); F.t = F.ex === 'wink' ? .7 : 2.5 + Math.random() * 3.5; }
+  let eL = 'open', eR = 'open';
+  if (F.ex === 'happy') eL = eR = 'happy'; else if (F.ex === 'soft') eL = eR = 'soft'; else if (F.ex === 'wink') eR = 'blink';
+  if (F.bl <= 0) { if (F.bl < -.13) F.bl = 2.2 + Math.random() * 3.5; else if (eL === 'open') { eL = eR = 'blink'; } }
+  dgEyeDraw(F.eyeL, eL, false); dgEyeDraw(F.eyeR, eR, true);
+  // 입: 노래하면 음절마다 a·o·e·살짝 닫힘, 말하면 smile·o, 아니면 웃는 입 가끔
+  if (singing) { if (F.sy <= 0) { const r = Math.random(); F.mo = r < .38 ? 'a' : r < .64 ? 'o' : r < .84 ? 'e' : 'closed'; F.sy = (.16 + Math.random() * .2) * (1.4 / Math.max(.8, beat)); } }
+  else if (mode === 'talk') { if (F.sy <= 0) { F.mo = F.mo === 'smile' ? 'o' : 'smile'; F.sy = .14 + Math.random() * .16; } }
+  else F.mo = F.ex === 'happy' ? 'smile' : 'closed';
+  dgMouthDraw(F.mouth, F.mo);
 }
 const _dq = new THREE.Quaternion(), _de = new THREE.Euler(), _dpi = new THREE.Quaternion();
 function dgPose(k, x, y, z) {   // 모델 공간 회전(라디안)을 뼈 하나에 더해요
@@ -9553,33 +9601,41 @@ function dg3Tick(t, dt, H, mode, beat, sp, mv) {
   // 부드러운 춤: 모드가 바뀌어도 툭 끊기지 않게 세기를 천천히 바꿔요 (dk 춤, hk 신남, tk 말하기)
   DG3.dk = lz(DG3.dk || 0, (mode === 'sing' || mode === 'hype') && !walking ? 1 : 0, 1.6); DG3.hk = lz(DG3.hk || 0, mode === 'hype' ? 1 : 0, 1.2); DG3.tk = lz(DG3.tk || 0, mode === 'talk' ? 1 : 0, 2);
   const dk = DG3.dk, hk = DG3.hk, tk = DG3.tk, dip = (1 - Math.cos(2 * ph)) / 2, sw = Math.sin(ph), sw2 = Math.sin(ph * .5);
-  // 몸: 골반이 좌우로 살랑 → 허리·가슴·머리가 조금씩 늦게 따라와 물결처럼
-  const hz = sw * .07 * dk, hy = sw2 * .2 * dk + Math.sin(t * .5) * .05 * tk;
+  // 🕺 7살도 따라 하는 쉬운 안무: 8박마다 동작이 바뀌어요 (오른손은 마이크, 왼손·다리로 춤)
+  //  살랑(좌우 흔들기) → 손 흔들기 → 옆으로 콩콩(다리 벌려 스텝) → 앞으로 가리키기 → 살랑 → 하트(가슴에 손) → 만세 콩콩 → 옆으로 콩콩
+  const MV8 = ['sway', 'wave', 'step', 'point', 'sway', 'heart', 'up', 'step'], bi = Math.floor(ph / P), mvN = hk > .5 && MV8[(Math.floor(bi / 8)) % 8] === 'sway' ? 'up' : MV8[(Math.floor(bi / 8)) % 8];
+  const TG = { sway: [.45, -.1, 0, .25, .25], wave: [1.75, -.2, .5, .2, .3], step: [.55, 0, 0, .2, 1], point: [.95, -1.15, 0, -.1, .4], heart: [.2, -1.25, -1.5, .1, .3], up: [2.2, -.15, 0, .15, .55] }[mvN] || [.45, 0, 0, .25, .3];
+  const M_ = DG3.mvS || (DG3.mvS = [.4, 0, 0, .2, .3]); for (let i = 0; i < 5; i++) M_[i] = lz(M_[i], TG[i], 3.2);
+  const [aZ, aX, fX, stW, stp] = M_;   // 왼팔 높이 · 왼팔 앞으로 · 팔꿈치 접기 · 다리 벌림 · 스텝 크기
+  // 몸: 골반이 좌우로 살랑 → 허리·가슴·머리가 조금씩 늦게 따라와 물결처럼 (노래 부르듯 고개도 살짝)
+  const hz = sw * (.06 + .04 * stp) * dk, hy = sw2 * .16 * dk + Math.sin(t * .5) * .05 * tk;
   dgPose('Hips', 0, hy, hz);
   dgPose('Spine', br * .02, sw2 * .05 * dk, -Math.sin(ph - .5) * .05 * dk);
-  dgPose('Spine2', br * .03 - .03 * dk, 0, Math.sin(ph - 1) * .05 * dk);
-  dgPose('Neck', 0, 0, 0);
-  dgPose('Head', dip * .05 * dk + (mode === 'idle' ? Math.sin(t * .7) * .05 : 0), Math.sin(ph * .5 - .7) * .09 * dk, Math.sin(ph - 1.5) * .1 * dk + Math.sin(t * 1.3) * .08 * tk);
-  // 다리 안무 (무릎 관절): 허벅지 -θ · 정강이 +2θ · 발 -θ 로 굽히고, 디딘 발이 바닥에 붙도록 몸을 그만큼 낮춰요
-  //  ① 박자마다 무릎 바운스  ② 체중을 옮기며 반대쪽 무릎을 톡 (니 팝)  ③ 신나는 후렴엔 무릎을 높이 (니 업)
+  dgPose('Spine2', br * .03 - .03 * dk - .04 * dgMicK, 0, Math.sin(ph - 1) * .05 * dk);
+  dgPose('Neck', -.05 * dgMicK * (.5 + .5 * Math.sin(t * .9)), Math.sin(t * .6) * .1 * dk, Math.sin(ph - 1.2) * .06 * dk);
+  dgPose('Head', dip * .05 * dk - .06 * dgMicK * Math.max(0, Math.sin(t * .7)) + (mode === 'idle' ? Math.sin(t * .7) * .05 : 0), Math.sin(ph * .5 - .7) * .09 * dk + (walking ? Math.sin(DG3.walk * .5) * .06 : 0), Math.sin(ph - 1.5) * .1 * dk + Math.sin(t * 1.3) * .08 * tk);
+  // 다리 (무릎 관절): 허벅지 -θ · 정강이 +2θ · 발 -θ, 디딘 발이 바닥에 붙도록 몸을 낮춰요. 다리 벌림·스텝은 안무 따라
   const base = dk * (.1 + .2 * dip) * (1 + .35 * hk);
-  const popL = dk * Math.max(0, sw) ** 1.5 * (.3 + .25 * hk), popR = dk * Math.max(0, -sw) ** 1.5 * (.3 + .25 * hk);
-  const upL = hk * Math.max(0, Math.sin(ph * .5)) ** 3 * Math.max(0, sw) * .55, upR = hk * Math.max(0, -Math.sin(ph * .5)) ** 3 * Math.max(0, -sw) * .55;
+  const popK = dk * (.18 + .22 * stp) * (1 + .4 * hk), popL = Math.max(0, sw) ** 1.5 * popK, popR = Math.max(0, -sw) ** 1.5 * popK;
+  const upL = hk * Math.max(0, Math.sin(ph * .5)) ** 3 * Math.max(0, sw) * .5, upR = hk * Math.max(0, -Math.sin(ph * .5)) ** 3 * Math.max(0, -sw) * .5;
+  const spread = dk * (.05 + .16 * stW) + (walking ? .03 : .02), side = stp * dk * sw * .06;   // 옆으로 콩콩: 체중 쪽 다리를 더 벌려요
   const thL = base + popL, thR = base + popR, plant = Math.min(thL, thR);
-  const legs = (side, th, up, wsk) => { const U = side + 'UpLeg', Lg = side + 'Leg', F = side + 'Foot';
-    dgPose(U, -th - up - wsk * .3 * wk, -hy * .8, -hz + (side === 'Left' ? 1 : -1) * th * .08);
-    dgPose(Lg, 2 * th + up * .9 + Math.max(0, -wsk) * .6 * wk, 0, 0);
-    dgPose(F, -th + up * .25 + (th - plant) * .35, 0, 0); };
-  legs('Left', thL, upL, ws); legs('Right', thR, upR, -ws);
-  W.position.y = -.345 * (1 - Math.cos(plant)) * H * .98;
-  // 팔: 오른손은 마이크, 왼팔은 노래에 맞춰 물결처럼 (어깨 → 팔꿈치 → 손목 순서로 늦게)
+  const legs = (sd, th, up, wsk, ab) => { const U = sd + 'UpLeg', Lg = sd + 'Leg', F = sd + 'Foot';
+    dgPose(U, -th - up - wsk * .32 * wk, -hy * .8, -hz + ab);
+    dgPose(Lg, 2 * th + up * .9 + Math.max(0, -wsk) * .65 * wk, 0, 0);
+    dgPose(F, -th + up * .25 + (th - plant) * .35 + Math.max(0, wsk) * .15 * wk, 0, -ab * .7); };
+  legs('Left', thL, upL, ws, spread - side); legs('Right', thR, upR, -ws, -spread - side);
+  W.position.y = -.345 * (1 - Math.cos(plant)) * H * .98 - (walking ? Math.abs(Math.cos(DG3.walk)) * .012 * H : 0);
+  // 팔: 걸을 땐 다리와 반대로 앞뒤 흔들기(왼다리 앞 → 왼팔 뒤), 노래할 땐 오른손 마이크·왼손 안무
   const micOn = (mode === 'sing' || mode === 'hype') && !walking; dgMicK += ((micOn ? 1 : 0) - dgMicK) * Math.min(1, dt * 3);
-  const lUp = .1 + br * .02 + dk * (.35 + .25 * Math.sin(ph * .5 + .8)) + hk * (.75 + .2 * sw) + tk * (.35 + Math.max(0, Math.sin(t * 1.6)) * .6);
-  dgPose('LeftArm', -ws * .5 * wk - dk * .22 * (1 + Math.sin(ph * .5)) * .5, 0, lUp);
-  dgPose('LeftForeArm', -.2 * dk, 0, dk * .35 * Math.sin(ph * .5 + 2.1) + tk * Math.sin(t * 3) * .2);
+  const swing = ws * .42 * wk, idleZ = -.24 + br * .02;   // 평소엔 팔을 몸 옆으로 내려요
+  const lUp = idleZ * (1 - dk) + dk * (aZ + (mvN === 'wave' ? .12 * Math.sin(ph * 2) : 0) + (mvN === 'up' ? .15 * dip : 0)) + tk * (.6 + Math.max(0, Math.sin(t * 1.6)) * .6);
+  dgPose('LeftArm', swing + dk * (aX + (mvN === 'point' ? -.1 * dip : 0)), dk * (mvN === 'heart' ? .5 : 0), lUp);
+  dgPose('LeftForeArm', -.15 * wk - .1 * dk + dk * fX + (mvN === 'wave' ? 0 : 0), 0, dk * (mvN === 'wave' ? .55 * Math.sin(ph * 2 + 1) : .3 * Math.sin(ph * .5 + 2.1)) + tk * Math.sin(t * 3) * .2);
   dgPose('LeftHand', 0, 0, dk * .3 * Math.sin(ph * .5 + 3.2));
-  dgPose('RightArm', (-.5 + sw * .04) * dgMicK + ws * .5 * wk, (.5 + sw2 * .05) * dgMicK, .3 * dgMicK - (mode === 'idle' ? .1 + br * .03 : 0));
-  dgPose('RightForeArm', -1.8 * dgMicK, 0, 0);
+  dgPose('RightArm', (-.5 + sw * .04) * dgMicK - swing * (1 - dgMicK), (.5 + sw2 * .05) * dgMicK, .3 * dgMicK - (1 - dgMicK) * idleZ);
+  dgPose('RightForeArm', -1.8 * dgMicK - .15 * wk, 0, 0);
+  dgFaceTick(t, dt, mode, dgMicK > .5, f);
   // 마이크는 오른손에
   const mic = DG3.mic; mic.visible = dgMicK > .3; if (mic.visible && DG3.B.RightHand && DG3.B.Head) { W.updateMatrixWorld(true); const hp = W.worldToLocal(DG3.B.RightHand.getWorldPosition(new THREE.Vector3())), mp = W.worldToLocal(DG3.B.Head.getWorldPosition(new THREE.Vector3())); mp.y -= .02; mp.z += .06;
     const dir = mp.sub(hp).normalize(); mic.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); mic.position.copy(hp).addScaledVector(dir, .012); }

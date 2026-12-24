@@ -2500,7 +2500,9 @@ function applyModels() {
     const isR = t => /^(upperArm\.?R|hand\.?R)\./.test(t.name); const mk = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isR(t)).concat(hold.tracks.filter(isR)));
     A.push(mk('Hold1', idle, h2)); if (walk && h2w) A.push(mk('Hold1Walk', walk, h2w));
     const isL = t => /^(upperArm\.?L|hand\.?L)\./.test(t.name); const mkL = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isL(t)).concat(hold.tracks.filter(isL)));
-    A.push(mkL('Hold1L', idle, h2)); if (walk && h2w) A.push(mkL('Hold1LWalk', walk, h2w)); })();
+    A.push(mkL('Hold1L', idle, h2)); if (walk && h2w) A.push(mkL('Hold1LWalk', walk, h2w));
+    const sit = f('Sit'), isArm = t => isR(t) || isL(t); if (sit) A.push(new THREE.AnimationClip('SitHold', -1, sit.tracks.filter(t => !isArm(t)).concat(h2.tracks.filter(isArm))));   // 앉아서 두 손으로 썰매 줄 잡기
+  })();
   elfReady = true; AVATARS.slice().forEach(elfify); }
   if (MODELS.village) addVillageModel();
   FISH = MODELS.fishes ? buildFishModels() : procFish();
@@ -4242,7 +4244,7 @@ function frame(now) {
   player.position.copy(P.pos); player.rotation.y = P.mode === 'lift' ? player.rotation.y : P.facing; player.rotation.x = P.mode === 'lie' ? -1.2 : 0;
   if (P.mode === 'walk' && !P.onGround && !player.userData.rig) player.userData.body.rotation.x = Math.max(-.3, Math.min(.3, -P.vy * .02)); else player.userData.body.rotation.x = 0;
   { const sp = Math.hypot(P.pos.x - lastPP.x, P.pos.z - lastPP.z) / Math.max(dt, 1e-3); lastPP.copy(P.pos); plSpd += (sp - plSpd) * Math.min(1, dt * 10);
-    if (P.mode === 'sit' || P.mode === 'sled' || MOUNT.on) avPlay(player, 'Sit', .2); if (P.mode === 'lie') avPlay(player, 'Idle', .2);
+    if (P.mode === 'sled') avPlay(player, 'SitHold', .2); else if (P.mode === 'sit' || MOUNT.on) avPlay(player, 'Sit', .2); if (P.mode === 'lie') avPlay(player, 'Idle', .2);
     if (P.mode === 'walk' && P.animLock > 0) avPlay(player, P.animName, .1);
     else if (P.mode === 'walk' && !MOUNT.on) { const pushing = smb ? plSpd > .6 : roll && roll.phase === 'roll' && Math.hypot(P.pos.x - roll.ball.position.x, P.pos.z - roll.ball.position.z) < roll.r + 2.4 && plSpd > .6;
       const skating = SK.on && onIce(P.pos.x, P.pos.z);
@@ -4772,12 +4774,25 @@ const SLED = { top: null, path: [], len: 0 };
       add(scene, new THREE.CylinderGeometry(.06, .06, 2, 6), M.black, fx, p.y + 1, p.z); const fl = add(scene, new THREE.PlaneGeometry(.9, .6), new THREE.MeshStandardMaterial({ color: fc, side: THREE.DoubleSide, emissive: fc, emissiveIntensity: .3 }), fx + .45, p.y + 1.7, p.z); fl.rotation.y = Math.PI / 2; }
     return L; });
   SLED.curve = SLED.lanes[0].curve; SLED.len = SLED.lanes[0].len;
-  const hl = makeLabel('썰매 언덕', '썰매 두 대 · 길~게 슝~ 내려와요', 9); hl.position.set(C.x + 8, cy + HH + 9, hz0); scene.add(hl);
-  // 언덕 아래 썰매 두 대 (타면 그 썰매가 꼭대기로 올라가요)
+  const hl = makeLabel('썰매 언덕', '썰매 세 대 · 길~게 슝~ 내려와요', 9); hl.position.set(C.x + 8, cy + HH + 9, hz0); scene.add(hl);
+  // 언덕 아래 출발 자리: 썰매 세 대가 나란히 기다려요 (v7.6, 타면 그 썰매가 꼭대기로 올라가요)
   SLED.parked = [];
-  [0, 1].forEach(li => { const sp = new THREE.Vector3(C.x + 8 + (li ? 15 : -15), cy, C.z - 7); SLED.parked[li] = { p: sp, m: null };
-    whenTown(() => { const m = townPart(10, .9); if (m) { m.position.copy(sp); m.rotation.y = Math.PI / 2 + (li ? -.35 : .35); scene.add(m); SLED.parked[li].m = m; } });
-    SHOPS.push({ id: li ? 'sled2' : 'sled', title: `썰매 언덕 · ${li ? '초록' : '빨강'} 줄 썰매`, p: sp, r: 4.5, btns: () => [[`🛷 ${li + 1}번 썰매 타기`, () => startSled(li)]] }); });
+  [-3.2, 0, 3.2].forEach((ox, i) => { const sp = new THREE.Vector3(C.x + 8 + ox, cy, C.z - 3.5); SLED.parked[i] = { p: sp, m: null };
+    whenTown(() => { const m = townPart(10, .95); if (m) { m.position.copy(sp); m.rotation.y = -Math.PI / 2; scene.add(m); SLED.parked[i].m = m; } });   // 둥근 앞코가 언덕(북쪽)을 봐요
+    SHOPS.push({ id: i ? 'sled' + (i + 1) : 'sled', title: `눈썰매 타는 곳 · ${i + 1}번 썰매`, p: sp, r: 2.2, btns: () => [[`🛷 ${i + 1}번 썰매 타기`, () => startSled(i)]] }); });
+  // '눈썰매 타는 곳' 나무 안내판 (SIGNS_ON 과 상관없이 늘 보여요 · 사용자 요청)
+  { const sb = new THREE.Group(); sb.position.set(C.x + 8, cy, C.z - 8.6); scene.add(sb); SLED.sign = sb;
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x8a4320, roughness: .78, emissive: 0x2a0d04, emissiveIntensity: .35 });
+    [-4.1, 4.1].forEach(x => add(sb, new THREE.CylinderGeometry(.22, .28, 6.4, 10), woodM, x, 3.2, -.1));
+    add(sb, new THREE.BoxGeometry(9.4, 3.6, .3), woodM, 0, 5.2, -.12);
+    const W = 1024, H = 392, draw = g => { g.clearRect(0, 0, W, H); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fff8ec'); gr.addColorStop(1, '#ffe6c8'); g.fillStyle = gr; rr(g, 10, 10, W - 20, H - 20, 46); g.fill(); g.lineWidth = 14; g.strokeStyle = '#c8202c'; g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; const fit = (t, px, y, col) => { g.font = `${px}px Jua, "Gowun Dodum", sans-serif`; const w = g.measureText(t).width; if (w > W - 170) { px = Math.floor(px * (W - 170) / w); g.font = `${px}px Jua, "Gowun Dodum", sans-serif`; } g.fillStyle = col; g.fillText(t, W / 2, y); };
+      fit('🛷 눈썰매 타는 곳', 150, 150, '#b3141f'); fit('썰매 앞에 가서 「타기」를 눌러요!', 70, 290, '#2e5a3a'); };
+    const tex = canvasTex(W, H, draw); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { draw(tex.userData.canvas.getContext('2d')); tex.needsUpdate = true; });
+    add(sb, new THREE.PlaneGeometry(9, 9 * H / W), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, color: 0xe6e6e6 }), 0, 5.2, .05);
+    const lp = []; for (let k = 0; k <= 30; k++) { const t = k / 30; lp.push(new THREE.Vector3(-4.7 + t * 9.4, 7.15, .1), new THREE.Vector3(-4.7 + t * 9.4, 3.25, .1)); } for (let k = 1; k < 8; k++) { const y = 3.25 + k / 8 * 3.9; lp.push(new THREE.Vector3(-4.7, y, .1), new THREE.Vector3(4.7, y, .1)); } sb.add(lightPoints(lp, 'warm', .55));
+    add(sb, new THREE.SphereGeometry(.42, 14, 10), M.red, -4.1, 6.6, 0); add(sb, new THREE.SphereGeometry(.42, 14, 10), M.red, 4.1, 6.6, 0);
+    setTimeout(() => [-4.1, 4.1].forEach(x => PROP_BLK.push({ x: sb.position.x + x, z: sb.position.z, r: .4, y: cy })), 0); }
   // 가게 거리 (남쪽, 언덕 아래): 어묵 · 호빵 · 트리 양초 · 하트 자판기 · 굿즈샵
   const street = (x, z) => new THREE.Vector3(C.x + x, cy, C.z + z);
   const face = p => Math.atan2(C.x - p.x, (C.z - 6) - p.z);
@@ -4821,18 +4836,30 @@ function skateOff() { SK.on = false; SK.shoes.forEach(g => g.parent && g.parent.
 const sled = { t: 0, phase: '', mesh: null, v: 0, lane: 0 }; let SLED_SEAT = .42;
 function startSled(li) {
   if (P.mode !== 'walk') return; if (SK.on) skateOff(); dropItem();
-  li = li ? 1 : 0; sled.lane = li; const L = SLED.lanes[li]; SLED.curve = L.curve; SLED.len = L.len; const pk = SLED.parked[li]; if (pk && pk.m) pk.m.visible = false;
+  const si = li | 0; sled.lane = si; li = si === 0 ? 0 : si === 2 ? 1 : (SLED.lastLane ? 0 : 1); SLED.lastLane = li; const L = SLED.lanes[li]; SLED.curve = L.curve; SLED.len = L.len; const pk = SLED.parked[si]; if (pk && pk.m) pk.m.visible = false;
   P.mode = 'sled'; sled.phase = 'up'; sled.t = 0; sled.d = 0; sled.v = 2; const m = townPart(10, 1.1) || (() => { const g = new THREE.Group(); add(g, new THREE.BoxGeometry(1, .2, 1.8), M.red, 0, .2, 0); return g; })(); sled.mesh = m; scene.add(m);
+  { m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()); sled.front = m.worldToLocal(new THREE.Vector3(bb.min.x + sz.x * .1, bb.min.y + sz.y * .6, (bb.min.z + bb.max.z) / 2)); }   // 밧줄 달린 앞코 (모델 -x 쪽)
+  sledRopeOff(); sled.ropes = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.BufferGeometry(), sledRopeMat); r.frustumCulled = false; scene.add(r); return r; });
   player.userData.seatedPose = true; elfSeat(player, true); { const w = player.userData.body, bb = new THREE.Box3().setFromObject(m); if (w) w.position.y += (bb.max.y - bb.min.y) * SLED_SEAT; } $('#act').hidden = true; $('#fade').style.opacity = 1; sfx('portal');
   setTimeout(() => { sled.phase = 'go'; $('#fade').style.opacity = 0; say('꽉 잡으렴! 썰매 출발~!', 2.5); }, 450);
+}
+// 썰매 줄: 앞코 고리에서 두 손까지 줄 두 가닥 (v7.6 사용자 요청: 줄을 잡고 타기)
+const sledRopeMat = new THREE.MeshStandardMaterial({ color: 0xf0d49a, roughness: .9, emissive: 0x4a3010, emissiveIntensity: .35 });
+function sledRopeOff() { (sled.ropes || []).forEach(r => { scene.remove(r); r.geometry.dispose(); }); sled.ropes = null; }
+function sledRopeTick() {
+  if (!sled.ropes || !sled.mesh || !sled.front) return; sled.mesh.updateMatrixWorld(true); player.position.copy(P.pos); player.rotation.y = P.facing; player.updateMatrixWorld(true);   // 이번 프레임 자리로 먼저 옮겨서 줄이 손에 딱 붙게
+  const f = sled.mesh.localToWorld(sled.front.clone());
+  ['hand.L', 'hand.R'].forEach((n, k) => { const b = plBone(n); const h = b ? b.getWorldPosition(new THREE.Vector3()) : P.pos.clone().add(new THREE.Vector3(0, .9, 0));
+    const mid = f.clone().lerp(h, .5); mid.y -= .1; const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([f, mid, h]), 10, .028, 5, false); const r = sled.ropes[k]; r.geometry.dispose(); r.geometry = g; });
 }
 function sledTick(dt) {
   if (sled.phase === 'up') { P.pos.copy(SLED.curve.getPointAt(0)); return; }
   const u0 = Math.min(1, sled.d / SLED.len); const tg = SLED.curve.getTangentAt(Math.min(.999, u0)); sled.v = Math.max(3, Math.min(19, sled.v + (-tg.y * 22 - .6) * dt)); if (SLED.len - sled.d < 15) sled.v = Math.max(2, sled.v - 10 * dt);
   sled.d += sled.v * dt; const u = Math.min(1, sled.d / SLED.len); const p = SLED.curve.getPointAt(u); P.pos.copy(p); P.facing = Math.atan2(tg.x, tg.z);
-  sled.mesh.position.copy(p).add(new THREE.Vector3(0, -.1, 0)); sled.mesh.rotation.set(0, P.facing + Math.PI / 2, 0);  // 썰매 앞(밧줄 달린 둥근 코)이 내려가는 쪽으로 sled.mesh.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y))) * -1);
+  sled.mesh.position.copy(p).add(new THREE.Vector3(0, -.1, 0)); sled.mesh.rotation.set(0, P.facing + Math.PI / 2, 0); sled.mesh.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y))) * -1);  // 썰매 앞(밧줄 달린 둥근 코)이 내려가는 쪽으로
+  sledRopeTick();
   camYaw += (P.facing + Math.PI - camYaw + Math.PI * 3) % (Math.PI * 2) - Math.PI > 0 ? 0 : 0; if (Math.random() < .5) emitDust(p.clone().add(new THREE.Vector3(R(-.4, .4), .1, 0)), new THREE.Vector3(R(-.6, .6), R(.5, 1.4), R(-.6, .6)), 1.2, .3);
-  if (u >= 1) { starAdd(1, '썰매 언덕'); P.mode = 'walk'; P.pos.y = WINT.c.y; P.vy = 0; P.onGround = true; player.userData.seatedPose = false; elfSeat(player, false); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; toast('썰매 도착! 한 번 더 타 볼까요?'); const m = sled.mesh, pk = SLED.parked[sled.lane]; setTimeout(() => { scene.remove(m); if (pk && pk.m) pk.m.visible = true; }, 2500); sled.mesh = null; }
+  if (u >= 1) { starAdd(1, '썰매 언덕'); P.mode = 'walk'; P.pos.y = WINT.c.y; P.vy = 0; P.onGround = true; player.userData.seatedPose = false; elfSeat(player, false); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; toast('썰매 도착! 한 번 더 타 볼까요?'); sledRopeOff(); const m = sled.mesh, pk = SLED.parked[sled.lane]; setTimeout(() => { scene.remove(m); if (pk && pk.m) pk.m.visible = true; }, 2500); sled.mesh = null; }
 }
 // 먹거리
 function propPart(i, h) {

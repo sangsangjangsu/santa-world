@@ -247,6 +247,7 @@ body.touch #pzBar{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 #selfie .top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);text-align:center}
 #selfie .top b{display:block;font-family:var(--display);font-weight:400;font-size:22px;color:#fff1d6;text-shadow:0 0 14px rgba(242,196,107,.7)}
 #selfieMsg{font-size:14px;color:var(--muted);background:rgba(20,12,10,.6);padding:5px 12px;border-radius:999px;display:inline-block;margin-top:6px;max-width:calc(100vw - 40px)}
+@media (orientation:landscape){#selfie .top{left:calc(env(safe-area-inset-left,0px) + 20px);transform:none;text-align:left}#selfieMsg{max-width:30vw;border-radius:14px}}   /* 가운데 '사랑해' 글씨를 가리지 않게 */
 #selfie .ctrl{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;align-items:center;justify-content:center;gap:22px}
 #shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff3d6;background:radial-gradient(circle,#f6d48e,#c8902f);box-shadow:0 0 24px rgba(242,196,107,.7);font-size:0}
 #count{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--display);font-size:120px;color:#fff3d6;text-shadow:0 0 30px rgba(242,196,107,.9);pointer-events:none}
@@ -2021,12 +2022,20 @@ const BOOTH = {};  // 포토존 데이터 (아래 블록에서 채움)
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: placeholder, color: 0xf2f2f2, toneMapped: false })); fr.add(plane);
   const bars = [0, 1, 2, 3].map(() => add(fr, new THREE.BoxGeometry(1, 1, 1), M.gold));
   const frLights = new THREE.Group(); fr.add(frLights); const fl = []; for (let i = 0; i < 64; i++) { const u = i / 64 * 4, k = Math.floor(u), f = u - k, C = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]; fl.push(new THREE.Vector3(C[k][0] + (C[k + 1][0] - C[k][0]) * f, C[k][1] + (C[k + 1][1] - C[k][1]) * f, .14)); } frLights.add(lightPoints(fl, 'mixed', .42));
-  const bowL = add(fr, new THREE.TorusGeometry(.5, .16, 8, 20), ribbonMat(0xc8343c), 0, 0, .1), bowR = add(fr, new THREE.TorusGeometry(.5, .16, 8, 20), ribbonMat(0xc8343c), 0, 0, .1);
+  // 액자 위 빨간 '사랑해' 글씨 (사용자 요청: 빨간 리본 고리 두 개 대신)
+  const drawLove = c => {
+    c.clearRect(0, 0, 768, 320); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = '230px Jua, sans-serif';
+    for (let i = 14; i > 0; i -= 2) { c.strokeStyle = c.fillStyle = '#7a0f1a'; c.lineWidth = 34; c.strokeText('사랑해', 384, 160 + i); }
+    c.strokeStyle = '#fff1d6'; c.lineWidth = 34; c.strokeText('사랑해', 384, 160); c.fillStyle = '#e0202e'; c.fillText('사랑해', 384, 160);
+  };
+  const loveTex = canvasTex(768, 320, drawLove), LOVE_W = 3.1, LOVE_H = LOVE_W * 320 / 768;
+  const love = new THREE.Mesh(new THREE.PlaneGeometry(LOVE_W, LOVE_H), new THREE.MeshBasicMaterial({ map: loveTex, transparent: true, depthWrite: false, toneMapped: false, fog: false })); love.renderOrder = 5; fr.add(love);
+  if (document.fonts && document.fonts.load) document.fonts.load('230px Jua', '사랑해').then(() => { drawLove(loveTex.userData.canvas.getContext('2d')); loveTex.needsUpdate = true; }).catch(() => {});
   function setFrame(fw, fh) {
     plane.scale.set(fw, fh, 1); const b = .22;
     bars[0].scale.set(fw + b * 2, b, .2); bars[0].position.set(0, fh / 2 + b / 2, .04); bars[1].scale.set(fw + b * 2, b, .2); bars[1].position.set(0, -fh / 2 - b / 2, .04);
     bars[2].scale.set(b, fh, .2); bars[2].position.set(-fw / 2 - b / 2, 0, .04); bars[3].scale.set(b, fh, .2); bars[3].position.set(fw / 2 + b / 2, 0, .04);
-    frLights.scale.set(fw / 2 + .45, fh / 2 + .45, 1); bowL.position.set(-.55, fh / 2 + .45, .12); bowL.rotation.z = .5; bowR.position.set(.55, fh / 2 + .45, .12); bowR.rotation.z = -.5;
+    frLights.scale.set(fw / 2 + .45, fh / 2 + .45, 1); love.position.set(0, fh / 2 + .22 + LOVE_H / 2 - .38, .3);   // 액자 윗변에 살짝 걸치게
   }
   setFrame(4.8, 3.6);
   const mc = makeLabel('Merry Christmas', '가장 커다란 선물상자 포토존', 6.5); g.add(mc); BOOTH.innerLabel = mc; mc.position.set(0, WH - .9, -HW + 1.2);

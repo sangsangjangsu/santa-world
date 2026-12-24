@@ -655,6 +655,24 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   #chatLog b{margin-right:4px}
   #chatForm{gap:5px;padding:5px}#chatName{width:66px}#chatInput{width:38vw}#chatForm input{padding:6px 8px}#chatForm .btn{white-space:nowrap;padding:7px 9px;margin-right:3px}
 }
+/* v8.5 휴대폰 세로: 다가가면 뜨는 버튼(공용 #act · 작품 크게 보기 · 눈사람 굴리기 · 눈 뭉치기)을 같은 작은 크기로. 보이는 크기만 줄이고 눌리는 자리(::before)는 넉넉하게 */
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+  #act,#galBtn,#smBtn,#snowBtn{font-size:12.5px!important;line-height:1.2;padding:6px 10px 7px!important;overflow:visible!important}
+  #act{position:relative}
+  #act::before,#galBtn::before,#smBtn::before,#snowBtn::before{content:"";position:absolute;inset:-6px}
+  body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 208px)!important}
+  body.touch #smBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 252px)!important}
+  @media (max-height:700px){body.touch #smBtn{right:calc(env(safe-area-inset-right,0px) + 128px);bottom:calc(env(safe-area-inset-bottom,0px) + 208px)!important}}
+  body.touch #galBtn{left:calc(50% + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 132px)}
+  #smProg{padding:5px 11px;gap:3px;border-radius:12px}#smProg b{font-size:13px!important}#smProg i{width:140px;height:8px}#smProg small{font-size:11px}
+  #galDlg{padding:12px}
+  #galDlg .gd{width:auto;max-width:100%;padding:8px 8px 9px;border-width:2px;border-radius:14px}
+  #galDlg img,#galDlg video{max-height:70vh;margin-bottom:6px;border-width:3px;border-radius:4px}
+  #galDlg h2{font-size:15px;line-height:1.3;margin:0;padding:0 34px}
+  #galDlg p{font-size:12px;line-height:1.35;margin:1px 0;padding:0 34px}
+  #galDlg #galClose{display:none}#galDlg .row{margin-top:4px}#galDlg .row .btn{font-size:12.5px;padding:6px 10px}
+  #galDlg .gx{top:auto;right:4px;bottom:6px;width:38px;height:38px;padding:0;font-size:19px}
+}
 /* ===== 로딩(입장) 화면: 손글씨 서체 + 짧은 안내 ===== */
 #intro .card{font-family:'Gaegu','Nanum Pen Script',var(--body);width:min(420px,100%);padding:30px 24px 22px;text-align:center}
 #intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);margin:46px 0 8px}
@@ -5858,7 +5876,7 @@ tickers.push((t, dt) => {
   const inHall = P.mode === 'walk' && ((vis && galD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - GAL.c.y) < 2) || (sgD(P.pos.x, P.pos.z) < 1 && Math.abs(P.pos.y - SG.c.y) < 2));
   if (P.mode === 'walk' && (inHall || vis)) { let bd = 6.5; for (const it of GALART) { if (it.big ? !(vis && Math.abs(P.pos.y - GAL.c.y) < 3) : !inHall) continue; const dx = P.pos.x - it.pos.x, dz = P.pos.z - it.pos.z, d = Math.hypot(dx, dz) - (it.big ? 4 : 0), front = dx * it.n.x + dz * it.n.z; if (front > .3 && d < bd) { bd = d; galNear = it; } } }
   const show = !!galNear && galDlg.hidden; if (galBtn.hidden === show) galBtn.hidden = !show;
-  if (show) { const s = (isTouch ? '' : 'E · ') + (galNear.big && window.NFT_ON ? `💎 「${galNear.art.title}」 NFT 보기` : `🖼 「${galNear.art.title}」 크게 보기`); if (galBtn.textContent !== s) galBtn.textContent = s; }
+  if (show) { const s = (isTouch ? '' : 'E · ') + (galNear.big && window.NFT_ON ? `💎 「${galNear.art.title}」 NFT 보기` : volNarrow.matches ? '🖼 크게 보기' : `🖼 「${galNear.art.title}」 크게 보기`); if (galBtn.textContent !== s) galBtn.textContent = s; }
 });
 window.__gal = { GAL, GALART, galOpen, galLoad, galBlocked };
 // =====================================================================

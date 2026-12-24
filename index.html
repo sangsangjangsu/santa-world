@@ -9797,7 +9797,7 @@ const DG3 = window.__dg3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, 
 {
   const ld = new THREE.GLTFLoader(); if (window.MeshoptDecoder) ld.setMeshoptDecoder(window.MeshoptDecoder);
   const soft = m => { m.metalness = 0; m.roughness = .72; if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = .12; } m.envMapIntensity = .5; m.needsUpdate = true; };
-  ld.load('models/dinogirl_v2.glb', g => {
+  ld.load('models/dinogirl_v3.glb', g => {
     const r = g.scene; const box = new THREE.Box3();
     r.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; [].concat(o.material).forEach(soft); } if (o.isBone) { const k = o.name.replace(/^mixamorig:?/i, ''); DG3.B[k] = o; } });
     r.updateMatrixWorld(true);

@@ -345,7 +345,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div id="menu" hidden>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
-  <div id="appVer" style="font-size:12px;color:var(--muted)">산타월드 버전 v8.9 (바다 눈길)</div>
+  <div id="appVer" style="font-size:12px;color:var(--muted)">산타월드 버전 v9.1 (바다 눈길)</div>
   <label class="toggle">🌅 내 시간대 하늘 (해가 뜨고 져요) <input type="checkbox" id="realSky" checked></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
   <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
@@ -1482,7 +1482,7 @@ const seaK = s => sstep(-70, -40, s);
 const seaGround = (x, z, base) => { const s = x - seaShoreX(z), k = seaK(s); return k <= 0 ? base : base * (1 - k) + seaBed(s) * k; };
 // 눈꽃미술관·눈조각 체험장 마당: 바닷가 땅을 만든 뒤 마지막에 다시 평평하게 (걷는 바닥보다 .35 아래) · 땅 그물 한 칸(13.4m) 바깥까지 평평해야 눈이 안 올라와요
 const yardFlat = (x, z, y) => { for (const S of [SG, GAL]) { const d = Math.max(Math.abs(x - S.c.x) - S.hx - 8, S.c.z - S.hz - 4 - z, z - (S.c.z + S.hz + 16)); if (d < 24) { const k = Math.min(1, (24 - d) / 10.5); y = y * (1 - k) + (S.c.y - VY - .35) * k; } } return y; };
-// 🐾 바다 눈길 (v8.9): 눈꽃바다 바닷가 → 눈꽃미술관 마당까지 걸어가는 길. SEAWALK.r = 길 가운데에서 좌우로 걸을 수 있는 폭
+// 🐾 바다 눈길 (v9.1): 눈꽃바다 바닷가 → 눈꽃미술관 마당까지 걸어가는 길. SEAWALK.r = 길 가운데에서 좌우로 걸을 수 있는 폭
 const SEAWALK = { r: 11, pts: [[-51, 26], [-52, 12], [-52, -20]].map(([d, z]) => [seaShoreX(z) + d, z]).concat([[88, -45], [91, -62], [98, -80], [111, -97], [132, -111], [158, -121], [182, -127], [196, -134], [200, -140]]) };
 SEAWALK.near = (x, z) => { let b = 1e9, bx = 0, bz = 0; const q = SEAWALK.pts; for (let i = 0; i < q.length - 1; i++) { const [ax, az] = q[i], dx = q[i + 1][0] - ax, dz = q[i + 1][1] - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), px = ax + dx * k, pz = az + dz * k, d = Math.hypot(x - px, z - pz); if (d < b) { b = d; bx = px; bz = pz; } } return { d: b, x: bx, z: bz }; };
 // 화면에 그려진 땅 그물(1600m, 120칸)의 높이 그대로 (발이 묻히거나 뜨지 않게)
@@ -12064,5 +12064,23 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !ON_ITCH) 
   //   입장하기를 누른 뒤 새로고침되면 로딩 화면이 다시 떠서 입장하기를 한 번 더 눌러야 했어요.
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update && r.update()).catch(() => {}));
 }
+// v8.9 (2026-12-25): 화면을 켜 둔 채로 있으면 새로 배포한 것(예: 다이노걸 다리 고친 모델)을 못 받았어요.
+//   1분마다·화면으로 돌아올 때 sw.js 의 버전 이름을 새로 읽어요. 바뀌었으면
+//   - 아직 입장 전(첫 화면)이면 저절로 새로고침,
+//   - 이미 놀고 있으면(공연·상영관·글쓰기·버스·사진 중일 수 있어요) 절대 저절로 새로고침하지 않고, 눌러서 새로고침하는 작은 안내만 띄워요.
+if (!ON_ITCH && location.protocol === 'https:') (() => {
+  let base = null, busy = false, shown = false;
+  const inGame = () => { const b = document.getElementById('enterBtn'); return !b || !b.offsetParent; };
+  const ver = () => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => (t.match(/CACHE = '([^']+)'/) || [])[1] || null).catch(() => null);
+  const swUp = async () => { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(() => {}))); } catch (e) {} };
+  const check = async () => { if (busy || shown) return; busy = true; const v = await ver(); busy = false; if (!v) return; if (!base) { base = v; return; } if (v === base) return;
+    await swUp();
+    if (!inGame()) { location.reload(); return; }
+    shown = true; const n = document.createElement('div');
+    n.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;display:flex;gap:8px;align-items:center;background:#fff6e8;color:#7a3a2a;border:2px solid #e8b070;border-radius:14px;padding:8px 10px 8px 14px;font:600 14px sans-serif;box-shadow:0 4px 14px #0003';
+    n.innerHTML = '<span>✨ 새 버전이 나왔어요</span><button style="border:0;border-radius:10px;padding:6px 10px;background:#ff8fa8;color:#fff;font:700 13px sans-serif;cursor:pointer">새로고침</button><button aria-label="닫기" style="border:0;background:none;color:#a07060;font:700 16px sans-serif;cursor:pointer">✕</button>';
+    const [, go, x] = n.children; go.onclick = () => location.reload(); x.onclick = () => n.remove(); document.body.appendChild(n); };
+  check(); setInterval(check, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
 </script>
 </html>

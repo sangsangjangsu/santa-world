@@ -9810,8 +9810,9 @@ const DG3 = window.__dg3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, 
     const DGW = new THREE.Group(); DGW.add(r); DG3.root = DGW; DG3.mic = mic; mic.visible = false; DGW.add(mic);
     DGW.visible = false; CUT.add(DGW); DG3.ready = true;
   }, undefined, () => {});
-  ld.load('models/pinkdino.glb', g => {
-    const r = g.scene; r.traverse(o => { if (o.isMesh) { o.frustumCulled = false; [].concat(o.material).forEach(soft); } });
+  ld.load('models/pinkdino_rig.glb', g => {   // 네 발 리깅한 아기 공룡 (뼈: 몸통·목·머리·꼬리 3마디·다리마다 허벅지/무릎/발)
+    const r = g.scene; const PB = {}; r.traverse(o => { if (o.isMesh) { o.frustumCulled = false; [].concat(o.material).forEach(soft); } if (o.isBone) PB[o.name] = o; });
+    DG3.pb = PB; DG3.pw = { ph: 0, walk: 0, face: null, prev: null };
     const box = new THREE.Box3().setFromObject(r), sz = box.getSize(new THREE.Vector3()); const s = 1 / sz.y; r.scale.setScalar(s); r.position.y = -box.min.y * s;
     const w = new THREE.Group(); w.add(r); w.visible = false; PET.add(w); DG3.pet = w;
   }, undefined, () => {});
@@ -9957,10 +9958,31 @@ function dg3Tick(t, dt, H, mode, beat, sp, mv) {
 }
 function pd3Tick(t, dt, k) {
   const w = DG3.pet; if (!w) return; w.visible = true; petMesh.visible = false;
-  // 다이노걸 쪽(또는 가는 쪽)을 봐요
-  const to = CUT.position.clone().sub(PET.position); const y = Math.atan2(to.x, to.z);
-  w.rotation.y = y - PET.rotation.y + Math.sin(t * 1.3) * .25;
-  w.position.y = petMesh.position.y / Math.max(.01, PET.scale.y); w.rotation.z = petMesh.rotation.z;
+  const B = DG3.pb || {}, S = DG3.pw; const lz = (a, b, r) => a + (b - a) * Math.min(1, dt * r);
+  // 얼마나 걷는지 (몸 키 기준 거리)
+  const pos = PET.position.clone(); if (!S.prev) S.prev = pos.clone(); const mv = pos.clone().sub(S.prev); S.prev.copy(pos); mv.y = 0;
+  const d = mv.length() / Math.max(.01, PET.scale.y), spd = dt > 0 ? d / dt : 0;
+  S.walk = lz(S.walk, spd > .25 ? 1 : 0, 5); const wk = S.walk;
+  S.ph += d / .34 * Math.PI * 2;   // 한 걸음 주기 ≈ 몸 키의 0.34
+  // 걸을 땐 가는 쪽, 멈추면 다이노걸 쪽을 봐요
+  const to = spd > .25 ? mv : CUT.position.clone().sub(PET.position); let want = Math.atan2(to.x, to.z) - PET.rotation.y + (1 - wk) * Math.sin(t * 1.3) * .2;
+  if (S.face === null) S.face = want; let df = Math.atan2(Math.sin(want - S.face), Math.cos(want - S.face)); S.face += df * Math.min(1, dt * 6); w.rotation.y = S.face;
+  const ph = S.ph, hop = (1 - wk);
+  w.position.y = hop * petMesh.position.y / Math.max(.01, PET.scale.y) + wk * Math.abs(Math.cos(ph)) * .012; w.rotation.z = hop * petMesh.rotation.z;
+  // 네 다리: 대각선 짝(앞왼+뒤오 / 앞오+뒤왼)이 번갈아 앞으로
+  const beat = t * (2 + k * 3);
+  [['FL', 0], ['RR', 0], ['FR', Math.PI], ['RL', Math.PI]].forEach(([nm, off]) => { const up = B[nm + 'Up'], kn = B[nm + 'Knee'], ft = B[nm + 'Foot']; if (!up) return;
+    const a = ph + off, sw = -Math.sin(a) * .42 * wk, lift = Math.max(0, Math.cos(a)) * .7 * wk;
+    // 안 걸을 땐: 신나면 앞발 콩콩 (번갈아)
+    const tap = nm[0] === 'F' ? Math.max(0, Math.sin(beat * .5 + off)) * .5 * k * (1 - wk) : 0;
+    up.rotation.x = sw - lift * .35 - tap * .6; kn.rotation.x = lift + tap; ft.rotation.x = -(sw - lift * .35 - tap * .6) - (lift + tap) * .75; });
+  // 몸·목·머리·꼬리
+  if (B.Hips) { B.Hips.rotation.z = Math.sin(ph) * .04 * wk + Math.sin(beat * .5) * .03 * k * (1 - wk); B.Hips.rotation.y = Math.sin(ph) * .05 * wk; }
+  if (B.Spine) B.Spine.rotation.y = -Math.sin(ph) * .06 * wk;
+  if (B.Neck) B.Neck.rotation.x = Math.sin(ph * 2) * .04 * wk + Math.sin(t * 1.1) * .05 * (1 - wk) - Math.abs(Math.sin(beat * .5)) * .08 * k * (1 - wk);
+  if (B.Head) { B.Head.rotation.y = Math.sin(t * .8) * .25 * (1 - wk); B.Head.rotation.z = Math.sin(beat * .5) * .12 * k * (1 - wk); }
+  const wag = t * (3 + wk * 2 + k * 3);
+  ['Tail1', 'Tail2', 'Tail3'].forEach((nm, i) => { const b = B[nm]; if (!b) return; b.rotation.y = Math.sin(wag - i * .8) * (.18 + i * .08) * (.6 + .4 * Math.max(wk, k)); b.rotation.x = Math.sin(t * 1.4 - i) * .05; });
 }
 function cutHide3D() { if (DINO.userData.body) DINO.userData.body.visible = false; (DINO.userData.procKids || []).forEach(c => c.visible = false); }
 const LOGO_IMG = new Image(); LOGO_IMG.src = 'textures/dinogirl_logo.webp';

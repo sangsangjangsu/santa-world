@@ -448,7 +448,7 @@ function onStart() {
   const preview = qs.has('note');
   setTimeout(() => {
     if (preview) { open(qs.get('note') || 'todo'); return; }
-    if (!attend().includes(today()) && LS.get('daily.autoOpen', '') !== today() && U.P.mode === 'walk' && dlg.hidden) { LS.set('daily.autoOpen', today()); open('cal'); }
+    if (!qs.has('snow') && !attend().includes(today()) && LS.get('daily.autoOpen', '') !== today() && U.P.mode === 'walk' && dlg.hidden) { LS.set('daily.autoOpen', today()); open('cal'); }
   }, 2600);
   setTimeout(() => checkMail(false), 6000);
   setInterval(() => checkMail(false), 15 * 60 * 1000);

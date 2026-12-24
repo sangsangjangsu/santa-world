@@ -28,6 +28,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Gaegu:wght@400;700&display=swap">
+<script>
+// 입장 화면 글꼴: 손글씨(Gaegu)를 다 받은 뒤에 글씨를 보여 줘서, 다른 글꼴 → 손글씨로 바뀌는 깜빡임을 없앰.
+// 10초 안에 못 받거나 글꼴을 못 불러오면 손글씨는 쓰지 않고 기본 글꼴 하나로만 보여 줌(입장은 그대로 됨).
+(function () {
+  var root = document.documentElement, done = false;
+  root.classList.add('fontWait');
+  function show(ok) {
+    if (done) return;
+    if (!document.getElementById('introHand')) return setTimeout(function () { show(ok); }, 50);   // 입장 화면 손글씨 스타일이 읽힌 뒤에 보여 주기
+    done = true; window.__introFont = ok ? 'hand' : 'basic'; if (!ok) root.classList.add('noHand'); root.classList.remove('fontWait');
+  }
+  if (!(document.fonts && document.fonts.load)) return show(false);
+  var txt = '산타월드 눈 내리는 하늘 마을에서 친구들이랑 썰매 타고 놀아요! WASD 걷기 · Space 점프 E 하기 조이스틱으로 걷고, 점프 버튼으로 폴짝! 불러오는 중… 0123456789% 준비 완료! 들어가 볼까요? (일부는 기본 모양이에요) 입장하기 바로 썰매 타기';
+  setTimeout(function () { show(false); }, 10000);
+  Promise.all([document.fonts.load('700 20px Gaegu', txt), document.fonts.load('400 20px Gaegu', txt)])
+    .then(function (r) { show(r[0].length > 0 && r[1].length > 0); }, function () { show(false); });
+})();
+</script>
 <style>
 /* 한 화면 3D 앱: 캔버스 전체 + 가장자리 HUD. 따뜻한 밤 금빛 단일 테마 */
 :root{
@@ -88,6 +106,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0b8,#d9a441 60%,#9a6a1a);box-shadow:0 0 18px rgba(242,196,107,.6)}
 #jumpBtn{position:fixed;z-index:6;right:calc(env(safe-area-inset-right,0px) + 24px);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);width:84px;height:84px;border-radius:50%;font-size:18px}
 #intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:radial-gradient(ellipse at center,rgba(12,8,10,.2),rgba(12,8,10,.72))}
+html.fontWait #intro .card>*:not(.bow):not(#loadBar){visibility:hidden}
+html.noHand #intro .card,html.noHand #intro .card *{font-family:'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif!important}
+html.noHand #intro .card h1{font-size:40px!important}html.noHand #intro .card .lead{font-size:17px!important}html.noHand #intro .card .keys{font-size:14px!important}html.noHand #intro .card kbd{font-size:12px!important}html.noHand #intro #loadMsg{font-size:15px!important}html.noHand #intro .actions .btn{font-size:18px!important}
 .card{position:relative;width:min(520px,100%);max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;padding:30px 26px 24px;border-radius:26px;background:radial-gradient(ellipse at 50% 0%,rgba(46,120,72,.95),rgba(14,56,32,.97) 60%,rgba(8,38,22,.98));border:4px solid #d9a441;box-shadow:inset 0 0 0 3px #0b3a20,inset 0 0 0 5px rgba(242,196,107,.55),0 20px 60px rgba(0,0,0,.55),0 0 30px rgba(242,196,107,.35)}
 .card::before{content:'';position:absolute;left:-6px;top:-4px;width:110px;height:82px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cg stroke='%23123d20' stroke-width='1.5'%3E%3Cpath d='M60 48 C40 20 18 22 6 30 C16 34 14 42 24 44 C20 50 26 56 34 54 C38 60 50 58 60 48Z' fill='%23236b35'/%3E%3Cpath d='M60 48 C70 18 92 10 108 14 C100 22 104 30 96 34 C102 40 98 48 90 48 C88 56 74 58 60 48Z' fill='%232e7d3f'/%3E%3Cpath d='M60 48 C56 64 40 78 28 84 C36 74 30 70 38 64 C32 60 38 54 46 56 C48 50 56 48 60 48Z' fill='%231f5e2f'/%3E%3C/g%3E%3Ccircle cx='58' cy='46' r='8' fill='%23d21f2b'/%3E%3Ccircle cx='70' cy='52' r='7' fill='%23b3141f'/%3E%3Ccircle cx='54' cy='58' r='7' fill='%23c8202c'/%3E%3Ccircle cx='56' cy='43' r='2.4' fill='%23ffd0c8'/%3E%3Ccircle cx='68' cy='49' r='2' fill='%23ffd0c8'/%3E%3C/svg%3E") no-repeat center/contain;pointer-events:none}
 .card::after{content:'';position:absolute;right:-4px;top:-4px;width:110px;height:82px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cg stroke='%23123d20' stroke-width='1.5'%3E%3Cpath d='M60 48 C40 20 18 22 6 30 C16 34 14 42 24 44 C20 50 26 56 34 54 C38 60 50 58 60 48Z' fill='%23236b35'/%3E%3Cpath d='M60 48 C70 18 92 10 108 14 C100 22 104 30 96 34 C102 40 98 48 90 48 C88 56 74 58 60 48Z' fill='%232e7d3f'/%3E%3Cpath d='M60 48 C56 64 40 78 28 84 C36 74 30 70 38 64 C32 60 38 54 46 56 C48 50 56 48 60 48Z' fill='%231f5e2f'/%3E%3C/g%3E%3Ccircle cx='58' cy='46' r='8' fill='%23d21f2b'/%3E%3Ccircle cx='70' cy='52' r='7' fill='%23b3141f'/%3E%3Ccircle cx='54' cy='58' r='7' fill='%23c8202c'/%3E%3Ccircle cx='56' cy='43' r='2.4' fill='%23ffd0c8'/%3E%3Ccircle cx='68' cy='49' r='2' fill='%23ffd0c8'/%3E%3C/svg%3E") no-repeat center/contain;transform:scaleX(-1);pointer-events:none}
@@ -618,6 +639,22 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   #menu,#treeDlg{right:calc(env(safe-area-inset-right,0px) + 52px)}
   #bubble{top:calc(env(safe-area-inset-top,0px) + 104px);font-size:13px;line-height:1.4;padding:6px 12px;max-width:calc(100vw - 96px)}
 }
+/* v7.4 말주머니·대화 기록: 흰색 반투명 + 진한 글씨로 화면을 덜 가리게 */
+#bubble{padding:9px 16px;border:1.5px solid rgba(255,255,255,.85);border-radius:18px;background:rgba(255,255,255,.66);color:#24100a;font-size:16px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.14);pointer-events:none}
+#bubble::after{display:none}
+#bubble b{color:#a3141f}
+#chatLog div{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);color:#24100a;font-weight:600}
+#chatLog b{color:#a3141f}
+#chatForm{background:rgba(255,255,255,.6);border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+#chatForm input{background:rgba(255,255,255,.82);border-color:rgba(60,28,14,.3);color:#24100a}
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+  #bubble{font-size:13px;line-height:1.35;padding:5px 11px;border-radius:14px;width:max-content;max-width:min(270px,calc(100vw - 116px))}
+  #chatLog{gap:3px;max-width:56vw}
+  #chatLog div{font-size:12px;line-height:1.3;padding:3px 8px;border-radius:10px}
+  #chatLog div:nth-last-child(n+3){display:none}
+  #chatLog b{margin-right:4px}
+  #chatForm{gap:5px;padding:5px}#chatName{width:66px}#chatInput{width:38vw}#chatForm input{padding:6px 8px}#chatForm .btn{white-space:nowrap;padding:7px 9px;margin-right:3px}
+}
 /* ===== 로딩(입장) 화면: 손글씨 서체 + 짧은 안내 ===== */
 #intro .card{font-family:'Gaegu','Nanum Pen Script',var(--body);width:min(420px,100%);padding:30px 24px 22px;text-align:center}
 #intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);margin:46px 0 8px}
@@ -640,6 +677,7 @@ body.touch #intro .kPc{display:none}body.touch #intro .kTouch{display:inline}
 @media (max-height:600px){#intro .card{padding:22px 20px 16px}#intro .card h1{font-size:42px}#intro .card .lead{font-size:19px}}
 
 </style>
+<i id="introHand" hidden></i>
 <script>
 /* ---- snow-data.js ---- */
 /* 눈사람 꾸미기 · 재료 데이터
@@ -1496,7 +1534,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const treeGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0);
   const NT = 900; const trees = new THREE.InstancedMesh(treeGeo, M.pine, NT * 2);
   for (let i = 0; i < NT; i++) {
-    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (cinD(x, z) < CIN.r + 6) { const a = Math.atan2(z - CIN.c.z, x - CIN.c.x); x = CIN.c.x + Math.cos(a) * (CIN.r + R(7, 30)); z = CIN.c.z + Math.sin(a) * (CIN.r + R(7, 30)); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } if (sledHillD(x, z) < 8) x = WINT.c.x + 8 + (x < WINT.c.x + 8 ? -1 : 1) * R(26, 44); const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14), sk = x - seaShoreX(z) > -30 ? 1e-4 : 1;   // v5.0 바닷가·바다 위 나무는 숨겨요
+    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (cinD(x, z) < CIN.r + 6) { const a = Math.atan2(z - CIN.c.z, x - CIN.c.x); x = CIN.c.x + Math.cos(a) * (CIN.r + R(7, 30)); z = CIN.c.z + Math.sin(a) * (CIN.r + R(7, 30)); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } if (sledHillD(x, z) < 8) x = WINT.c.x + 8 + (x < WINT.c.x + 8 ? -1 : 1) * R(26, 44); const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14), sk = x - seaShoreX(z) > (Math.abs(z - SEA.bz - 10) < 94 ? -70 : -30) ? 1e-4 : 1;   // v5.0 바닷가·바다 위 나무는 숨겨요
     o.rotation.set(0, R(0, 6), 0);
     o.position.set(x, y, z); o.scale.set(s * sk, h * sk, s * sk); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
     o.position.set(x, y + h * .45, z); o.scale.set(s * .7 * sk, h * .7 * sk, s * .7 * sk); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
@@ -3830,24 +3868,34 @@ $('#shotClose').addEventListener('click', closeSelfie);
 
 /* ---------- 말주머니 채팅: 머리 위 말풍선 + 같은 화면을 연 사람들과 실시간 ---------- */
 function wrapLines(g, text, maxW) { const out = []; let line = ''; for (const ch of text) { const t = line + ch; if (g.measureText(t).width > maxW && line) { out.push(line); line = ch; } else line = t; } if (line) out.push(line); return out.slice(0, 3); }
+// v7.4: 흰색 반투명 + 진한 글씨, 글 길이에 맞춰 폭이 줄어드는 말주머니 (금테 없음)
 function bubbleTex(text, who) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512;
-  g.font = '34px "Gowun Dodum", Jua, sans-serif'; const lines = wrapLines(g, text, 440); const h = 78 + lines.length * 44; c.height = h + 34;
-  const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#fff0b0'); gold.addColorStop(.5, '#d9a441'); gold.addColorStop(1, '#b77a1e');
-  g.fillStyle = gold; rr(g, 6, 6, 500, h - 6, 34); g.fill(); g.beginPath(); g.moveTo(226, h - 2); g.lineTo(256, h + 30); g.lineTo(286, h - 2); g.fill();
-  g.fillStyle = '#fffaf0'; rr(g, 13, 13, 486, h - 20, 28); g.fill(); g.beginPath(); g.moveTo(234, h - 8); g.lineTo(256, h + 18); g.lineTo(278, h - 8); g.fill();
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#b3202a'; g.font = '30px Jua, sans-serif'; g.fillText(who, 256, 44);
-  g.fillStyle = '#3a1c0e'; g.font = '34px "Gowun Dodum", Jua, sans-serif'; lines.forEach((l, i) => g.fillText(l, 256, 88 + i * 44));
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return { t, aspect: c.height / c.width };
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = '600 34px "Gowun Dodum", Jua, sans-serif', FW = '26px Jua, sans-serif';
+  g.font = F; const lines = wrapLines(g, text, innerWidth < innerHeight ? 350 : 440); let tw = Math.max(...lines.map(l => g.measureText(l).width));
+  g.font = FW; tw = Math.max(tw, g.measureText(who).width);
+  const w = Math.ceil(Math.max(120, tw + 48)), h = 52 + lines.length * 42, m = w / 2; c.width = w; c.height = h + 20;
+  g.beginPath(); const r = 26, a = 3, R = w - 3, B = h; g.moveTo(a + r, a); g.arcTo(R, a, R, B, r); g.arcTo(R, B, a, B, r); g.lineTo(m + 14, B); g.lineTo(m, B + 17); g.lineTo(m - 14, B); g.arcTo(a, B, a, a, r); g.arcTo(a, a, R, a, r); g.closePath();
+  g.fillStyle = 'rgba(255,255,255,.62)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#a3141f'; g.font = FW; g.fillText(who, m, 28);
+  g.fillStyle = '#24100a'; g.font = F; lines.forEach((l, i) => g.fillText(l, m, 66 + i * 42));
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { t, aspect: c.height / c.width, w };
+}
+// 가까이 있어도 말주머니가 화면을 덮지 않게: 글씨가 화면에서 이 크기(px)를 넘으면 꼬리 끝을 기준으로 줄이기
+const BUB_W = new THREE.Vector3(), BUB_S = new THREE.Vector3();
+function fitBubble(b) {
+  const sp = b.sp; if (!b.base) b.base = { x: sp.scale.x, y: sp.scale.y, foot: sp.position.y - sp.scale.y / 2 };
+  sp.getWorldPosition(BUB_W); b.obj.getWorldScale(BUB_S); const d = Math.max(.3, BUB_W.distanceTo(camera.position));
+  const px = b.base.x * BUB_S.x / b.cw * 34 * innerHeight / (2 * d * Math.tan(camera.fov * Math.PI / 360)), max = innerWidth < innerHeight ? 13.5 : 19, k = Math.min(1, max / px);
+  sp.scale.set(b.base.x * k, b.base.y * k, 1); sp.position.y = b.base.foot + b.base.y * k / 2;
 }
 const bubbles = [];
 function showBubble(obj, text, who, dur = 6) {
   if (!obj) return; if (obj.userData.bub) { obj.remove(obj.userData.bub.sp); obj.userData.bub.sp.material.map.dispose(); }
-  const { t, aspect } = bubbleTex(text, who); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false }));
-  const w = 3.3; sp.scale.set(w, w * aspect, 1); sp.position.set(0, 2.15 + w * aspect / 2, 0); sp.renderOrder = 10; obj.add(sp);
-  const b = { sp, obj, life: dur }; obj.userData.bub = b; bubbles.push(b);
+  const { t, aspect, w: cw } = bubbleTex(text, who); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false }));
+  const w = 3.3 * cw / 512; sp.scale.set(w, w * aspect, 1); sp.position.set(0, 2.15 + w * aspect / 2, 0); sp.renderOrder = 10; obj.add(sp);
+  const b = { sp, obj, cw, life: dur }; obj.userData.bub = b; bubbles.push(b);
 }
-tickers.push((t, dt) => { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.life -= dt; b.sp.material.opacity = Math.min(1, b.life / .6); if (b.life <= 0) { b.obj.remove(b.sp); b.sp.material.map.dispose(); if (b.obj.userData.bub === b) b.obj.userData.bub = null; bubbles.splice(i, 1); } } });
+tickers.push((t, dt) => { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.life -= dt; fitBubble(b); b.sp.material.opacity = Math.min(1, b.life / .6); if (b.life <= 0) { b.obj.remove(b.sp); b.sp.material.map.dispose(); if (b.obj.userData.bub === b) b.obj.userData.bub = null; bubbles.splice(i, 1); } } });
 function addLog(who, text) { const log = $('#chatLog'), d = document.createElement('div'), b = document.createElement('b'); b.textContent = who; d.append(b, document.createTextNode(text)); log.append(d); while (log.children.length > 4) log.firstChild.remove(); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 1000); }, 9000); }
 let myName = ''; try { myName = localStorage.getItem('santaworld.name') || ''; } catch (e) {}
 if (!myName) myName = '손님' + Math.floor(100 + Math.random() * 900);
@@ -4115,7 +4163,7 @@ function updateCamera(dt) {
   }
   if (P.mode === 'lie') { const head = P.pos.clone().add(new THREE.Vector3(0, .9, 0)).addScaledVector(new THREE.Vector3(Math.sin(P.facing), 0, Math.cos(P.facing)), -1.1); const pch = Math.max(.25, Math.min(1.5, camPitch)), yw = camYaw + Math.PI;
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
-  if (P.mode === 'bus' && BUS.inside) { busInsideCam(dt); return; }
+  if (P.mode === 'bus' && BUS.inside) return;   // v7.7 버스 안 카메라는 버스를 옮긴 바로 뒤(버스 ticker)에서 맞춰요. 여기서 하면 한 프레임 늦어서 떨려 보여요
   if (P.mode === 'selfie') { const t = performance.now() / 1000; camera.position.copy(BOOTH.camW); camera.position.y += Math.sin(t * .9) * .03; camera.lookAt(BOOTH.frameW); return; }
   if (P.mode === 'intro') { const t = performance.now() / 1000 * .06; camera.position.set(Math.sin(t) * 46, 20, Math.cos(t) * 46 - 4); camera.lookAt(0, 6, -8); return; }
   const target = P.pos.clone().add(new THREE.Vector3(0, 1.7 - EAT.k * .62, 0));
@@ -6841,7 +6889,7 @@ const BUS_STOPS = [];
   const legA = [cs.park.clone(), at(33, 0, 4), at(40, 0, 9), at(56, 0, 15), V(C.x + 60, cy + 20, C.z - 50), V(W.x + 30, cy + 22, W.z + 20), V(W.x - 20, cy + 18, W.z - 30), V(M.x - 25, cy + 24, M.z), V(M.x + 30, cy + 26, M.z - 10),
     V(M.x + 140, cy + 30, M.z + 10), V(Sp.x - 60, cy + 22, Sp.z - 40), V(Sp.x, cy + 13, Sp.z - 32), V(Sp.x + 34, cy + 12, Sp.z), V(G.x, cy + 13, G.z - 8), V(G.x + 40, cy + 12, G.z + 40), V(mp.x + 34, cy + 7, mp.z + 2), V(mp.x + 14, cy + 1.6, mp.z), mp.clone()];
   const legB = [mp.clone(), V(mp.x - 12, sy + 3, mp.z), V(mp.x - 34, sy + 12, mp.z + 6), V(110, -30, -90), V(60, 6, -10), V(44, 18, 32), V(0, 22, 54), V(-44, 18, 30), V(-56, 6, -20), V(-100, -24, -120), at(78, 0, 18), at(56, 0, 9), at(42, 0, 3), at(36, 0, .8), cs.park.clone()];
-  BUS.legs = [legA, legB].map(pts => { const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); c.arcLengthDivisions = 600; c.updateArcLengths(); return c; });
+  BUS.legs = [legA, legB].map(pts => { const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); c.arcLengthDivisions = 4000; c.updateArcLengths(); return c; });
   BUS.g = new THREE.Group(); BUS.g.rotation.order = 'YXZ'; scene.add(BUS.g); BUS.g.visible = false;
   BUS.inner = new THREE.Group(); BUS.inner.rotation.y = Math.PI / 2; BUS.g.add(BUS.inner);   // 모델 앞(-x) → +z
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xaee4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(9, 4, 1); glow.position.y = .2; BUS.g.add(glow); BUS.glow = glow;
@@ -6945,15 +6993,27 @@ const BUS_SIGHTS = [
   [1, () => new THREE.Vector3(0, 10, 0), 70, '산타월드 광장 하늘을 한 바퀴~ 커다란 트리가 보이죠?'],
   [1, () => busStop('camp').park, 75, '곧 별빛 캠핑장 정류장이에요. 내릴 준비~'],
 ];
-const _bt = new THREE.Vector3();
+const _bt = new THREE.Vector3(), _bp = new THREE.Vector3();
 tickers.push((t, dt) => {
-  if (!BUS.legs) return; const st = busState(); BUS.cur = st; const g = BUS.g;
+  if (!BUS.legs) return;
+  // v7.7 버스 시계를 화면 프레임(dt)으로 매끈하게 진행: Date.now 는 프레임과 박자가 안 맞아 한 프레임씩 들쭉날쭉 → 버스 안에서 떨림. 실제 시간과는 살살 맞춰요
+  { const real = busClock(), cyc = BUS.cycle; if (BUS.clk == null || window.__busT != null) BUS.clk = real; else { BUS.clk = (BUS.clk + dt) % cyc; let df = real - BUS.clk; df -= Math.round(df / cyc) * cyc; if (Math.abs(df) > 2) BUS.clk = real; else BUS.clk = ((BUS.clk + df * Math.min(1, dt * .5)) % cyc + cyc) % cyc; } }
+  const st = busState(BUS.clk); BUS.cur = st; const g = BUS.g;
   const calm = BUS.inside ? 1 : 0;   // v4.0 버스 안 시점: 흔들림 아주 살짝 (멀미 안 나게)
-  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); BUS.yaw = S.yaw; g.rotation.set(0, S.yaw, 0); if (!calm) g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; BUS.pitchS = 0; BUS.bankS = 0; BUS.ySm1 = BUS.ySm2 = null; }
+  if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); if (calm) { let d = S.yaw - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * 2); } else BUS.yaw = S.yaw; g.rotation.set(0, BUS.yaw, 0); if (!calm) g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; BUS.pitchS = 0; BUS.bankS = 0; BUS.ySm1 = BUS.ySm2 = null; BUS.yawV = 0; BUS.yawTgt = null; }
   else {
     const c = BUS.legs[st.leg], e = st.u - Math.sin(st.u * Math.PI * 2) / (Math.PI * 2);
     c.getPointAt(e, g.position); c.getTangentAt(Math.min(.999, Math.max(.001, e)), _bt);
-    const hl = Math.hypot(_bt.x, _bt.z); if (hl > .2) { let d = Math.atan2(_bt.x, _bt.z) - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * (calm ? 1.4 : 2.2)); BUS.bank = Math.max(-.35, Math.min(.35, (BUS.bank || 0) * .9 + d * .25)); }
+    if (calm) {   // v7.7 버스 안: 길의 꺾인 곳을 앞뒤 ±35m 평균으로 둥글게 (늦게 따라가는 게 아니라 길 자체를 매끈하게). 출발·도착 땐 0
+      const fl = Math.min(1, st.u * 12, (1 - st.u) * 12), w = Math.min(.05, 35 / c.getLength()) * fl;
+      if (w > 1e-5) { g.position.set(0, 0, 0); let ws = 0; for (let k = -4; k <= 4; k++) { const wk = Math.exp(-k * k / 8); c.getPointAt(Math.min(1, Math.max(0, e + k * w / 4)), _bp); g.position.addScaledVector(_bp, wk); ws += wk; } g.position.multiplyScalar(1 / ws);
+        c.getPointAt(Math.min(1, e + w), _bt); c.getPointAt(Math.max(0, e - w), _bp); _bt.sub(_bp); if (_bt.lengthSq() > 1e-6) _bt.normalize(); }
+    }
+    const hl = Math.hypot(_bt.x, _bt.z); if (hl > .2) BUS.yawTgt = Math.atan2(_bt.x, _bt.z);
+    if (calm) {   // v7.7 버스 안: 방향은 용수철처럼 천천히 돌기 시작해서 천천히 멈춰요 (출발할 때 홱 도는 것 없음)
+      if (BUS.yawTgt == null) BUS.yawTgt = BUS.yaw; let d = BUS.yawTgt - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const K = 1.3, h = Math.min(dt, .05); BUS.yawV = (BUS.yawV || 0) + (d * K * K - 2 * K * (BUS.yawV || 0)) * h; BUS.yaw += BUS.yawV * h; BUS.bank = 0;
+    } else if (hl > .2) { let d = Math.atan2(_bt.x, _bt.z) - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * 2.2); BUS.bank = Math.max(-.35, Math.min(.35, (BUS.bank || 0) * .9 + d * .25)); BUS.yawV = 0; }
     const fly = Math.min(1, st.u * 12, (1 - st.u) * 12);
     // 기울기는 부드럽게 따라가고(급하게 안 바뀜), 안에서 볼 땐 위아래 출렁임·기울기를 아주 작게
     const pT = -Math.asin(Math.max(-1, Math.min(1, _bt.y))) * (calm ? .12 : .55), bT = -(BUS.bank || 0) * fly * (calm ? .18 : 1), k = Math.min(1, dt * (calm ? 1.2 : 4));
@@ -6962,12 +7022,13 @@ tickers.push((t, dt) => {
       const yC = g.position.y, kk = 1 - Math.exp(-dt / 1.4);
       if (BUS.ySm1 == null) { BUS.ySm1 = yC; BUS.ySm2 = yC; }
       BUS.ySm1 += (yC - BUS.ySm1) * kk; BUS.ySm2 += (BUS.ySm1 - BUS.ySm2) * kk;
-      g.position.y = yC + (BUS.ySm2 - yC) * fly + Math.sin(t * .9) * .45 * fly;
+      g.position.y = yC + (BUS.ySm2 - yC) * fly + Math.sin(t * .9) * .3 * fly;
       BUS.pitchS = 0; BUS.bankS = 0; g.rotation.set(0, BUS.yaw, 0);
     } else { BUS.ySm1 = BUS.ySm2 = null; g.position.y += Math.sin(t * 3) * .25 * fly; g.rotation.set(BUS.pitchS, BUS.yaw, BUS.bankS); }
     BUS.glow.material.opacity = .5 * fly;
     if (g.visible && Math.random() < dt * 30 * fly) { const back = new THREE.Vector3(-Math.sin(BUS.yaw), 0, -Math.cos(BUS.yaw)); emitDust(g.position.clone().addScaledVector(back, 4.2).add(new THREE.Vector3(RR(-1.5, 1.5), RR(.4, 2.5), RR(-1.5, 1.5))), new THREE.Vector3(RR(-.4, .4), RR(-.6, .2), RR(-.4, .4)), 2.2, .5); }
   }
+  if (P.mode === 'bus' && BUS.inside) busInsideCam(dt);   // v7.7 버스를 옮긴 그 프레임 그대로 카메라를 맞춰요 (흔들림 없음)
   if (BUS.riding && st.st === 'park' && st.left < 3.4 && !BUS.annc && !(st.at === 'camp' && BUS.flew)) { BUS.annc = true; busDriverSay('눈꽃버스 출발합니다~', 3.6); say('눈꽃버스 출발합니다~ 꽉 잡으세요!', 3.4, '운전사 눈꽃이'); busHorn(); }
   if (st.st === 'fly') BUS.annc = false;
   if (BUS.riding && BUS.inside && st.st === 'fly' && (BUS.chatT = (BUS.chatT == null ? 6 : BUS.chatT) - dt) <= 0) { BUS.chatT = RR(7, 11); busRiderSay(); }
@@ -11656,6 +11717,7 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 <!-- NFT(가상화폐) 기능: 지금은 꺼 둠 (2026-12-11 사용자 요청, 무료 앱으로 운영). 다시 켜려면 위 NFT_ON 을 true 로 -->
 <!-- v5.8 📒 수첩: 오늘의 할 일 · 💌 편지 우체국 · 📅 이벤트 달력 (출석 선물) -->
 <script src="daily.js"></script>
+<script src="snow-letter.js"></script>
 <script>if (window.NFT_ON) { ['nft/config.js', 'nft/nft.js'].forEach(src => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.appendChild(sc); }); }</script>
 <script>
 // itch.io 같은 다른 사이트 안에서 열릴 때는 오프라인 캐시(서비스워커)를 쓰지 않아요 (그 사이트의 다른 게임과 주소를 같이 써서)

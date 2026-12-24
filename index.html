@@ -9488,8 +9488,9 @@ const DG3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, pet: null, walk
     r.updateMatrixWorld(true);
     const inv = new THREE.Quaternion(), wq = new THREE.Quaternion(), rq = new THREE.Quaternion(); r.getWorldQuaternion(rq).invert();
     for (const k in DG3.B) { const b = DG3.B[k]; DG3.rest[k] = b.quaternion.clone(); b.parent.getWorldQuaternion(wq); DG3.pq[k] = rq.clone().multiply(wq); }
-    const mic = new THREE.Group(); const mm = new THREE.MeshStandardMaterial({ color: 0xffd6ee, metalness: .3, roughness: .35, emissive: 0xff7ac8, emissiveIntensity: .25 });
-    mic.add(new THREE.Mesh(new THREE.CylinderGeometry(.008, .005, .07, 10), mm)); const hd = new THREE.Mesh(new THREE.SphereGeometry(.016, 14, 10), mm); hd.position.y = .045; mic.add(hd);
+    const mic = new THREE.Group(); const mm = new THREE.MeshStandardMaterial({ color: 0xff8ac8, metalness: .2, roughness: .35, emissive: 0xff5ab0, emissiveIntensity: .35 }), mh = new THREE.MeshStandardMaterial({ color: 0xf4f0ff, metalness: .7, roughness: .25, emissive: 0xffffff, emissiveIntensity: .25 });
+    mic.add(new THREE.Mesh(new THREE.CylinderGeometry(.011, .007, .085, 12).translate(0, -.01, 0), mm)); const hd = new THREE.Mesh(new THREE.SphereGeometry(.021, 16, 12), mh); hd.position.y = .045; mic.add(hd);
+    const rg = new THREE.Mesh(new THREE.TorusGeometry(.013, .003, 6, 16), new THREE.MeshBasicMaterial({ color: 0xffe08a })); rg.rotation.x = Math.PI / 2; rg.position.y = .03; mic.add(rg);
     const DGW = new THREE.Group(); DGW.add(r); DG3.root = DGW; DG3.mic = mic; mic.visible = false; DGW.add(mic);
     DGW.visible = false; CUT.add(DGW); DG3.ready = true;
   }, undefined, () => {});
@@ -9504,38 +9505,73 @@ function dgPose(k, x, y, z) {   // 모델 공간 회전(라디안)을 뼈 하나
   const b = DG3.B[k]; if (!b) return; _de.set(x, y, z, 'XYZ'); _dq.setFromEuler(_de);
   _dpi.copy(DG3.pq[k]).invert(); b.quaternion.copy(_dpi).multiply(_dq).multiply(DG3.pq[k]).multiply(DG3.rest[k]);
 }
-let dgYaw = Math.PI / 2, dgMicK = 0;
+// 💡 공연 조명 효과: 발밑 무지개 스포트 원 · 뒤 트러스에서 쏘는 레이저 부채 · 무대 테두리 빛 물결
+const FX = (() => { const g = new THREE.Group(); scene.add(g); const add = THREE.AdditiveBlending;
+  const ringTex = canvasTex(256, 256, c => { const gr = c.createRadialGradient(128, 128, 20, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.45, 'rgba(255,255,255,.35)'); gr.addColorStop(.62, 'rgba(255,255,255,.75)'); gr.addColorStop(.7, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 256, 256); });
+  const spot = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringTex, color: 0xff8acb, transparent: true, opacity: 0, depthWrite: false, blending: add, toneMapped: false })); spot.rotation.x = -Math.PI / 2; spot.renderOrder = 6; g.add(spot);
+  const beamTex = canvasTex(32, 256, c => { const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 32, 256); const gx = c.createLinearGradient(0, 0, 32, 0); gx.addColorStop(0, 'rgba(0,0,0,1)'); gx.addColorStop(.5, 'rgba(0,0,0,0)'); gx.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = gx; c.fillRect(0, 0, 32, 256); });
+  const lasers = []; [-1, 1].forEach(side => { for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.12, 26).translate(0, -13, 0), new THREE.MeshBasicMaterial({ map: beamTex, color: BEAM_COLS[i % BEAM_COLS.length], transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: add, toneMapped: false }));
+    const p = new THREE.Group(); p.add(m); p.position.set(LED.trussX + .3, LED.trussY + .1, CZ + side * (BZ - 1.2)); g.add(p); lasers.push({ p, m, side, i }); } });
+  const rim = []; for (let i = 0; i < 28; i++) { const a = -Math.PI / 2 + Math.PI * i / 27; const m = new THREE.Mesh(new THREE.CircleGeometry(.32, 14), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: add, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(BX + Math.cos(a) * (AX + .1), TOPY + .04, CZ + Math.sin(a) * (BZ + .1)); m.renderOrder = 6; g.add(m); rim.push(m); }
+  return { g, spot, lasers, rim, k: 0 }; })();
+function fxTick(t, dt, on, hype, beat, at) {
+  FX.k += ((on ? 1 : 0) - FX.k) * Math.min(1, dt * 2.5); const k = FX.k; FX.g.visible = k > .01; if (!FX.g.visible) return;
+  const pulse = .5 + .5 * Math.max(0, Math.sin(t * beat * Math.PI)), hue = (t * .08) % 1;
+  FX.spot.position.set(at.x, TOPY + .03, at.z); FX.spot.scale.setScalar(3.2 + pulse * .8); FX.spot.material.color.setHSL(hue, .85, .62); FX.spot.material.opacity = k * (.45 + pulse * .35); FX.spot.rotation.z = t * .6;
+  FX.lasers.forEach(L => { const sw = Math.sin(t * (.7 + L.i * .08) + L.i * .9) * .55, fan = (L.i - 2.5) * .16; L.p.rotation.set(0, 0, 0); L.p.rotateY(Math.PI / 2); L.p.rotateX(-.25 - Math.abs(fan) * .6); L.p.rotateZ((fan + sw * .5) * L.side);
+    L.m.material.opacity = k * hype * (.35 + .35 * Math.max(0, Math.sin(t * 3 + L.i))); L.m.material.color.setHSL((hue + L.i / 6 + (L.side > 0 ? .5 : 0)) % 1, .9, .6); });
+  FX.rim.forEach((m, i) => { const w = Math.max(0, Math.sin(t * 4 - i * .45)); m.material.opacity = k * (.15 + w * .75); m.material.color.setHSL((hue + i / 28) % 1, .9, .65); });
+}
+let dgYaw = Math.PI / 2, dgMicK = 0; const dgWalk = { on: false, dir: new THREE.Vector3() };
+const WA = { p: null, tgt: null, wait: 2, moving: false, wave: 0 };
+function wanderTick(t, dt) {
+  if (!WA.p) WA.p = new THREE.Vector3(NAP.x - .2, TOPY, NAP.z + 1.4);
+  WA.wave -= dt;
+  if (!WA.tgt) { WA.moving = false; WA.wait -= dt; if (WA.wait > 0) return;
+    for (let k = 0; k < 12; k++) { const dx = .8 + Math.random() * (PF.on ? 2.4 : 6.2), dz = (Math.random() * 2 - 1) * 6.8; if ((dx / 8) ** 2 + (dz / 8.5) ** 2 > .82) continue;
+      const q = new THREE.Vector3(BX + dx, TOPY, CZ + dz); if (q.distanceTo(WA.p) < 2.2) continue; if (PF.on && q.distanceTo(P.pos) < 2.5) continue; WA.tgt = q; break; }
+    if (!WA.tgt) WA.wait = 1; return; }
+  const d = WA.tgt.clone().sub(WA.p); d.y = 0; const L = d.length(), sp = 1.05;
+  if (L < .08) { WA.tgt = null; WA.moving = false; WA.wait = 2 + Math.random() * 4; if (P.pos.distanceTo(WA.p) < 9 && Math.random() < .6) WA.wave = 2.2; return; }
+  WA.moving = true; dgWalk.dir.copy(d).normalize(); WA.p.addScaledVector(dgWalk.dir, Math.min(L, sp * dt));
+}
 function dg3Tick(t, dt, H, mode, beat, sp, mv) {
   const W = DG3.root; W.visible = true; cutMesh.visible = false; cutGlow.visible = false;
   W.scale.setScalar(H * .98); W.position.y = cutMesh.position.y * .6;
   // 보는 방향: 걸을 땐 가는 쪽, 공연 땐 관객(동쪽)을 보며 카메라 쪽으로 살짝
   const camYaw = Math.atan2(camera.position.x - CUT.position.x, camera.position.z - CUT.position.z);
   let want;
-  if (mode === 'idle') want = camYaw;
+  if (dgWalk.on) want = Math.atan2(dgWalk.dir.x, dgWalk.dir.z);
+  else if (mode === 'idle') want = camYaw;
   else { let d = camYaw - Math.PI / 2; d = Math.atan2(Math.sin(d), Math.cos(d)); want = Math.PI / 2 + Math.max(-.9, Math.min(.9, d * .7)); }
   let dd = want - dgYaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); dgYaw += dd * Math.min(1, dt * 5);
   W.rotation.y = dgYaw - CUT.rotation.y;
   const k = mode === 'hype' ? 1 : mode === 'sing' ? .7 : mode === 'talk' ? .45 : .2, f = mode === 'idle' ? .6 : beat, P = Math.PI;
   const s1 = Math.sin(t * f * P), s2 = Math.sin(t * f * P * .5), br = Math.sin(t * 2.2);
-  const walking = false; DG3.walk += dt * (walking ? Math.min(9, sp * 4.5) : 0); const wk = walking ? 1 : 0, ws = Math.sin(DG3.walk);
+  const walking = dgWalk.on; DG3.walk += dt * (walking ? 7 : 0); const wk = walking ? 1 : 0, ws = Math.sin(DG3.walk);
   dgPose('Hips', 0, s2 * .22 * k, s1 * .05 * k);
   dgPose('Spine', br * .02, 0, -s1 * .04 * k);
   dgPose('Spine2', br * .03 - .04 * k, 0, s2 * .05 * k);
   dgPose('Neck', 0, 0, 0);
   dgPose('Head', Math.sin(t * f * P + .6) * .1 * k + (mode === 'idle' ? Math.sin(t * .7) * .05 : 0), s2 * .1 * k, s2 * .12 * k + (mode === 'talk' ? Math.sin(t * 1.3) * .08 : 0));
   // 다리: 박자에 맞춰 살짝 무릎 굽히기 / 걸을 땐 번갈아
-  const bend = (mode === 'idle' ? 0 : Math.abs(s1) * .25 * k);
-  dgPose('LeftUpLeg', -bend - ws * .3 * wk, 0, 0); dgPose('RightUpLeg', -bend + ws * .3 * wk, 0, 0);
-  dgPose('LeftLeg', bend * 1.6 + Math.max(0, -ws) * .6 * wk, 0, 0); dgPose('RightLeg', bend * 1.6 + Math.max(0, ws) * .6 * wk, 0, 0);
+  // 다리 춤: 박자마다 무릎 바운스 + 한 발씩 콩 들기(번갈아) + 옆으로 톡 / 걸을 땐 번갈아 걷기
+  const dance = (mode === 'sing' || mode === 'hype') ? 1 : 0, A = mode === 'hype' ? .55 : .32, ph = t * f * P;
+  const bend = (mode === 'idle' ? 0 : Math.abs(s1) * .22 * k), liftL = dance * Math.max(0, Math.sin(ph)) ** 2 * A, liftR = dance * Math.max(0, -Math.sin(ph)) ** 2 * A, tap = dance * Math.sin(ph * .5) * .16 * k;
+  dgPose('LeftUpLeg', -bend - liftL * .9 - ws * .3 * wk, 0, tap * .8 + liftL * .15); dgPose('RightUpLeg', -bend - liftR * .9 + ws * .3 * wk, 0, tap * .8 - liftR * .15);
+  dgPose('LeftLeg', bend * 1.6 + liftL * 1.7 + Math.max(0, -ws) * .6 * wk, 0, 0); dgPose('RightLeg', bend * 1.6 + liftR * 1.7 + Math.max(0, ws) * .6 * wk, 0, 0);
+  dgPose('LeftFoot', -liftL * .5, 0, 0); dgPose('RightFoot', -liftR * .5, 0, 0);
   // 팔: 노래할 땐 오른손 마이크를 입으로, 신나면 왼손 흔들기·만세
   const micOn = (mode === 'sing' || mode === 'hype') && !walking; dgMicK += ((micOn ? 1 : 0) - dgMicK) * Math.min(1, dt * 4);
   const hype = mode === 'hype' ? 1 : 0;
   const lUp = hype * (1.5 + Math.sin(t * f * P * 2) * .35) + (mode === 'sing' ? .5 + s2 * .35 : 0) + (mode === 'talk' ? .35 + Math.max(0, Math.sin(t * 1.6)) * .9 : 0) + (mode === 'idle' ? .1 + br * .03 : 0);
   dgPose('LeftArm', -ws * .5 * wk, 0, lUp); dgPose('LeftForeArm', 0, 0, (mode === 'talk' ? Math.sin(t * 5) * .25 : 0) + hype * Math.sin(t * f * P * 2 + 1) * .3);
-  dgPose('RightArm', -1.05 * dgMicK + ws * .5 * wk, -.35 * dgMicK, -.25 * dgMicK - (mode === 'idle' ? .1 + br * .03 : 0));
-  dgPose('RightForeArm', -1.25 * dgMicK, .3 * dgMicK, 0);
+  dgPose('RightArm', (-.5 + Math.sin(ph) * .05) * dgMicK + ws * .5 * wk, .5 * dgMicK, .3 * dgMicK - (mode === 'idle' ? .1 + br * .03 : 0));
+  dgPose('RightForeArm', -1.8 * dgMicK, 0, 0);
   // 마이크는 오른손에
-  const mic = DG3.mic; mic.visible = dgMicK > .3; if (mic.visible && DG3.B.RightHand) { DG3.B.RightHand.updateWorldMatrix(true, false); const p = DG3.B.RightHand.getWorldPosition(new THREE.Vector3()); W.worldToLocal(p); mic.position.copy(p); mic.position.y += .01; mic.rotation.set(-.6, 0, 0); }
+  const mic = DG3.mic; mic.visible = dgMicK > .3; if (mic.visible && DG3.B.RightHand && DG3.B.Head) { W.updateMatrixWorld(true); const hp = W.worldToLocal(DG3.B.RightHand.getWorldPosition(new THREE.Vector3())), mp = W.worldToLocal(DG3.B.Head.getWorldPosition(new THREE.Vector3())); mp.y -= .02; mp.z += .06;
+    const dir = mp.sub(hp).normalize(); mic.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); mic.position.copy(hp).addScaledVector(dir, .012); }
 }
 function pd3Tick(t, dt, k) {
   const w = DG3.pet; if (!w) return; w.visible = true; petMesh.visible = false;
@@ -9931,9 +9967,11 @@ tickers.push((t, dt) => {
       if (DINO.userData.rig && DINO.userData.rig.cur !== DINO.userData.rig.acts.Sit) { elfSeat && elfSeat(DINO, true); avPlay(DINO, 'Sit', .3); }
       if (DINO.userData.mic) DINO.userData.mic.visible = false;
       if (DINO.userData.tail) DINO.userData.tail.rotation.y = Math.sin(t * 1.2) * .2;
-      CUT.visible = true; DINO.position.set(NAP.x - .2, TOPY, NAP.z + 1.4); cutTick(t, dt, 2.5, 'idle', 1); DINO.position.set(NAP.x, TOPY + .62, NAP.z); CUT.position.set(NAP.x - .2, TOPY, NAP.z + 1.4); petTick(t, dt, 2.5, .1); mvPlay(PF.on && PF.back === TI);
-      ZZ.visible = true; ZZ.position.set(NAP.x - .2, TOPY + 2.9 + (t * .4 % 1) * .6, NAP.z + 1.4); ZZ.material.opacity = 1 - (t * .4 % 1);
-      const d = P.pos.distanceTo(DINO.position); if (d < 4.5 && P.mode === 'walk' && t - napSaid > 25) { napSaid = t; showBubble(DINO, pick((showNow(Date.now()).next || {}).kind === 'enc' ? ['쿨… 12월 25일 낮 12시 25분에 앵콜 공연해요… zZ', '하암~ 내일은 산타월드 친구들이랑 다 같이 노래해요… 크앙…', 'zZ… 산타할아버지는 모르신대~ 음냐…'] : ['쿨… 크리스마스 이브 밤 10시에 공연해요… zZ', '하암~ 12월 24일 밤 10시에 노래 들으러 와 줄 거죠? 크앙…', 'zZ… 무대 비었을 땐 친구가 먼저 공연해도 돼요…']), '공룡소녀', 5); }
+      // 공연 없을 땐 무대 위를 NPC처럼 산책해요 (가다 서서 두리번·손 인사)
+      wanderTick(t, dt); const wp = WA.p;
+      CUT.visible = true; DINO.position.copy(wp); dgWalk.on = WA.moving; cutTick(t, dt, 2.5, WA.moving ? 'idle' : WA.wave > 0 ? 'talk' : 'idle', 1); dgWalk.on = false; DINO.position.set(wp.x, TOPY + .3, wp.z); CUT.position.copy(wp); petTick(t, dt, 2.5, WA.moving ? .35 : .1); mvPlay(PF.on && PF.back === TI);
+      ZZ.visible = false;
+      const d = P.pos.distanceTo(DINO.position); if (d < 4.5 && P.mode === 'walk' && t - napSaid > 25) { napSaid = t; showBubble(DINO, pick((showNow(Date.now()).next || {}).kind === 'enc' ? ['안녕! 12월 25일 낮 12시 25분에 앵콜 공연해요~ 🦖', '크앙! 이번엔 산타월드 친구들이랑 다 같이 노래해요!', '산타할아버지는 모르신대~ 랄랄라 🎄 연습 중이에요!'] : ['안녕! 크리스마스 이브 밤 10시에 공연해요~ 🦖', '12월 24일 밤 10시에 노래 들으러 와 줄 거죠? 크앙!', '무대 비었을 땐 친구가 먼저 공연해도 돼요~']), '공룡소녀', 5); }
     }
     if (L && LV.wasSeat !== false) { LV.wasSeat = false; elfSeat && elfSeat(DINO, false); }
     if (!L && LV.wasSeat !== true) LV.wasSeat = true;
@@ -9945,6 +9983,7 @@ tickers.push((t, dt) => {
         inten = L ? (L.playing ? .9 + .1 * Math.sin(t * 6 + i) : .6) : .75; if (PF.on && PF.col < BEAM_COLS.length) col = PF.col; if (PF.on && PF.col === BEAM_COLS.length) col = (i + Math.floor(t * 3)) % BEAM_COLS.length; }
       else tgtV.set(MIC.x + Math.sin(t * .35 + Lt.ph) * 4, TOPY, MIC.z + Math.cos(t * .3 + Lt.ph) * 6);
       aimLight(Lt, tgtV, inten, col); });
+    { const on = !!(L && L.playing && L.rise > .5) || (PF.on && PF.back >= 0); fxTick(t, dt, on, L ? (L.hype > .9 ? 1 : .55) : .6, L ? (L.inS1 ? 1.75 : L.inC ? 1.33 : 1) : 1.2, L ? DINO.position : PF.on ? P.pos : MIC); }
     // 스피커 쿵쿵
     const pump = (L && L.playing) || (PF.on && PF.back >= 0) ? 1 + Math.max(0, Math.sin(t * 13.8)) * .05 : 1; LED.spk.forEach(s => s.scale.set(pump, pump, pump));
     // 화면

@@ -2509,7 +2509,9 @@ function applyModels() {
     const isR = t => /^(upperArm\.?R|hand\.?R)\./.test(t.name); const mk = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isR(t)).concat(hold.tracks.filter(isR)));
     A.push(mk('Hold1', idle, h2)); if (walk && h2w) A.push(mk('Hold1Walk', walk, h2w));
     const isL = t => /^(upperArm\.?L|hand\.?L)\./.test(t.name); const mkL = (name, base, hold) => new THREE.AnimationClip(name, -1, base.tracks.filter(t => !isL(t)).concat(hold.tracks.filter(isL)));
-    A.push(mkL('Hold1L', idle, h2)); if (walk && h2w) A.push(mkL('Hold1LWalk', walk, h2w)); })();
+    A.push(mkL('Hold1L', idle, h2)); if (walk && h2w) A.push(mkL('Hold1LWalk', walk, h2w));
+    const sit = f('Sit'), isArm = t => isR(t) || isL(t); if (sit) A.push(new THREE.AnimationClip('SitHold', -1, sit.tracks.filter(t => !isArm(t)).concat(h2.tracks.filter(isArm))));   // 앉아서 두 손으로 썰매 줄 잡기
+  })();
   elfReady = true; AVATARS.slice().forEach(elfify); }
   if (MODELS.village) addVillageModel();
   FISH = MODELS.fishes ? buildFishModels() : procFish();
@@ -3975,11 +3977,11 @@ function peerAvatar(pr) {
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeNameTag(String(ps.nm || '친구').slice(0, 10), '', 2.8); tag.position.set(0, 2.2, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 9 ? ps.cf | 0 : -1; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; return e;
+  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 9 ? ps.cf | 0 : -1; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; { const ok = window.__note && window.__note.okText, w = typeof ps.kw === 'string' ? [...ps.kw.replace(/\s+/g, ' ').trim()].slice(0, 24).join('') : ''; e.kw = e.kt && w && (!ok || ok(w)) ? w : ''; } return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1 };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, kw: window.__kite ? window.__kite.wish() : '', sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -4251,7 +4253,7 @@ function frame(now) {
   player.position.copy(P.pos); player.rotation.y = P.mode === 'lift' ? player.rotation.y : P.facing; player.rotation.x = P.mode === 'lie' ? -1.2 : 0;
   if (P.mode === 'walk' && !P.onGround && !player.userData.rig) player.userData.body.rotation.x = Math.max(-.3, Math.min(.3, -P.vy * .02)); else player.userData.body.rotation.x = 0;
   { const sp = Math.hypot(P.pos.x - lastPP.x, P.pos.z - lastPP.z) / Math.max(dt, 1e-3); lastPP.copy(P.pos); plSpd += (sp - plSpd) * Math.min(1, dt * 10);
-    if (P.mode === 'sit' || P.mode === 'sled' || MOUNT.on) avPlay(player, 'Sit', .2); if (P.mode === 'lie') avPlay(player, 'Idle', .2);
+    if (P.mode === 'sled') avPlay(player, 'SitHold', .2); else if (P.mode === 'sit' || MOUNT.on) avPlay(player, 'Sit', .2); if (P.mode === 'lie') avPlay(player, 'Idle', .2);
     if (P.mode === 'walk' && P.animLock > 0) avPlay(player, P.animName, .1);
     else if (P.mode === 'walk' && !MOUNT.on) { const pushing = smb ? plSpd > .6 : roll && roll.phase === 'roll' && Math.hypot(P.pos.x - roll.ball.position.x, P.pos.z - roll.ball.position.z) < roll.r + 2.4 && plSpd > .6;
       const skating = SK.on && onIce(P.pos.x, P.pos.z);
@@ -4781,12 +4783,25 @@ const SLED = { top: null, path: [], len: 0 };
       add(scene, new THREE.CylinderGeometry(.06, .06, 2, 6), M.black, fx, p.y + 1, p.z); const fl = add(scene, new THREE.PlaneGeometry(.9, .6), new THREE.MeshStandardMaterial({ color: fc, side: THREE.DoubleSide, emissive: fc, emissiveIntensity: .3 }), fx + .45, p.y + 1.7, p.z); fl.rotation.y = Math.PI / 2; }
     return L; });
   SLED.curve = SLED.lanes[0].curve; SLED.len = SLED.lanes[0].len;
-  const hl = makeLabel('썰매 언덕', '썰매 두 대 · 길~게 슝~ 내려와요', 9); hl.position.set(C.x + 8, cy + HH + 9, hz0); scene.add(hl);
-  // 언덕 아래 썰매 두 대 (타면 그 썰매가 꼭대기로 올라가요)
+  const hl = makeLabel('썰매 언덕', '썰매 세 대 · 길~게 슝~ 내려와요', 9); hl.position.set(C.x + 8, cy + HH + 9, hz0); scene.add(hl);
+  // 언덕 아래 출발 자리: 썰매 세 대가 나란히 기다려요 (v7.6, 타면 그 썰매가 꼭대기로 올라가요)
   SLED.parked = [];
-  [0, 1].forEach(li => { const sp = new THREE.Vector3(C.x + 8 + (li ? 15 : -15), cy, C.z - 7); SLED.parked[li] = { p: sp, m: null };
-    whenTown(() => { const m = townPart(10, .9); if (m) { m.position.copy(sp); m.rotation.y = Math.PI / 2 + (li ? -.35 : .35); scene.add(m); SLED.parked[li].m = m; } });
-    SHOPS.push({ id: li ? 'sled2' : 'sled', title: `썰매 언덕 · ${li ? '초록' : '빨강'} 줄 썰매`, p: sp, r: 4.5, btns: () => [[`🛷 ${li + 1}번 썰매 타기`, () => startSled(li)]] }); });
+  [-3.2, 0, 3.2].forEach((ox, i) => { const sp = new THREE.Vector3(C.x + 8 + ox, cy, C.z - 3.5); SLED.parked[i] = { p: sp, m: null };
+    whenTown(() => { const m = townPart(10, .95); if (m) { m.position.copy(sp); m.rotation.y = -Math.PI / 2; scene.add(m); SLED.parked[i].m = m; } });   // 둥근 앞코가 언덕(북쪽)을 봐요
+    SHOPS.push({ id: i ? 'sled' + (i + 1) : 'sled', title: `눈썰매 타는 곳 · ${i + 1}번 썰매`, p: sp, r: 2.2, btns: () => [[`🛷 ${i + 1}번 썰매 타기`, () => startSled(i)]] }); });
+  // '눈썰매 타는 곳' 나무 안내판 (SIGNS_ON 과 상관없이 늘 보여요 · 사용자 요청)
+  { const sb = new THREE.Group(); sb.position.set(C.x + 8, cy, C.z - 8.6); scene.add(sb); SLED.sign = sb;
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x8a4320, roughness: .78, emissive: 0x2a0d04, emissiveIntensity: .35 });
+    [-4.1, 4.1].forEach(x => add(sb, new THREE.CylinderGeometry(.22, .28, 6.4, 10), woodM, x, 3.2, -.1));
+    add(sb, new THREE.BoxGeometry(9.4, 3.6, .3), woodM, 0, 5.2, -.12);
+    const W = 1024, H = 392, draw = g => { g.clearRect(0, 0, W, H); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#fff8ec'); gr.addColorStop(1, '#ffe6c8'); g.fillStyle = gr; rr(g, 10, 10, W - 20, H - 20, 46); g.fill(); g.lineWidth = 14; g.strokeStyle = '#c8202c'; g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; const fit = (t, px, y, col) => { g.font = `${px}px Jua, "Gowun Dodum", sans-serif`; const w = g.measureText(t).width; if (w > W - 170) { px = Math.floor(px * (W - 170) / w); g.font = `${px}px Jua, "Gowun Dodum", sans-serif`; } g.fillStyle = col; g.fillText(t, W / 2, y); };
+      fit('🛷 눈썰매 타는 곳', 150, 150, '#b3141f'); fit('썰매 앞에 가서 「타기」를 눌러요!', 70, 290, '#2e5a3a'); };
+    const tex = canvasTex(W, H, draw); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { draw(tex.userData.canvas.getContext('2d')); tex.needsUpdate = true; });
+    add(sb, new THREE.PlaneGeometry(9, 9 * H / W), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true, color: 0xe6e6e6 }), 0, 5.2, .05);
+    const lp = []; for (let k = 0; k <= 30; k++) { const t = k / 30; lp.push(new THREE.Vector3(-4.7 + t * 9.4, 7.15, .1), new THREE.Vector3(-4.7 + t * 9.4, 3.25, .1)); } for (let k = 1; k < 8; k++) { const y = 3.25 + k / 8 * 3.9; lp.push(new THREE.Vector3(-4.7, y, .1), new THREE.Vector3(4.7, y, .1)); } sb.add(lightPoints(lp, 'warm', .55));
+    add(sb, new THREE.SphereGeometry(.42, 14, 10), M.red, -4.1, 6.6, 0); add(sb, new THREE.SphereGeometry(.42, 14, 10), M.red, 4.1, 6.6, 0);
+    setTimeout(() => [-4.1, 4.1].forEach(x => PROP_BLK.push({ x: sb.position.x + x, z: sb.position.z, r: .4, y: cy })), 0); }
   // 가게 거리 (남쪽, 언덕 아래): 어묵 · 호빵 · 트리 양초 · 하트 자판기 · 굿즈샵
   const street = (x, z) => new THREE.Vector3(C.x + x, cy, C.z + z);
   const face = p => Math.atan2(C.x - p.x, (C.z - 6) - p.z);
@@ -4830,18 +4845,30 @@ function skateOff() { SK.on = false; SK.shoes.forEach(g => g.parent && g.parent.
 const sled = { t: 0, phase: '', mesh: null, v: 0, lane: 0 }; let SLED_SEAT = .42;
 function startSled(li) {
   if (P.mode !== 'walk') return; if (SK.on) skateOff(); dropItem();
-  li = li ? 1 : 0; sled.lane = li; const L = SLED.lanes[li]; SLED.curve = L.curve; SLED.len = L.len; const pk = SLED.parked[li]; if (pk && pk.m) pk.m.visible = false;
+  const si = li | 0; sled.lane = si; li = si === 0 ? 0 : si === 2 ? 1 : (SLED.lastLane ? 0 : 1); SLED.lastLane = li; const L = SLED.lanes[li]; SLED.curve = L.curve; SLED.len = L.len; const pk = SLED.parked[si]; if (pk && pk.m) pk.m.visible = false;
   P.mode = 'sled'; sled.phase = 'up'; sled.t = 0; sled.d = 0; sled.v = 2; const m = townPart(10, 1.1) || (() => { const g = new THREE.Group(); add(g, new THREE.BoxGeometry(1, .2, 1.8), M.red, 0, .2, 0); return g; })(); sled.mesh = m; scene.add(m);
+  { m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()); sled.front = m.worldToLocal(new THREE.Vector3(bb.min.x + sz.x * .1, bb.min.y + sz.y * .6, (bb.min.z + bb.max.z) / 2)); }   // 밧줄 달린 앞코 (모델 -x 쪽)
+  sledRopeOff(); sled.ropes = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.BufferGeometry(), sledRopeMat); r.frustumCulled = false; scene.add(r); return r; });
   player.userData.seatedPose = true; elfSeat(player, true); { const w = player.userData.body, bb = new THREE.Box3().setFromObject(m); if (w) w.position.y += (bb.max.y - bb.min.y) * SLED_SEAT; } $('#act').hidden = true; $('#fade').style.opacity = 1; sfx('portal');
   setTimeout(() => { sled.phase = 'go'; $('#fade').style.opacity = 0; say('꽉 잡으렴! 썰매 출발~!', 2.5); }, 450);
+}
+// 썰매 줄: 앞코 고리에서 두 손까지 줄 두 가닥 (v7.6 사용자 요청: 줄을 잡고 타기)
+const sledRopeMat = new THREE.MeshStandardMaterial({ color: 0xf0d49a, roughness: .9, emissive: 0x4a3010, emissiveIntensity: .35 });
+function sledRopeOff() { (sled.ropes || []).forEach(r => { scene.remove(r); r.geometry.dispose(); }); sled.ropes = null; }
+function sledRopeTick() {
+  if (!sled.ropes || !sled.mesh || !sled.front) return; sled.mesh.updateMatrixWorld(true); player.position.copy(P.pos); player.rotation.y = P.facing; player.updateMatrixWorld(true);   // 이번 프레임 자리로 먼저 옮겨서 줄이 손에 딱 붙게
+  const f = sled.mesh.localToWorld(sled.front.clone());
+  ['hand.L', 'hand.R'].forEach((n, k) => { const b = plBone(n); const h = b ? b.getWorldPosition(new THREE.Vector3()) : P.pos.clone().add(new THREE.Vector3(0, .9, 0));
+    const mid = f.clone().lerp(h, .5); mid.y -= .1; const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([f, mid, h]), 10, .028, 5, false); const r = sled.ropes[k]; r.geometry.dispose(); r.geometry = g; });
 }
 function sledTick(dt) {
   if (sled.phase === 'up') { P.pos.copy(SLED.curve.getPointAt(0)); return; }
   const u0 = Math.min(1, sled.d / SLED.len); const tg = SLED.curve.getTangentAt(Math.min(.999, u0)); sled.v = Math.max(3, Math.min(19, sled.v + (-tg.y * 22 - .6) * dt)); if (SLED.len - sled.d < 15) sled.v = Math.max(2, sled.v - 10 * dt);
   sled.d += sled.v * dt; const u = Math.min(1, sled.d / SLED.len); const p = SLED.curve.getPointAt(u); P.pos.copy(p); P.facing = Math.atan2(tg.x, tg.z);
-  sled.mesh.position.copy(p).add(new THREE.Vector3(0, -.1, 0)); sled.mesh.rotation.set(0, P.facing + Math.PI / 2, 0);  // 썰매 앞(밧줄 달린 둥근 코)이 내려가는 쪽으로 sled.mesh.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y))) * -1);
+  sled.mesh.position.copy(p).add(new THREE.Vector3(0, -.1, 0)); sled.mesh.rotation.set(0, P.facing + Math.PI / 2, 0); sled.mesh.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y))) * -1);  // 썰매 앞(밧줄 달린 둥근 코)이 내려가는 쪽으로
+  sledRopeTick();
   camYaw += (P.facing + Math.PI - camYaw + Math.PI * 3) % (Math.PI * 2) - Math.PI > 0 ? 0 : 0; if (Math.random() < .5) emitDust(p.clone().add(new THREE.Vector3(R(-.4, .4), .1, 0)), new THREE.Vector3(R(-.6, .6), R(.5, 1.4), R(-.6, .6)), 1.2, .3);
-  if (u >= 1) { starAdd(1, '썰매 언덕'); P.mode = 'walk'; P.pos.y = WINT.c.y; P.vy = 0; P.onGround = true; player.userData.seatedPose = false; elfSeat(player, false); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; toast('썰매 도착! 한 번 더 타 볼까요?'); const m = sled.mesh, pk = SLED.parked[sled.lane]; setTimeout(() => { scene.remove(m); if (pk && pk.m) pk.m.visible = true; }, 2500); sled.mesh = null; }
+  if (u >= 1) { starAdd(1, '썰매 언덕'); P.mode = 'walk'; P.pos.y = WINT.c.y; P.vy = 0; P.onGround = true; player.userData.seatedPose = false; elfSeat(player, false); avPlay(player, 'Cheer'); P.animLock = 1.4; P.animName = 'Cheer'; toast('썰매 도착! 한 번 더 타 볼까요?'); sledRopeOff(); const m = sled.mesh, pk = SLED.parked[sled.lane]; setTimeout(() => { scene.remove(m); if (pk && pk.m) pk.m.visible = true; }, 2500); sled.mesh = null; }
 }
 // 먹거리
 function propPart(i, h) {
@@ -7180,8 +7207,8 @@ function cafeBuy(k) {
   for (let i = 0; i < 4; i++) add(g, new THREE.CylinderGeometry(.07, .07, .025, 12), new THREE.MeshStandardMaterial({ color: 0xc08040 }), .95, 1.4 + i * .06, HD + .2).rotation.x = .3;
   // 빨강·하양 줄무늬 차양
   const stripe = canvasTex(256, 64, c => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff8ee' : '#d6303a'; c.fillRect(i * 32, 0, 32, 64); } });
-  const aw = add(g, new THREE.PlaneGeometry(4.4, 1.3), new THREE.MeshStandardMaterial({ map: stripe, side: THREE.DoubleSide, roughness: .8, emissive: 0x401010, emissiveIntensity: .3 }), -.55, 2.6, HD + .6); aw.rotation.x = -1.0;
-  for (let i = 0; i < 11; i++) { const sc = add(g, new THREE.CircleGeometry(.2, 12, 0, Math.PI), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xfff8ee : 0xd6303a, side: THREE.DoubleSide, roughness: .8 }), -2.55 + i * .4, 2.08, HD + 1.14); sc.rotation.z = Math.PI; }
+  const aw = add(g, new THREE.PlaneGeometry(4.4, 1.3), new THREE.MeshStandardMaterial({ map: stripe, side: THREE.DoubleSide, roughness: .8, emissive: 0x401010, emissiveIntensity: .3 }), -.55, 3.02, HD + .6); aw.rotation.x = -1.0;   // v8.0 바리스타 얼굴이 보이게 차양을 조금 높였어요
+  for (let i = 0; i < 11; i++) { const sc = add(g, new THREE.CircleGeometry(.2, 12, 0, Math.PI), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xfff8ee : 0xd6303a, side: THREE.DoubleSide, roughness: .8 }), -2.55 + i * .4, 2.5, HD + 1.14); sc.rotation.z = Math.PI; }
   // 지붕 (빨간 박공 + 눈)
   [-1, 1].forEach(s => { const r = add(g, new THREE.BoxGeometry(HW * 2 + .9, .2, 2.95), roofM, 0, HH + .2 + .7, s * 1.25); r.rotation.x = s * .5;
     const sn = add(g, new THREE.BoxGeometry(HW * 2 + .95, .14, 2.8), M.snow, 0, HH + .2 + .84, s * 1.2); sn.rotation.x = s * .5; });
@@ -7221,9 +7248,10 @@ function cafeBuy(k) {
   // 부딪힘: 가게 몸통
   for (let i = -3; i <= 3; i++) [-1.1, .9].forEach(z => { const p = W(i * 1.05, z); PROP_BLK.push({ x: p.x, z: p.z, r: 1.15, y: cy }); });
   // 바리스타 요정 (카운터 안)
-  const bp = W(-.9, HD - .75); const by = cy + .2;
+  const bp = W(-.9, HD - .55); const by = cy + .2 + .55;   // v8.0 나무 상자 발판 위에 올라서서 카운터 위로 얼굴이 보여요
+  { const st = add(g, new THREE.BoxGeometry(.8, .55, .7), woodL, -.9, .2 + .275, HD - .55); add(st, new THREE.BoxGeometry(.82, .06, .72), wood, 0, .2, 0); add(st, new THREE.BoxGeometry(.82, .06, .72), wood, 0, -.2, 0); }
   { const a = makeAvatar(0x8a4a2a); a.position.set(bp.x, by, bp.z); a.rotation.y = ry; scene.add(a); const tag = makeNameTag('바리스타 요정', '', 2.6); tag.position.set(0, 2.15, 0); a.add(tag);
-    SHOPNPC.push({ a, yaw0: ry, name: '바리스타 요정', line: '어서 와요~ 따끈한 커피 한 잔 어때요? 별사탕 1개예요!', near: false, t: 0 }); CAFE.npc = a; CAFE.npcName = '바리스타 요정'; }
+    SHOPNPC.push({ a, yaw0: ry, name: '바리스타 요정', line: '안녕, 따뜻한 차로 줄까?', near: false, t: 0 }); CAFE.npc = a; CAFE.npcName = '바리스타 요정'; }
   // 주문하는 자리 (카운터 앞)
   const op = W(-.6, HD + 1.5);
   CAMPVM.push({ id: 'cafe', title: '☕ 별빛 커피숍 · 별사탕 1개', p: op, r: 2.8, btns: () => handItem && handItem.kind === 'food' && !handItem.done ? [] : CAFE.menu.map(([lab], k) => [`${lab} · 🍬1`, () => cafeBuy(k)]) });
@@ -9058,18 +9086,38 @@ const KTEX = KITES.map(k => canvasTex(256, 256, (g, W) => drawKite(g, W, k.id)))
 const BOW_TEX = KITES.map(k => canvasTex(64, 64, (g, W) => { g.fillStyle = k.tail[1]; g.beginPath(); g.moveTo(32, 32); g.lineTo(4, 12); g.lineTo(4, 52); g.closePath(); g.fill(); g.beginPath(); g.moveTo(32, 32); g.lineTo(60, 12); g.lineTo(60, 52); g.closePath(); g.fill(); g.fillStyle = k.tail[0]; g.beginPath(); g.arc(32, 32, 7, 0, 6.3); g.fill(); g.strokeStyle = '#2b1416'; g.lineWidth = 3; g.stroke(); }));
 const lineMat = new THREE.LineBasicMaterial({ color: 0xfff4e0, transparent: true, opacity: .8 });
 const NSEG = 18, NTAIL = 9;
-function makeKite(kind, size = 2.4) {
+// 소망 글씨: 연 얼굴 가운데 흰 띠에 손글씨로 써요 (줄 나눔 8글자씩 3줄까지)
+function wishLines(t) { const ch = [...String(t || '')], out = []; let cur = '';
+  for (const c of ch) { if (cur.length >= 8 || (c === ' ' && cur.length >= 5)) { out.push(cur.trim()); cur = c === ' ' ? '' : c; } else cur += c; }
+  if (cur.trim()) out.push(cur.trim()); return out.slice(0, 3); }
+function drawWish(g, W, kind, wish) { drawKite(g, W, KITES[kind].id); const ls = wishLines(wish); if (!ls.length) return;
+  const fs = W * (ls.length === 1 ? .15 : ls.length === 2 ? .12 : .1), lh = fs * 1.12, bh = lh * ls.length + fs * .45, by = W * .5 - bh / 2 + (kind === 2 ? W * .14 : 0);
+  g.font = `700 ${fs}px "Gaegu","Nanum Pen Script",sans-serif`; const bw = Math.min(W * .9, Math.max(...ls.map(l => g.measureText(l).width)) + fs * .9);
+  g.fillStyle = 'rgba(255,255,255,.9)'; rr(g, (W - bw) / 2, by, bw, bh, fs * .35); g.fill(); g.lineWidth = W * .012; g.strokeStyle = KITES[kind].col; g.stroke();
+  g.fillStyle = '#3a1020'; g.textAlign = 'center'; g.textBaseline = 'middle'; ls.forEach((l, i) => g.fillText(l, W / 2, by + fs * .22 + lh * (i + .5), bw - fs * .3)); }
+function wishTex(kind, wish) { const t = canvasTex(512, 512, (g, W) => drawWish(g, W, kind, wish)); fontReady().then(() => { const c = t.userData.canvas; drawWish(c.getContext('2d'), 512, kind, wish); t.needsUpdate = true; }); return t; }
+const fontReady = () => Promise.race([Promise.resolve(document.fonts && document.fonts.load('700 60px "Gaegu"', '소망가')).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+// 하늘 높이 떠도 읽히게: 연 아래에 늘 같은 크기로 보이는 말풍선 글씨
+function wishLabel(wish, who) { const tex = canvasTex(640, 150, (g, W, H) => {}); const draw = () => { const c = tex.userData.canvas, g = c.getContext('2d'), W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+    const txt = '💭 ' + wish, sub = who ? who + '의 소망' : ''; g.font = `700 54px "Gaegu","Nanum Pen Script",sans-serif`; const tw = Math.min(W - 30, g.measureText(txt).width + 50), x = (W - tw) / 2;
+    g.fillStyle = 'rgba(255,255,255,.92)'; rr(g, x, 8, tw, sub ? 98 : 84, 26); g.fill(); g.lineWidth = 5; g.strokeStyle = '#2b1416'; g.stroke();
+    g.fillStyle = '#3a1020'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, sub ? 42 : 50, tw - 30);
+    if (sub) { g.font = `700 28px "Gaegu",sans-serif`; g.fillStyle = '#c0306a'; g.fillText(sub, W / 2, 84, tw - 30); } tex.needsUpdate = true; };
+  draw(); fontReady().then(draw);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, fog: false })); sp.renderOrder = 5; sp.center.set(.5, 1); scene.add(sp); return sp; }
+function makeKite(kind, size = 2.4, wish = '', who = '') {
   const g = new THREE.Group();
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: KTEX[kind], transparent: true, alphaTest: .3, side: THREE.DoubleSide, fog: false })); g.add(face);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: wish ? wishTex(kind, wish) : KTEX[kind], transparent: true, alphaTest: .3, side: THREE.DoubleSide, fog: false })); g.add(face);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(KITES[kind].col), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.scale.setScalar(size * 2.2); glow.position.z = -.05; g.add(glow);
   scene.add(g);
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: NSEG + 1 }, () => new THREE.Vector3())), lineMat); line.frustumCulled = false; scene.add(line);
   const tailPts = Array.from({ length: NTAIL }, () => new THREE.Vector3());
   const tailLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: NTAIL }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: new THREE.Color(KITES[kind].tail[1]) })); tailLine.frustumCulled = false; scene.add(tailLine);
   const bows = tailPts.map((_, i) => { if (i === 0 || i % 2) return null; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BOW_TEX[kind], transparent: true, depthWrite: false, fog: false })); s.scale.setScalar(size * .32); scene.add(s); return s; });
-  const o = { kind, size, g, line, tailLine, tailPts, bows, pos: new THREE.Vector3(), placed: false, seed: Math.random() * 10 };
-  o.set = vis => { g.visible = line.visible = tailLine.visible = vis; bows.forEach(b => b && (b.visible = vis)); };
-  o.dispose = () => { [g, line, tailLine].concat(bows.filter(Boolean)).forEach(m => scene.remove(m)); line.geometry.dispose(); tailLine.geometry.dispose(); };
+  const lab = wish ? wishLabel(wish, who) : null;
+  const o = { kind, size, g, line, tailLine, tailPts, bows, lab, face, wish, pos: new THREE.Vector3(), placed: false, seed: Math.random() * 10 };
+  o.set = vis => { g.visible = line.visible = tailLine.visible = vis; bows.forEach(b => b && (b.visible = vis)); if (lab) lab.visible = vis; };
+  o.dispose = () => { [g, line, tailLine, lab].concat(bows.filter(Boolean)).forEach(m => m && scene.remove(m)); line.geometry.dispose(); tailLine.geometry.dispose(); if (face.material.map !== KTEX[kind]) face.material.map.dispose(); if (lab) lab.material.map.dispose(); };
   return o;
 }
 // 바람: 모두 같은 시계로 계산해서 친구 화면에서도 비슷하게 불어요
@@ -9091,6 +9139,7 @@ function placeKite(o, hand, L, th, t, dt, extraPh = 0) {
   const seg = o.size * .42, tp = o.tailLine.geometry.attributes.position;
   for (let i = 0; i < NTAIL; i++) { const p = o.tailPts[i]; p.copy(tail0).addScaledVector(flow, seg * i).addScaledVector(side, Math.sin(t * 6 - i * .8 + o.seed) * .12 * i).addScaledVector(UP, Math.cos(t * 5 - i * .9) * .06 * i); tp.setXYZ(i, p.x, p.y, p.z); if (o.bows[i]) o.bows[i].position.copy(p); }
   tp.needsUpdate = true;
+  if (o.lab) { o.lab.position.copy(o.pos); o.lab.position.y -= o.size * .62; const d = o.pos.distanceTo(camera.position), k = Math.max(o.size * 1.4, d * .3) * (o.labK || 1) * (innerWidth < innerHeight ? .78 : 1); o.lab.scale.set(k, k * 150 / 640, 1); }
 }
 
 /* ---------- 꼭대기: 연 가게 + 축제 장식 연 ---------- */
@@ -9121,13 +9170,18 @@ for (let i = 0; i < 6; i++) { const a = toHubA + Math.PI + (i - 2.5) * .42, p = 
 /* ---------- 내 연 ---------- */
 const K = { on: false, kind: 0, L: 10, th: .5, o: null, low: 0, best: +(localStorage.getItem('santaworld.kite.best') || 0), mark: 0, pull: false, let: false, hi: false, h: 0 };
 const ui = document.createElement('div'); ui.id = 'kiteUI'; ui.hidden = true;
-ui.innerHTML = `<div id="kiteInfo">🪁 <b id="kiteH">0</b>m · 줄 <b id="kiteL">0</b>m · 바람 <span id="kiteW">●●○</span></div>
+ui.innerHTML = `<div id="kiteWishTag" hidden></div><div id="kiteInfo">🪁 <b id="kiteH">0</b>m · 줄 <b id="kiteL">0</b>m · 바람 <span id="kiteW">●●○</span></div>
 <div class="row"><button class="btn" id="kitePull">⬇ 당기기</button><button class="btn" id="kiteLet">⬆ 줄 풀기</button></div><button class="btn" id="kiteStop">그만 날리기</button>`;
 document.body.appendChild(ui);
 const dlg = document.createElement('div'); dlg.id = 'kiteDlg'; dlg.hidden = true;
-dlg.innerHTML = `<div class="kd"><button class="gx" id="kiteX" aria-label="닫기">✕</button><h2>🪁 어떤 연을 날릴까요?</h2><p>별사탕 <b>3개</b>로 연 하나를 빌려 바람에 날려요.<br>당기면 높이 솟고, 줄을 풀면 멀리멀리 날아가요!</p><div class="picks"></div><p class="best"></p></div>`;
+dlg.innerHTML = `<div class="kd"><button class="gx" id="kiteX" aria-label="닫기">✕</button><h2>🪁 어떤 연을 날릴까요?</h2><p>별사탕 <b>3개</b>로 연 하나를 빌려 바람에 날려요.<br>당기면 높이 솟고, 줄을 풀면 멀리멀리 날아가요!</p><div class="picks"></div><p class="best"></p>
+<div class="step2" hidden><canvas id="kitePv" width="256" height="256"></canvas>
+<label class="wl" for="kiteWish">💭 연에 소망을 적어 띄워요 <small>(안 적어도 돼요)</small></label>
+<input id="kiteWish" maxlength="24" autocomplete="off" placeholder="예) 우리 가족 늘 건강하게!">
+<label class="sh"><input type="checkbox" id="kiteShare" checked> 언덕에 온 친구들에게도 보여 주기</label>
+<div class="row2"><button class="btn" id="kiteBack" type="button">← 다른 연</button><button class="btn primary" id="kiteGo" type="button">🪁 그냥 날리기</button></div></div></div>`;
 document.body.appendChild(dlg);
-KITES.forEach((k, i) => { const b = document.createElement('button'); b.className = 'kp'; b.innerHTML = `<i style="background-image:url(${KTEX[i].userData.canvas.toDataURL()})"></i><span>${k.nm}</span>`; b.addEventListener('click', () => kiteStart(i)); dlg.querySelector('.picks').appendChild(b); });
+KITES.forEach((k, i) => { const b = document.createElement('button'); b.className = 'kp'; b.innerHTML = `<i style="background-image:url(${KTEX[i].userData.canvas.toDataURL()})"></i><span>${k.nm}</span>`; b.addEventListener('click', () => kiteChoose(i)); dlg.querySelector('.picks').appendChild(b); });
 { const st = document.createElement('style'); st.textContent = `
 #kiteDlg{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(14,26,48,.6);padding:14px;box-sizing:border-box}
 #kiteDlg[hidden],#kiteUI[hidden]{display:none!important}
@@ -9138,6 +9192,13 @@ KITES.forEach((k, i) => { const b = document.createElement('button'); b.classNam
 #kiteDlg .kp{border:3px solid #2b1416;background:#fff;box-shadow:3px 3px 0 #2b1416;padding:8px 2px 6px;cursor:pointer;font:inherit;font-size:17px;color:#2b1416;display:flex;flex-direction:column;align-items:center;gap:4px}
 #kiteDlg .kp:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2b1416}
 #kiteDlg .kp i{width:58px;height:58px;background-size:contain;background-repeat:no-repeat;background-position:center}
+#kiteDlg .step2{display:flex;flex-direction:column;align-items:center;gap:8px}#kiteDlg .step2[hidden]{display:none}
+#kitePv{width:150px;height:150px;animation:kiteBob 2.4s ease-in-out infinite}@keyframes kiteBob{50%{transform:translateY(-6px) rotate(3deg)}}
+#kiteDlg .wl{font-size:19px;font-weight:700}#kiteDlg .wl small{font-size:15px;color:#4a6a8a;font-weight:400}
+#kiteWish{width:100%;box-sizing:border-box;border:3px solid #2b1416;padding:9px 12px;font:700 21px 'Gaegu',sans-serif;background:#fff;color:#3a1020;text-align:center}
+#kiteDlg .sh{font-size:16px;display:flex;gap:6px;align-items:center}#kiteDlg .sh input{width:18px;height:18px}
+#kiteDlg .row2{display:flex;gap:10px;justify-content:center;margin-top:2px}#kiteDlg .row2 .btn{font-size:18px;padding:10px 16px;white-space:nowrap}
+#kiteWishTag{font-family:'Gaegu',var(--display);font-size:18px;font-weight:700;background:#fff6fb;color:#a3123f;border:3px solid #2b1416;box-shadow:3px 3px 0 #2b1416;padding:2px 12px;max-width:min(320px,calc(100vw - 30px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #kiteUI{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 128px);display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none}
 #kiteUI>*{pointer-events:auto}
 #kiteInfo{font-family:'Gaegu',var(--display);font-size:19px;background:rgba(255,255,255,.92);color:#1d3a5a;border:3px solid #2b1416;box-shadow:3px 3px 0 #2b1416;padding:3px 12px;white-space:nowrap}
@@ -9155,23 +9216,43 @@ const $k = id => document.getElementById(id);
 function holdBtn(el, key) { const on = e => { e.preventDefault(); e.stopPropagation(); K[key] = true; el.classList.add('on'); }, off = e => { K[key] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, off)); el.addEventListener('contextmenu', e => e.preventDefault()); }
 holdBtn($k('kitePull'), 'pull'); holdBtn($k('kiteLet'), 'let');
-$k('kiteStop').addEventListener('click', e => { e.stopPropagation(); kiteEnd(); canvas.focus(); });
+$k('kiteStop').addEventListener('click', e => { e.stopPropagation(); if (K.wish) kiteEnd('💫 소망을 담은 연이 하늘 너머로 날아갔어요. 꼭 이루어지길!', true); else kiteEnd(); canvas.focus(); });
 $k('kiteX').addEventListener('click', () => { dlg.hidden = true; canvas.focus(); });
+// 2단계: 고른 연에 소망 적기 (미리보기에 바로 써져요)
+let pick_ = 0;
+const pvDraw = () => { const c = $k('kitePv'), g = c.getContext('2d'); drawWish(g, 256, pick_, $k('kiteWish').value.trim()); const has = !!$k('kiteWish').value.trim(); $k('kiteGo').textContent = has ? '💭 소망 띄우기' : '🪁 그냥 날리기'; };
+function kiteStep(two) { dlg.querySelector('.picks').hidden = two; dlg.querySelector('.kd>p').hidden = two; dlg.querySelector('.best').hidden = two; dlg.querySelector('.step2').hidden = !two; dlg.querySelector('h2').textContent = two ? `${KITES[pick_].ic} ${KITES[pick_].nm}에 소망 적기` : '🪁 어떤 연을 날릴까요?'; }
+function kiteChoose(i) { pick_ = i; kiteStep(true); pvDraw(); fontReady().then(pvDraw); setTimeout(() => { try { $k('kiteWish').focus({ preventScroll: true }); } catch (e) {} }, 60); }
+$k('kiteWish').addEventListener('input', pvDraw);
+$k('kiteWish').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); $k('kiteGo').click(); } if (e.key === 'Escape') { dlg.hidden = true; canvas.focus(); } });
+$k('kiteBack').addEventListener('click', () => kiteStep(false));
+$k('kiteGo').addEventListener('click', () => { const w = [...$k('kiteWish').value.replace(/\s+/g, ' ').trim()].slice(0, 24).join(''), sh = $k('kiteShare').checked, ok = window.__note && window.__note.okText;
+  if (w && sh && ok && !ok(w)) { toast('친구들에게 보이는 소망엔 거친 말·주소·전화번호를 쓸 수 없어요. 나만 보려면 체크를 꺼 주세요 💗'); return; }
+  kiteStart(pick_, w, sh); });
 dlg.addEventListener('click', e => { if (e.target === dlg) { dlg.hidden = true; canvas.focus(); } });
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (!dlg.hidden && e.code === 'Escape') { dlg.hidden = true; return; } if (!K.on) return; if (e.code === 'KeyQ') { K.pull = true; e.preventDefault(); } if (e.code === 'KeyR') { K.let = true; e.preventDefault(); } });
 addEventListener('keyup', e => { if (e.code === 'KeyQ') K.pull = false; if (e.code === 'KeyR') K.let = false; });
 
-function kiteOpen() { dlg.querySelector('.best').textContent = K.best > 0 ? `내 최고 기록: 하늘 ${K.best}m` : '바람을 잘 타면 구름까지 올라가요!'; dlg.hidden = false; $('#act').hidden = true; }
-function kiteStart(i) {
+function kiteOpen() { kiteStep(false); dlg.querySelector('.best').textContent = K.best > 0 ? `내 최고 기록: 하늘 ${K.best}m` : '바람을 잘 타면 구름까지 올라가요!'; dlg.hidden = false; $('#act').hidden = true; }
+function kiteStart(i, wish = '', share = true) {
   if (!starSpend(3, KITES[i].nm + ' 날리기')) { dlg.hidden = true; return; }
   dlg.hidden = true; canvas.focus();
-  if (K.o) K.o.dispose(); K.o = makeKite(i, 3); K.kind = i; K.on = true; if (window.swDex && KITES[i]) window.swDex('kite', KITES[i].id); K.L = 7; K.th = .35; K.low = 0; K.mark = Math.max(20, Math.floor(K.best / 10) * 10 + 10);
+  if (K.o) K.o.dispose(); K.wish = wish; K.share = share; K.o = makeKite(i, 3, wish); K.kind = i; K.on = true; $k('kiteWish').value = '';
+  $k('kiteWishTag').hidden = !wish; $k('kiteWishTag').textContent = '💭 ' + wish + (wish && !share ? ' (나만 보기)' : ''); $k('kiteStop').textContent = wish ? '💫 소망을 하늘로 보내기' : '그만 날리기'; if (window.swDex && KITES[i]) window.swDex('kite', KITES[i].id); K.L = 7; K.th = .35; K.low = 0; K.mark = Math.max(20, Math.floor(K.best / 10) * 10 + 10);
   ui.hidden = false; sfx('portal'); windSound(true);
   const d = WIND.dir; P.facing = Math.atan2(d.x, d.z); camYaw = Math.atan2(-d.x, -d.z); camPitch = .1; camDist = 10.5;
+  if (wish) say(pick(['소망을 적은 연이로구나! 하늘 높이 올려 보렴. 다 날리면 줄을 놓아 소망을 하늘로 보내 줄 수 있단다.', '호호호! 그 소망, 바람을 타고 꼭 이루어질 거란다. 높이높이 날려 보렴!']), 6); else
   say(pick(['바람이 솔솔 부는구나! 당기기를 톡톡 누르면 연이 높이 솟고, 줄 풀기를 누르면 멀리 날아간단다.', '호호호! 연이 바람을 탔구나. 줄을 쭉쭉 풀어서 하늘 높이 날려 보렴!']), 6);
 }
-function kiteEnd(msg) { if (!K.on) return; K.on = false; K.pull = K.let = false; ui.hidden = true; window.__kiteLook = null; windSound(false);
-  if (K.o) { K.o.dispose(); K.o = null; } toast(msg || '🪁 연을 잘 감아서 연 가게에 돌려줬어요'); pushPresence(true); }
+function kiteEnd(msg, fly) { if (!K.on) return; K.on = false; K.pull = K.let = false; ui.hidden = true; window.__kiteLook = null; windSound(false);
+  if (K.o) { if (fly) flyAway(K.o); else K.o.dispose(); K.o = null; } toast(msg || '🪁 연을 잘 감아서 연 가게에 돌려줬어요'); K.wish = ''; pushPresence(true); }
+// 줄을 놓으면 소망 연이 반짝이며 하늘 너머로 날아가요
+const FLY = [];
+function flyAway(o) { o.line.visible = false; FLY.push({ o, t: 0, v: WIND.dir.clone().multiplyScalar(4 + WIND.w * 3).setY(5) }); heartBurst(o.pos.clone()); sfx('portal'); }
+tickers.push((t, dt) => { for (let i = FLY.length - 1; i >= 0; i--) { const f = FLY[i]; f.t += dt; f.o.pos.addScaledVector(f.v, dt); f.o.g.position.copy(f.o.pos); f.o.g.rotation.z += dt * .4;
+  const a = Math.max(0, 1 - f.t / 7); f.o.face.material.opacity = a; f.o.tailLine.visible = a > .3; f.o.bows.forEach(b => b && (b.material.opacity = a)); if (f.o.lab) { f.o.lab.material.opacity = a; f.o.lab.position.copy(f.o.pos); f.o.lab.position.y -= f.o.size * .62; }
+  if (Math.random() < dt * 6) emitDust(f.o.pos.clone(), new THREE.Vector3(RV(-1, 1), RV(-1, .5), RV(-1, 1)), 1.4, .5);
+  if (f.t > 7) { f.o.face.material.opacity = 1; f.o.dispose(); FLY.splice(i, 1); } } });
 // 바람 소리 (WebAudio 잡음)
 let wn = null;
 function windSound(on) { if (!AC || !master) return; try {
@@ -9211,9 +9292,9 @@ tickers.push((t, dt) => {
 const PEER_KITES = new Map(), ph_ = new THREE.Vector3();
 tickers.push((t, dt) => {
   peers.forEach((e, id) => { const kt = e.kt; let o = PEER_KITES.get(id);
-    if (!kt || !e.a.visible) { if (o) { o.dispose(); PEER_KITES.delete(id); } return; }
-    if (o && o.kind !== kt[0]) { o.dispose(); o = null; }
-    if (!o) { o = makeKite(kt[0]); PEER_KITES.set(id, o); }
+    if (!kt || !e.a.visible) { if (o) { if (!kt && o.wish && e.a.visible) flyAway(o); else o.dispose(); PEER_KITES.delete(id); } return; }
+    if (o && (o.kind !== kt[0] || o.wish !== (e.kw || ''))) { o.dispose(); o = null; }
+    if (!o) { o = makeKite(kt[0], 2.4, e.kw || '', e.nm || '친구'); o.labK = .8; PEER_KITES.set(id, o); }
     o.L = o.L == null ? kt[1] : o.L + (kt[1] - o.L) * Math.min(1, dt * 3); o.th = o.th == null ? kt[2] : o.th + (kt[2] - o.th) * Math.min(1, dt * 3);
     placeKite(o, handOf(e.a.position, e.a.rotation.y, ph_), o.L, o.th, t, dt); });
   PEER_KITES.forEach((o, id) => { if (!peers.has(id)) { o.dispose(); PEER_KITES.delete(id); } });
@@ -9222,7 +9303,7 @@ let actionKite = false;
 ACT_EXTRA.kite = '🪁 연 날리기 (별사탕 3개)'; ACT_FN.kite = kiteOpen;
 ACT_PROBES.push(() => { if (K.on || P.mode !== 'walk' || !P.onGround) return null; return Math.hypot(P.pos.x - STALL.x, P.pos.z - STALL.z) < 3.2 && Math.abs(P.pos.y - TOPY) < 1.2 ? 'kite' : null; });
 SPAWNS.kite = () => teleport(new THREE.Vector3(KC.x + Math.cos(toHubA) * 1.2, TOPY + .1, KC.z + Math.sin(toHubA) * 1.2), Math.atan2(Math.cos(toHubA), Math.sin(toHubA)));
-window.__kite = { K, KC, TOPY, STALL, WIND, kiteStart, kiteEnd, kiteOpen, PEER_KITES, DECO, pres: () => K.on && K.o ? [K.kind, Math.round(K.L), +K.th.toFixed(2)] : 0 };
+window.__kite = { K, KC, TOPY, STALL, WIND, kiteStart, kiteEnd, kiteOpen, PEER_KITES, DECO, pres: () => K.on && K.o ? [K.kind, Math.round(K.L), +K.th.toFixed(2)] : 0, wish: () => K.on && K.share ? K.wish || '' : '', makeKite, flyAway, FLY };
 })();
 
 

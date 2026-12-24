@@ -100,7 +100,7 @@ function placeOf(d) { // 특별한 날은 장소가 정해져 있어요
   const m = d.getMonth() + 1, dd = d.getDate(), P = k => PLACES.find(p => p.go === k);
   if (m === 12 && dd === 17) return Object.assign({}, P('bear'), { why: '오후 3시에 하트곰이 오로라 사이로 선물을 들고 와요' });
   if (m === 12 && dd === 24) return Object.assign({}, P('stage'), { why: '밤 10시 공룡소녀 크리스마스 라이브!' });
-  if (m === 12 && dd === 25) return Object.assign({}, P('camp'), { why: '크리스마스엔 모닥불 곁에서 다 같이 코코아를' });
+  if (m === 12 && dd === 25) return Object.assign({}, P('stage'), { why: '낮 12시 25분 공룡소녀 앵콜 공연! 친구들도 다 같이 노래해요' });
   if (m === 1 && dd === 1) return Object.assign({}, P('sea'), { why: '새해 첫 해가 눈꽃바다에서 떠올라요' });
   const r = rng('place-' + dk(d)); return PLACES[Math.floor(r() * PLACES.length)];
 }
@@ -130,6 +130,7 @@ function eventsOn(d) {
   const after = (mm, ddd) => (y > 2026) || (y === 2026 && (m > mm || (m === mm && dd >= ddd)));
   if (m === 12 && dd === 17 && y === 2026) out.push(['🌌', '오후 3:00', '핑크 오로라 · 하트곰 선물 인사']);
   if (m === 12 && dd === 24) out.push(['🦖', '밤 10:00', '공룡소녀 크리스마스 라이브']);
+  if (m === 12 && dd === 25) out.push(['🦖', '낮 12:25', '공룡소녀 앵콜 공연 · 친구들과 다 같이 「산타할아버지는 모르신대」']);
   out.push(['🎆', '밤 11:00', '하늘쇼 (폭죽 · 드론 · 썰매 홀로그램)']);
   if (after(12, 18)) out.push(['🌌', '밤 11:05', '핑크 오로라 · 하트곰 인사']);
   if (m === 12 && dd === 25) out.push(['🎄', '하루 종일', '메리 크리스마스! 출석 선물 별사탕 10개']);

@@ -617,6 +617,22 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   #menu,#treeDlg{right:calc(env(safe-area-inset-right,0px) + 52px)}
   #bubble{top:calc(env(safe-area-inset-top,0px) + 104px);font-size:13px;line-height:1.4;padding:6px 12px;max-width:calc(100vw - 96px)}
 }
+/* v7.4 말주머니·대화 기록: 흰색 반투명 + 진한 글씨로 화면을 덜 가리게 */
+#bubble{padding:9px 16px;border:1.5px solid rgba(255,255,255,.85);border-radius:18px;background:rgba(255,255,255,.66);color:#24100a;font-size:16px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.14);pointer-events:none}
+#bubble::after{display:none}
+#bubble b{color:#a3141f}
+#chatLog div{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);color:#24100a;font-weight:600}
+#chatLog b{color:#a3141f}
+#chatForm{background:rgba(255,255,255,.6);border:1.5px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+#chatForm input{background:rgba(255,255,255,.82);border-color:rgba(60,28,14,.3);color:#24100a}
+@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+  #bubble{font-size:13px;line-height:1.35;padding:5px 11px;border-radius:14px;width:max-content;max-width:min(270px,calc(100vw - 116px))}
+  #chatLog{gap:3px;max-width:56vw}
+  #chatLog div{font-size:12px;line-height:1.3;padding:3px 8px;border-radius:10px}
+  #chatLog div:nth-last-child(n+3){display:none}
+  #chatLog b{margin-right:4px}
+  #chatForm{gap:5px;padding:5px}#chatName{width:66px}#chatInput{width:38vw}#chatForm input{padding:6px 8px}#chatForm .btn{white-space:nowrap;padding:7px 9px;margin-right:3px}
+}
 /* ===== 로딩(입장) 화면: 손글씨 서체 + 짧은 안내 ===== */
 #intro .card{font-family:'Gaegu','Nanum Pen Script',var(--body);width:min(420px,100%);padding:30px 24px 22px;text-align:center}
 #intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);margin:46px 0 8px}
@@ -3821,24 +3837,34 @@ $('#shotClose').addEventListener('click', closeSelfie);
 
 /* ---------- 말주머니 채팅: 머리 위 말풍선 + 같은 화면을 연 사람들과 실시간 ---------- */
 function wrapLines(g, text, maxW) { const out = []; let line = ''; for (const ch of text) { const t = line + ch; if (g.measureText(t).width > maxW && line) { out.push(line); line = ch; } else line = t; } if (line) out.push(line); return out.slice(0, 3); }
+// v7.4: 흰색 반투명 + 진한 글씨, 글 길이에 맞춰 폭이 줄어드는 말주머니 (금테 없음)
 function bubbleTex(text, who) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512;
-  g.font = '34px "Gowun Dodum", Jua, sans-serif'; const lines = wrapLines(g, text, 440); const h = 78 + lines.length * 44; c.height = h + 34;
-  const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#fff0b0'); gold.addColorStop(.5, '#d9a441'); gold.addColorStop(1, '#b77a1e');
-  g.fillStyle = gold; rr(g, 6, 6, 500, h - 6, 34); g.fill(); g.beginPath(); g.moveTo(226, h - 2); g.lineTo(256, h + 30); g.lineTo(286, h - 2); g.fill();
-  g.fillStyle = '#fffaf0'; rr(g, 13, 13, 486, h - 20, 28); g.fill(); g.beginPath(); g.moveTo(234, h - 8); g.lineTo(256, h + 18); g.lineTo(278, h - 8); g.fill();
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#b3202a'; g.font = '30px Jua, sans-serif'; g.fillText(who, 256, 44);
-  g.fillStyle = '#3a1c0e'; g.font = '34px "Gowun Dodum", Jua, sans-serif'; lines.forEach((l, i) => g.fillText(l, 256, 88 + i * 44));
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return { t, aspect: c.height / c.width };
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = '600 34px "Gowun Dodum", Jua, sans-serif', FW = '26px Jua, sans-serif';
+  g.font = F; const lines = wrapLines(g, text, innerWidth < innerHeight ? 350 : 440); let tw = Math.max(...lines.map(l => g.measureText(l).width));
+  g.font = FW; tw = Math.max(tw, g.measureText(who).width);
+  const w = Math.ceil(Math.max(120, tw + 48)), h = 52 + lines.length * 42, m = w / 2; c.width = w; c.height = h + 20;
+  g.beginPath(); const r = 26, a = 3, R = w - 3, B = h; g.moveTo(a + r, a); g.arcTo(R, a, R, B, r); g.arcTo(R, B, a, B, r); g.lineTo(m + 14, B); g.lineTo(m, B + 17); g.lineTo(m - 14, B); g.arcTo(a, B, a, a, r); g.arcTo(a, a, R, a, r); g.closePath();
+  g.fillStyle = 'rgba(255,255,255,.62)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#a3141f'; g.font = FW; g.fillText(who, m, 28);
+  g.fillStyle = '#24100a'; g.font = F; lines.forEach((l, i) => g.fillText(l, m, 66 + i * 42));
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { t, aspect: c.height / c.width, w };
+}
+// 가까이 있어도 말주머니가 화면을 덮지 않게: 글씨가 화면에서 이 크기(px)를 넘으면 꼬리 끝을 기준으로 줄이기
+const BUB_W = new THREE.Vector3(), BUB_S = new THREE.Vector3();
+function fitBubble(b) {
+  const sp = b.sp; if (!b.base) b.base = { x: sp.scale.x, y: sp.scale.y, foot: sp.position.y - sp.scale.y / 2 };
+  sp.getWorldPosition(BUB_W); b.obj.getWorldScale(BUB_S); const d = Math.max(.3, BUB_W.distanceTo(camera.position));
+  const px = b.base.x * BUB_S.x / b.cw * 34 * innerHeight / (2 * d * Math.tan(camera.fov * Math.PI / 360)), max = innerWidth < innerHeight ? 13.5 : 19, k = Math.min(1, max / px);
+  sp.scale.set(b.base.x * k, b.base.y * k, 1); sp.position.y = b.base.foot + b.base.y * k / 2;
 }
 const bubbles = [];
 function showBubble(obj, text, who, dur = 6) {
   if (!obj) return; if (obj.userData.bub) { obj.remove(obj.userData.bub.sp); obj.userData.bub.sp.material.map.dispose(); }
-  const { t, aspect } = bubbleTex(text, who); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false }));
-  const w = 3.3; sp.scale.set(w, w * aspect, 1); sp.position.set(0, 2.15 + w * aspect / 2, 0); sp.renderOrder = 10; obj.add(sp);
-  const b = { sp, obj, life: dur }; obj.userData.bub = b; bubbles.push(b);
+  const { t, aspect, w: cw } = bubbleTex(text, who); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false }));
+  const w = 3.3 * cw / 512; sp.scale.set(w, w * aspect, 1); sp.position.set(0, 2.15 + w * aspect / 2, 0); sp.renderOrder = 10; obj.add(sp);
+  const b = { sp, obj, cw, life: dur }; obj.userData.bub = b; bubbles.push(b);
 }
-tickers.push((t, dt) => { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.life -= dt; b.sp.material.opacity = Math.min(1, b.life / .6); if (b.life <= 0) { b.obj.remove(b.sp); b.sp.material.map.dispose(); if (b.obj.userData.bub === b) b.obj.userData.bub = null; bubbles.splice(i, 1); } } });
+tickers.push((t, dt) => { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.life -= dt; fitBubble(b); b.sp.material.opacity = Math.min(1, b.life / .6); if (b.life <= 0) { b.obj.remove(b.sp); b.sp.material.map.dispose(); if (b.obj.userData.bub === b) b.obj.userData.bub = null; bubbles.splice(i, 1); } } });
 function addLog(who, text) { const log = $('#chatLog'), d = document.createElement('div'), b = document.createElement('b'); b.textContent = who; d.append(b, document.createTextNode(text)); log.append(d); while (log.children.length > 4) log.firstChild.remove(); setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 1000); }, 9000); }
 let myName = ''; try { myName = localStorage.getItem('santaworld.name') || ''; } catch (e) {}
 if (!myName) myName = '손님' + Math.floor(100 + Math.random() * 900);

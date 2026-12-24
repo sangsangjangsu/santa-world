@@ -345,6 +345,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div id="menu" hidden>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
+  <div id="appVer" style="font-size:12px;color:var(--muted)">산타월드 버전 v8.7 (눈꽃버스 고요 버전)</div>
   <label class="toggle">🌅 내 시간대 하늘 (해가 뜨고 져요) <input type="checkbox" id="realSky" checked></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
   <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
@@ -1417,24 +1418,25 @@ function drawLabel(s) {
 
 /* ---------- 눈 & 금빛 글리터 (카메라 주변 무한 반복) ---------- */
 const snowSystems = [];
+const BUS_SNOW = { shift: { value: new THREE.Vector3() }, near: { value: 0 } };   // v8.7 버스 안: 눈송이가 버스와 같이 가고(uShift), 버스 안·바로 창밖 눈송이는 안 보이게(uNear)
 function makeSnow(count, box, size, color, twinkle) {
   const g = new THREE.BufferGeometry(); const p = new Float32Array(count * 3), s = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) { p[i * 3] = Math.random() * box; p[i * 3 + 1] = Math.random() * box; p[i * 3 + 2] = Math.random() * box; s[i * 3] = Math.random(); s[i * 3 + 1] = Math.random(); s[i * 3 + 2] = Math.random(); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(s, 3));
-  const u = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: box }, uSize: { value: size * PR }, uColor: { value: new THREE.Color().setRGB(...color) }, uDensity: { value: 1 }, uTw: { value: twinkle ? 1 : 0 } };
+  const u = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: box }, uSize: { value: size * PR }, uColor: { value: new THREE.Color().setRGB(...color) }, uDensity: { value: 1 }, uTw: { value: twinkle ? 1 : 0 }, uShift: BUS_SNOW.shift, uNear: BUS_SNOW.near };
   const m = new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, blending: twinkle ? THREE.AdditiveBlending : THREE.NormalBlending,
-    vertexShader: `uniform float uTime, uBox, uSize, uDensity; uniform vec3 uCam; attribute vec3 aSeed; varying float vA; varying float vS;
+    vertexShader: `uniform float uTime, uBox, uSize, uDensity, uNear; uniform vec3 uCam, uShift; attribute vec3 aSeed; varying float vA; varying float vS;
       void main(){ vec3 p = position;
         p.y -= uTime * (1.3 + aSeed.x * 1.6);
         p.x += sin(uTime*0.55 + aSeed.y*6.28)*1.4 + uTime*0.35;
-        p.z += cos(uTime*0.45 + aSeed.z*6.28)*1.1;
+        p.z += cos(uTime*0.45 + aSeed.z*6.28)*1.1; p += uShift;
         vec3 rel = mod(p - uCam + uBox*0.5, uBox) - uBox*0.5;
         vec4 mv = viewMatrix * vec4(uCam + rel, 1.0);
         gl_Position = projectionMatrix * mv;
         float keep = step(aSeed.z, uDensity * 0.55);
         gl_PointSize = min(28.0, keep * uSize * (0.55 + aSeed.x) * (220.0 / max(1.0, -mv.z)));
-        vA = smoothstep(uBox*0.5, uBox*0.28, length(rel)) * smoothstep(1.5, 6.0, -mv.z); vS = aSeed.y; }`,
+        vA = smoothstep(uBox*0.5, uBox*0.28, length(rel)) * smoothstep(1.5 + uNear, 6.0 + uNear * 1.6, -mv.z); vS = aSeed.y; }`,
     fragmentShader: `uniform vec3 uColor; uniform float uTime, uTw; varying float vA; varying float vS;
       void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d) * vA;
         if (uTw > 0.5) a *= 0.35 + 0.65 * pow(0.5 + 0.5*sin(uTime*5.0 + vS*60.0), 3.0);
@@ -4224,7 +4226,7 @@ function updateCamera(dt) {
   }
   if (P.mode === 'lie') { const head = P.pos.clone().add(new THREE.Vector3(0, .9, 0)).addScaledVector(new THREE.Vector3(Math.sin(P.facing), 0, Math.cos(P.facing)), -1.1); const pch = Math.max(.25, Math.min(1.5, camPitch)), yw = camYaw + Math.PI;
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
-  if (P.mode === 'bus' && BUS.inside) return;   // v7.7 버스 안 카메라는 버스를 옮긴 바로 뒤(버스 ticker)에서 맞춰요. 여기서 하면 한 프레임 늦어서 떨려 보여요
+  if (P.mode === 'bus' && BUS.inside) { busInsideCam(dt); return; }   // v8.7 busTick 이 frame() 에서 먼저 버스를 옮겨 놓아요
   if (P.mode === 'selfie') { const t = performance.now() / 1000; camera.position.copy(BOOTH.camW); camera.position.y += Math.sin(t * .9) * .03; camera.lookAt(BOOTH.frameW); return; }
   if (P.mode === 'intro') { const t = performance.now() / 1000 * .06; camera.position.set(Math.sin(t) * 46, 20, Math.cos(t) * 46 - 4); camera.lookAt(0, 6, -8); return; }
   const target = P.pos.clone().add(new THREE.Vector3(0, 1.7 - EAT.k * .62, 0));
@@ -4308,7 +4310,7 @@ const camVec = new THREE.Vector3();
 const fogBase = scene.fog.color.clone(), fogWater = new THREE.Color(0x0b4f63); let waterK = 0; const waterEl = $('#water');
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
-  updatePlayer(dt); updateRide(dt); updateNpcs(dt, t);
+  updatePlayer(dt); updateRide(dt); updateNpcs(dt, t); busTick(t, dt, Math.min(.25, (now - (busTick.last ?? now)) / 1000)); busTick.last = now;
   player.position.copy(P.pos); player.rotation.y = P.mode === 'lift' ? player.rotation.y : P.facing; player.rotation.x = P.mode === 'lie' ? -1.2 : 0;
   if (P.mode === 'walk' && !P.onGround && !player.userData.rig) player.userData.body.rotation.x = Math.max(-.3, Math.min(.3, -P.vy * .02)); else player.userData.body.rotation.x = 0;
   { const sp = Math.hypot(P.pos.x - lastPP.x, P.pos.z - lastPP.z) / Math.max(dt, 1e-3); lastPP.copy(P.pos); plSpd += (sp - plSpd) * Math.min(1, dt * 10);
@@ -6967,8 +6969,9 @@ ACT_FN.catHi = () => { STRAWCAT.hop = 1.2; heartBurst(STRAWCAT.p.clone().add(new
 ACT_PROBES.push(() => STRAWCAT.p && P.onGround && P.surf && P.surf.zone === 'snowgal' && Math.hypot(P.pos.x - STRAWCAT.p.x, P.pos.z - STRAWCAT.p.z) < 3.9 ? 'catHi' : null);
 
 // ---------- 🚏 눈꽃버스 정류장 + 🚌 하늘 나는 눈꽃버스 ----------
-//   모든 사람에게 같은 시간표(Date.now)로 움직여요: 캠핑장에서 20초 기다림 → 45초 비행 → 눈꽃미술관 12초 → 40초 비행(광장 하늘 한 바퀴) → 캠핑장
-const BUS = { g: null, inner: null, riding: false, flew: false, yaw: 0, lastSt: '', said: {}, cam: 9.5, T: [20, 45, 12, 40], fare: 1 };
+//   모든 사람에게 같은 시간표(Date.now)로 움직여요: 캠핑장에서 20초 기다림 → 80초 비행 → 눈꽃미술관 12초 → 70초 비행(광장 하늘 한 바퀴) → 캠핑장
+//   v8.7 창밖 풍경을 편하게 보도록 비행을 천천히(예전 45·40초) + 가운데는 같은 빠르기로(busEase)
+const BUS = { g: null, inner: null, riding: false, flew: false, yaw: 0, lastSt: '', said: {}, cam: 9.5, T: [20, 80, 12, 70], fare: 1 };
 BUS.cycle = BUS.T.reduce((a, b) => a + b, 0);
 const BUS_STOPS = [];
 {
@@ -7064,7 +7067,7 @@ function busInsideCam(dt) {   // v4.0 셋째 줄 통로 쪽 눈높이 (앞 유�
   const eye = g.localToWorld(new THREE.Vector3(-.1, 3.62, -1.7)); camera.position.copy(eye);
   if (!dragging) { BUS.inYaw *= 1 - Math.min(1, dt * .25); }
   _busE.set(BUS.inPitch, BUS.inYaw + Math.PI, 0); _busQ.setFromEuler(_busE); g.getWorldQuaternion(camera.quaternion); camera.quaternion.multiply(_busQ);
-  if (BUS.cabHeart) BUS.cabHeart.rotation.z = Math.sin(t * 1.1) * .12 + (BUS.bank || 0) * .4;
+  if (BUS.cabHeart) BUS.cabHeart.rotation.z = Math.sin(t * .5) * .03;   // v8.7 하트 장식도 아주 살짝만
 }
 // v4.0 운전사·승객 말풍선 (버스 안이 좁아서 작게)
 function busBubble(a, text, dur) { if (!a) return; showBubble(a, text, a.userData.name, dur); const b = a.userData.bub; if (b) { b.sp.scale.multiplyScalar(.4); b.sp.position.y = 1.7 + b.sp.scale.y / 2; if (a === BUS.driver) b.sp.position.x = -.75; } }
@@ -7096,16 +7099,19 @@ const BUS_SIGHTS = [
   [1, () => new THREE.Vector3(0, 10, 0), 70, '산타월드 광장 하늘을 한 바퀴~ 커다란 트리가 보이죠?'],
   [1, () => busStop('camp').park, 75, '곧 별빛 캠핑장 정류장이에요. 내릴 준비~'],
 ];
-const _bt = new THREE.Vector3(), _bp = new THREE.Vector3();
-tickers.push((t, dt) => {
+const _bt = new THREE.Vector3(), _bp = new THREE.Vector3(), _bLast = new THREE.Vector3();
+// v8.7 출발 20% 동안 살살 빨라지고, 가운데는 같은 빠르기, 끝 20% 동안 살살 멈춰요 (가장 빠를 때가 평균의 1.25배뿐)
+function busEase(u) { const a = .2, vm = 1 / (1 - a); if (u > .5) return 1 - busEase(1 - u); return u < a ? vm * (u / 2 - a / (2 * Math.PI) * Math.sin(Math.PI * u / a)) : vm * (a / 2 + u - a); }
+// v8.7 버스는 frame() 에서 카메라보다 먼저 움직여요 (tickers 안에서 하면 카메라·눈송이·다른 것들이 한 프레임 어긋나요). rdt = 실제 지난 시간(느린 프레임도 그대로)
+function busTick(t, dt, rdt) {
   if (!BUS.legs) return;
   // v7.7 버스 시계를 화면 프레임(dt)으로 매끈하게 진행: Date.now 는 프레임과 박자가 안 맞아 한 프레임씩 들쭉날쭉 → 버스 안에서 떨림. 실제 시간과는 살살 맞춰요
-  { const real = busClock(), cyc = BUS.cycle; if (BUS.clk == null || window.__busT != null) BUS.clk = real; else { BUS.clk = (BUS.clk + dt) % cyc; let df = real - BUS.clk; df -= Math.round(df / cyc) * cyc; if (Math.abs(df) > 2) BUS.clk = real; else BUS.clk = ((BUS.clk + df * Math.min(1, dt * .5)) % cyc + cyc) % cyc; } }
+  { const real = busClock(), cyc = BUS.cycle; if (BUS.clk == null || window.__busT != null) BUS.clk = real; else { BUS.clk = (BUS.clk + rdt) % cyc; let df = real - BUS.clk; df -= Math.round(df / cyc) * cyc; if (Math.abs(df) > 2) BUS.clk = real; else BUS.clk = ((BUS.clk + df * Math.min(1, rdt * .2)) % cyc + cyc) % cyc; } }
   const st = busState(BUS.clk); BUS.cur = st; const g = BUS.g;
   const calm = BUS.inside ? 1 : 0;   // v4.0 버스 안 시점: 흔들림 아주 살짝 (멀미 안 나게)
   if (st.st === 'park') { const S = busStop(st.at); g.position.copy(S.park); if (calm) { let d = S.yaw - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * 2); } else BUS.yaw = S.yaw; g.rotation.set(0, BUS.yaw, 0); if (!calm) g.position.y += Math.abs(Math.sin(t * 2)) * .03; BUS.glow.material.opacity = .15; BUS.pitchS = 0; BUS.bankS = 0; BUS.ySm1 = BUS.ySm2 = null; BUS.yawV = 0; BUS.yawTgt = null; }
   else {
-    const c = BUS.legs[st.leg], e = st.u - Math.sin(st.u * Math.PI * 2) / (Math.PI * 2);
+    const c = BUS.legs[st.leg], e = busEase(st.u);
     c.getPointAt(e, g.position); c.getTangentAt(Math.min(.999, Math.max(.001, e)), _bt);
     if (calm) {   // v7.7 버스 안: 길의 꺾인 곳을 앞뒤 ±35m 평균으로 둥글게 (늦게 따라가는 게 아니라 길 자체를 매끈하게). 출발·도착 땐 0
       const fl = Math.min(1, st.u * 12, (1 - st.u) * 12), w = Math.min(.05, 35 / c.getLength()) * fl;
@@ -7115,23 +7121,24 @@ tickers.push((t, dt) => {
     const hl = Math.hypot(_bt.x, _bt.z); if (hl > .2) BUS.yawTgt = Math.atan2(_bt.x, _bt.z);
     if (calm) {   // v7.7 버스 안: 방향은 용수철처럼 천천히 돌기 시작해서 천천히 멈춰요 (출발할 때 홱 도는 것 없음)
       if (BUS.yawTgt == null) BUS.yawTgt = BUS.yaw; let d = BUS.yawTgt - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const K = 1.3, h = Math.min(dt, .05); BUS.yawV = (BUS.yawV || 0) + (d * K * K - 2 * K * (BUS.yawV || 0)) * h; BUS.yaw += BUS.yawV * h; BUS.bank = 0;
+      const K = 1.3, h = Math.min(rdt, .1); BUS.yawV = (BUS.yawV || 0) + (d * K * K - 2 * K * (BUS.yawV || 0)) * h; BUS.yaw += BUS.yawV * h; BUS.bank = 0;
     } else if (hl > .2) { let d = Math.atan2(_bt.x, _bt.z) - BUS.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); BUS.yaw += d * Math.min(1, dt * 2.2); BUS.bank = Math.max(-.35, Math.min(.35, (BUS.bank || 0) * .9 + d * .25)); BUS.yawV = 0; }
     const fly = Math.min(1, st.u * 12, (1 - st.u) * 12);
     // 기울기는 부드럽게 따라가고(급하게 안 바뀜), 안에서 볼 땐 위아래 출렁임·기울기를 아주 작게
     const pT = -Math.asin(Math.max(-1, Math.min(1, _bt.y))) * (calm ? .12 : .55), bT = -(BUS.bank || 0) * fly * (calm ? .18 : 1), k = Math.min(1, dt * (calm ? 1.2 : 4));
     BUS.pitchS = (BUS.pitchS || 0) + (pT - (BUS.pitchS || 0)) * k; BUS.bankS = (BUS.bankS || 0) + (bT - (BUS.bankS || 0)) * k;
-    if (calm) {   // v6.5 버스 안: 덜컹거림 없이 길 높이를 두 번 부드럽게 따라가고, 천천히(약 7초에 한 번) 둥실 오르내리기. 앞뒤·옆 기울기 없음
-      const yC = g.position.y, kk = 1 - Math.exp(-dt / 1.4);
+    if (calm) {   // v6.5 버스 안: 덜컹거림 없이 길 높이를 두 번 부드럽게 따라가요. 앞뒤·옆 기울기 없음
+      const yC = g.position.y, kk = 1 - Math.exp(-rdt / 1.4);
       if (BUS.ySm1 == null) { BUS.ySm1 = yC; BUS.ySm2 = yC; }
       BUS.ySm1 += (yC - BUS.ySm1) * kk; BUS.ySm2 += (BUS.ySm1 - BUS.ySm2) * kk;
-      g.position.y = yC + (BUS.ySm2 - yC) * fly + Math.sin(t * .9) * .3 * fly;
+      g.position.y = yC + (BUS.ySm2 - yC) * fly;   // v8.7 둥실거림도 없앴어요 (완전히 고요하게)
       BUS.pitchS = 0; BUS.bankS = 0; g.rotation.set(0, BUS.yaw, 0);
     } else { BUS.ySm1 = BUS.ySm2 = null; g.position.y += Math.sin(t * 3) * .25 * fly; g.rotation.set(BUS.pitchS, BUS.yaw, BUS.bankS); }
     BUS.glow.material.opacity = .5 * fly;
     if (g.visible && Math.random() < dt * 30 * fly) { const back = new THREE.Vector3(-Math.sin(BUS.yaw), 0, -Math.cos(BUS.yaw)); emitDust(g.position.clone().addScaledVector(back, 4.2).add(new THREE.Vector3(RR(-1.5, 1.5), RR(.4, 2.5), RR(-1.5, 1.5))), new THREE.Vector3(RR(-.4, .4), RR(-.6, .2), RR(-.4, .4)), 2.2, .5); }
   }
-  if (P.mode === 'bus' && BUS.inside) busInsideCam(dt);   // v7.7 버스를 옮긴 그 프레임 그대로 카메라를 맞춰요 (흔들림 없음)
+  if (BUS.inside && BUS.g.visible) { if (BUS.snowOn) BUS_SNOW.shift.value.add(_bp.subVectors(g.position, _bLast)); _bLast.copy(g.position); BUS.snowOn = true; } else BUS.snowOn = false;   // v8.7 눈송이도 버스와 같이 움직여요 (휙휙 지나가지 않게)
+  BUS_SNOW.near.value += ((BUS.inside ? 7 : 0) - BUS_SNOW.near.value) * Math.min(1, rdt * 3);
   if (BUS.riding && st.st === 'park' && st.left < 3.4 && !BUS.annc && !(st.at === 'camp' && BUS.flew)) { BUS.annc = true; busDriverSay('눈꽃버스 출발합니다~', 3.6); say('눈꽃버스 출발합니다~ 꽉 잡으세요!', 3.4, '운전사 눈꽃이'); busHorn(); }
   if (st.st === 'fly') BUS.annc = false;
   if (BUS.riding && BUS.inside && st.st === 'fly' && (BUS.chatT = (BUS.chatT == null ? 6 : BUS.chatT) - dt) <= 0) { BUS.chatT = RR(7, 11); busRiderSay(); }
@@ -7152,7 +7159,7 @@ tickers.push((t, dt) => {
   // 정류장 알림판: 도착까지 몇 초
   if ((BUS.lblT = (BUS.lblT || 0) - dt) <= 0) { BUS.lblT = .5;
     BUS_STOPS.forEach(s => { const here = st.st === 'park' && st.at === s.id; const sub = here ? `🚌 도착! ${Math.ceil(st.left)}초 뒤 출발 · 🍬${BUS.fare}` : `도착까지 ${busEta(s.id)}초 · 🍬${BUS.fare}로 타요`; if (s.label.userData.sub !== sub && s.label.parent && (s.id !== 'snowgal' || sgRoot.visible)) { s.label.userData.sub = sub; drawLabel(s.label); } }); }
-});
+}
 function busShop() {
   const st = BUS.cur || busState();
   if (P.mode === 'bus') {

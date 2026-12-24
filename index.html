@@ -306,7 +306,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
   <div class="chip" id="zoneChip"><span class="dot"></span><span id="zoneName">HUB 광장</span></div>
   <div class="chip" id="queueChip">다음 썰매 출발 1:00 · 탑승 0/15</div>
   <div class="chip" id="jumpChip" hidden>선물상자 점프맵 0/18</div>
-  <div class="chip" id="nowPlaying" hidden>♪ 산타 썰매 테마</div>
+  <div class="chip" id="nowPlaying" hidden>♪ 산타할아버지는 모르신대</div>
   <button class="chip btn" id="islandChip" hidden>썰매로 돌아가기</button>
   <div class="chip" id="onlineChip" hidden title="지금 산타월드에 같이 있는 사람">👥<span class="lbl" id="onlineShard"></span><span class="lbl"> 지금</span> <b id="onlineNum">1</b><span class="lbl">명 함께</span></div>
   <div class="chip" id="starChip" title="별사탕"><span>🍬<span class="lbl"> 별사탕</span></span><b id="starNum">0</b></div>
@@ -3096,27 +3096,28 @@ let comfort = false; $('#comfort').addEventListener('change', e => { comfort = e
 
 
 /* ---------- 배경음악 (구역별 자동 전환) ---------- */
-const BGM = { ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3', toy: 'audio/toy_village_carol.mp3' };
-const BGM_NAMES = { ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
+// v6.8 home 입장·광장(영어 '산타할아버지는 모르신대') · calm 캠핑장·상영관·미술관 · melody 하트곰 숲·하트탕 (가사 없는 멜로디)
+const BGM = { home: 'audio/home_santa_en.mp3', calm: 'audio/calm_campfire.mp3', melody: 'audio/calm_melody.mp3', ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3', toy: 'audio/toy_village_carol.mp3' };
+const BGM_NAMES = { home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
 // v4.0 눈꽃버스 안 음악: 업로드한 '메리크리스마스'(여자 목소리 캐롤)에서 노래하는 부분만 이어서 반복해요 (초)
 const BUS_SEG = [3.6, 26.2];
 const tracks = {}; let musicOn = false, musicShown = '', musicDuck = 1, volume = .7;
 try { const v = parseFloat(localStorage.getItem('santaworld.volume')); if (v >= 0 && v <= 1) volume = v; } catch (e) {}
-Object.entries(BGM).forEach(([k, src]) => { const a = new Audio(); a.loop = true; a.preload = k === 'ride' ? 'auto' : 'none'; a.src = src; a.volume = 0; tracks[k] = { a, v: 0 }; });
-function unlockMusic() { Object.entries(tracks).forEach(([k, tr]) => { tr.a.volume = 0; const pr = tr.a.play(); if (pr) pr.then(() => { if (k !== 'ride') tr.a.pause(); }).catch(() => {}); }); }
+Object.entries(BGM).forEach(([k, src]) => { const a = new Audio(); a.loop = true; a.preload = k === 'home' ? 'auto' : 'none'; a.src = src; a.volume = 0; tracks[k] = { a, v: 0 }; });
+function unlockMusic() { Object.entries(tracks).forEach(([k, tr]) => { tr.a.volume = 0; const pr = tr.a.play(); if (pr) pr.then(() => { if (k !== 'home') tr.a.pause(); }).catch(() => {}); }); }
 // 인어가 나타나면 인어 노래를 처음부터 틀어요
 function merSong() { const tr = tracks.mermaid; if (!tr) return; try { tr.a.currentTime = 0; } catch (e) {} if (musicOn) { tr.v = Math.max(tr.v, .3); tr.a.play().catch(() => {}); } }
 function musicTick(dt) {
-  let want = 'ride';
+  let want = 'home';
   if (P.mode === 'bus') want = 'bus';
   else if (P.mode === 'ride' && TOYV.music) want = 'toy';   // v4.9 목각인형 마을을 지날 땐 따뜻한 캐롤
   else if (wishOpen) want = 'wish';
   else if (roll || (typeof MZ !== 'undefined' && MZ.on)) want = 'snow';
-  else { const cp = camera.position; if (bearD(cp.x, cp.z) < 60 && cp.y < -30) want = 'cloud'; else if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaWish()) want = 'wish'; }
+  else { const cp = camera.position; if (bearD(cp.x, cp.z) < 60 && cp.y < -30) want = 'melody'; else if (P.mode !== 'ride' && cp.y < -30 && campD(cp.x, cp.z) < 72) want = 'calm'; else if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaCalm()) want = 'melody'; else if (museumCalm()) want = 'calm'; else if (P.mode === 'ride') want = 'ride'; }
   const np = $('#nowPlaying'); np.hidden = !musicOn || P.mode === 'intro';
   if (musicOn && musicShown !== want) { musicShown = want; np.textContent = '♪ ' + BGM_NAMES[want]; }
   for (const [k, tr] of Object.entries(tracks)) {
-    const target = musicOn && k === want ? .6 * musicDuck * volume * (window.__seaMusic == null ? 1 : window.__seaMusic) : 0; tr.v += (target - tr.v) * Math.min(1, dt * 1.6);
+    const target = musicOn && k === want ? .6 * (musicDuck <= .15 ? 0 : musicDuck) * volume * (window.__seaMusic == null ? 1 : window.__seaMusic) : 0; tr.v += (target - tr.v) * Math.min(1, dt * 1.6);
     if (k === 'bus' && tr.v > .01) { const ct = tr.a.currentTime; if (ct < BUS_SEG[0] - .3 || ct > BUS_SEG[1]) { try { tr.a.currentTime = BUS_SEG[0]; } catch (e) {} } }
     if (tr.v > .01) { if (tr.a.paused) tr.a.play().catch(() => {}); tr.a.volume = Math.max(0, Math.min(1, tr.v * (k === 'bus' ? Math.min(1, (BUS_SEG[1] - tr.a.currentTime) / .8, (tr.a.currentTime - BUS_SEG[0] + .2) / .6) : 1))); } else if (!tr.a.paused) { tr.a.pause(); tr.a.volume = 0; }
   }
@@ -5743,7 +5744,7 @@ window.__gal = { GAL, GALART, galOpen, galLoad, galBlocked };
 // =====================================================================
 // ♨️ 눈꽃하트탕 — 대기 라운지에서 내려다보이는 하트 모양 눈 노천탕 (큰·중간·작은 하트 3개)
 //   눈꽃 미로처럼 하얗고 반짝이는 둥근 눈 테두리 + 맑은 하늘빛 물(앉으면 목까지) + 김
-//   나무 하트 알림판 · 나무 모양 사랑 편지 우체통 · 탕에 앉아 기도하기 · BGM 소원 쓰기(bgm4)
+//   나무 하트 알림판 · 나무 모양 사랑 편지 우체통 · 탕에 앉아 기도하기 · BGM 잔잔한 멜로디(calm_melody)
 // =====================================================================
 const SPA_TEXT = '하트 모양 눈꽃 온천탕의 따듯한 물에 앉아 있으면 마음이 따듯해져서 사랑이 이루어질거야～스르륵 사랑이 이루어지는 눈꽃하트탕에서 사랑하는 사람에게 편지를 써보렴。';
 const SPA_FWD = new THREE.Vector3(1, 0, 0), SPA_RT = new THREE.Vector3(0, 0, 1);   // 라운지에서 내려다볼 때 '먼 쪽'(+x) · '오른쪽'(+z)
@@ -6003,7 +6004,8 @@ ACT_PROBES.push(() => {
   const q = spaPoolAt(P.pos.x, P.pos.z); if (q && q.d < -.4) return 'spaSit';
   return null;
 });
-function spaWish() { if (loveOpen) return true; const cp = camera.position; return P.mode !== 'ride' && cp.y < -30 && (spaD(cp.x, cp.z) < SPA.r + 16 || sgD(cp.x, cp.z) < 12); }
+function spaCalm() { if (loveOpen) return true; const cp = camera.position; return P.mode !== 'ride' && cp.y < -30 && spaD(cp.x, cp.z) < SPA.r + 16; }
+function museumCalm() { const cp = camera.position; return P.mode !== 'ride' && cp.y < -30 && sgD(cp.x, cp.z) < 12; }
 SPAWNS.spa = () => teleport(SPA.spawn, SPA.yaw, () => { if (!spaRoot.userData.hi) { spaRoot.userData.hi = 1; setTimeout(() => say('여기는 눈꽃하트탕이란다. 따듯한 하트탕에 앉아 사랑하는 사람을 생각해 보렴. 나무 우체통에 편지도 넣을 수 있지!', 6), 600); } });
 // 대기 라운지 동쪽 끝: 유리 돔 밖으로 나가는 나무 길 + 하트 전망대 → 아래로 눈꽃하트탕이 내려다보여요
 { const dir = new THREE.Vector3(SPA.c.x - H.x, 0, SPA.c.z - H.z).normalize(), ang = Math.atan2(dir.z, dir.x), y0 = H.y + HUB_TOP;

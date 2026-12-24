@@ -18,7 +18,7 @@
 | index.html | 앱 본체 (three.js WebGL) |
 | manifest.webmanifest, sw.js, icons/ | 앱 설치용 정보, 오프라인 캐시, 아이콘 |
 | models/ | 리깅된 산타·인어, 썰매 2종 (압축 GLB) |
-| audio/ | 구역별 배경음악 5곡 |
+| audio/ | 구역별 배경음악 (home 광장 · calm 캠핑장·미술관 · melody 하트곰 숲·하트탕 등) |
 
 ## 조작
 - PC: WASD 이동, 마우스 드래그로 시점, Space 점프(2단), E 상호작용

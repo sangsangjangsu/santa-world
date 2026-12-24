@@ -1482,6 +1482,14 @@ const seaK = s => sstep(-70, -40, s);
 const seaGround = (x, z, base) => { const s = x - seaShoreX(z), k = seaK(s); return k <= 0 ? base : base * (1 - k) + seaBed(s) * k; };
 // 눈꽃미술관·눈조각 체험장 마당: 바닷가 땅을 만든 뒤 마지막에 다시 평평하게 (걷는 바닥보다 .35 아래) · 땅 그물 한 칸(13.4m) 바깥까지 평평해야 눈이 안 올라와요
 const yardFlat = (x, z, y) => { for (const S of [SG, GAL]) { const d = Math.max(Math.abs(x - S.c.x) - S.hx - 8, S.c.z - S.hz - 4 - z, z - (S.c.z + S.hz + 16)); if (d < 24) { const k = Math.min(1, (24 - d) / 10.5); y = y * (1 - k) + (S.c.y - VY - .35) * k; } } return y; };
+// 🐾 바다 눈길 (v8.9): 눈꽃바다 바닷가 → 눈꽃미술관 마당까지 걸어가는 길. SEAWALK.r = 길 가운데에서 좌우로 걸을 수 있는 폭
+const SEAWALK = { r: 11, pts: [[-51, 26], [-52, 12], [-52, -20]].map(([d, z]) => [seaShoreX(z) + d, z]).concat([[88, -45], [91, -62], [98, -80], [111, -97], [132, -111], [158, -121], [182, -127], [196, -134], [200, -140]]) };
+SEAWALK.near = (x, z) => { let b = 1e9, bx = 0, bz = 0; const q = SEAWALK.pts; for (let i = 0; i < q.length - 1; i++) { const [ax, az] = q[i], dx = q[i + 1][0] - ax, dz = q[i + 1][1] - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), px = ax + dx * k, pz = az + dz * k, d = Math.hypot(x - px, z - pz); if (d < b) { b = d; bx = px; bz = pz; } } return { d: b, x: bx, z: bz }; };
+// 화면에 그려진 땅 그물(1600m, 120칸)의 높이 그대로 (발이 묻히거나 뜨지 않게)
+function groundMeshY(x, z) {
+  const n = 120, c = 1600 / n, a = groundMeshY.pa, fx = (x + 800) / c, fz = (z + 800) / c, i = Math.min(n - 1, Math.max(0, Math.floor(fx))), j = Math.min(n - 1, Math.max(0, Math.floor(fz))), u = fx - i, v = fz - j, y = (q, r) => a.getY((j + r) * (n + 1) + i + q);
+  return VY + (u + v <= 1 ? y(0, 0) + (y(1, 0) - y(0, 0)) * u + (y(0, 1) - y(0, 0)) * v : y(1, 1) + (y(0, 1) - y(1, 1)) * (1 - u) + (y(1, 0) - y(1, 1)) * (1 - v));
+}
 const groundBase = (x, z) => Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25;
 const wintD = (x, z) => Math.min(Math.hypot(x - WINT.c.x, z - WINT.c.z), Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16);
 // 썰매 언덕 자리 (북쪽으로 길게, v4.0): 언덕 가운데 줄에서 떨어진 거리
@@ -1491,7 +1499,7 @@ const inAnnex = (x, z, pad = 0) => Math.hypot(x - WINT.a.x, z - WINT.a.z) < WINT
 const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Math.abs(z - VIL.c.z) < VIL.s * .286 + pad;
 {
   const gg = new THREE.PlaneGeometry(1600, 1600, 120, 120); gg.rotateX(-Math.PI / 2);
-  const pa = gg.attributes.position;
+  const pa = groundMeshY.pa = gg.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); pa.setY(i, Math.sin(x * .012) * 3 + Math.cos(z * .015) * 3 + Math.sin((x + z) * .03) * 1.2 + Math.max(0, Math.hypot(x, z + 160) - 520) * .25 - (inVil(x, z, -8) ? 14 : 0)); { const md = Math.hypot(Math.max(0, Math.abs(x - (WINT.c.x - 62)) - 36), Math.max(0, Math.abs(z - (WINT.c.z - 132)) - 40)); if (md < 14) { const k = 1 - md / 14, y0 = pa.getY(i); pa.setY(i, y0 * (1 - k) + Math.min(y0, WINT.c.y - VY - 3) * k); } }   // 눈꽃 미로 바닥 아래로 땅 낮추기 (v4.6)
     const cd = Math.min(campD(x, z), cinD(x, z) + 28); if (cd < 62) { const k = Math.min(1, Math.max(0, (62 - cd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (CAMP.c.y - VY - .35) * k); } const gd = galD(x, z); if (gd < 30) { const k = Math.min(1, Math.max(0, (30 - gd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (GAL.c.y - VY - .35) * k); } const pd = spaD(x, z) - SPA.r; if (pd < 26) { const k = Math.min(1, Math.max(0, (26 - pd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SPA.c.y - VY - 1.2) * k); } const sd = sgD(x, z); if (sd < 30) { const k = Math.min(1, Math.max(0, (30 - sd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (SG.c.y - VY - .35) * k); } const bd = bearD(x, z) - BEAR.r; if (bd < 24) { const k = Math.min(1, Math.max(0, (24 - bd) / 18)); pa.setY(i, pa.getY(i) * (1 - k) + (BEAR.c.y - VY - .35) * k); } const wd = wintD(x, z); if (wd < 78) { const k = Math.min(1, Math.max(0, (78 - wd) / 16)); pa.setY(i, pa.getY(i) * (1 - k) + (WINT.c.y - VY - .35) * k); } pa.setY(i, yardFlat(x, z, seaGround(x, z, pa.getY(i)))); }
   gg.computeVertexNormals();
@@ -1556,7 +1564,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   const treeGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, .5, 0);
   const NT = 900; const trees = new THREE.InstancedMesh(treeGeo, M.pine, NT * 2);
   for (let i = 0; i < NT; i++) {
-    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (cinD(x, z) < CIN.r + 6) { const a = Math.atan2(z - CIN.c.z, x - CIN.c.x); x = CIN.c.x + Math.cos(a) * (CIN.r + R(7, 30)); z = CIN.c.z + Math.sin(a) * (CIN.r + R(7, 30)); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } if (sledHillD(x, z) < 8) x = WINT.c.x + 8 + (x < WINT.c.x + 8 ? -1 : 1) * R(26, 44); const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14), sk = x - seaShoreX(z) > (Math.abs(z - SEA.bz - 10) < 94 ? -70 : -30) ? 1e-4 : 1;   // v5.0 바닷가·바다 위 나무는 숨겨요
+    let x = R(-620, 620), z = R(-900, 400); if (campD(x, z) < 52) { const a = Math.atan2(z - CAMP.c.z, x - CAMP.c.x); x = CAMP.c.x + Math.cos(a) * R(54, 90); z = CAMP.c.z + Math.sin(a) * R(54, 90); } if (cinD(x, z) < CIN.r + 6) { const a = Math.atan2(z - CIN.c.z, x - CIN.c.x); x = CIN.c.x + Math.cos(a) * (CIN.r + R(7, 30)); z = CIN.c.z + Math.sin(a) * (CIN.r + R(7, 30)); } if (galD(x, z) < 14) { x = GAL.c.x + (x < GAL.c.x ? -1 : 1) * (GAL.hx + R(32, 80)); } if (sgD(x, z) < 14) { x = SG.c.x + (x < SG.c.x ? -1 : 1) * (SG.hx + R(30, 60)); } if (spaD(x, z) < SPA.r + 6) { const a = Math.atan2(z - SPA.c.z, x - SPA.c.x); x = SPA.c.x + Math.cos(a) * (SPA.r + R(14, 44)); z = SPA.c.z + Math.sin(a) * (SPA.r + R(14, 44)); } if (bearD(x, z) < BEAR.r + 5) { const a = Math.atan2(z - BEAR.c.z, x - BEAR.c.x); x = BEAR.c.x + Math.cos(a) * (BEAR.r + R(10, 46)); z = BEAR.c.z + Math.sin(a) * (BEAR.r + R(10, 46)); } if (inVil(x, z, 6)) { x = VIL.c.x + (x < VIL.c.x ? -1 : 1) * (VIL.s * .5 + R(8, 60)); } for (let k = 0; k < 8 && wintD(x, z) < 72; k++) { const dC = Math.hypot(x - WINT.c.x, z - WINT.c.z), dA = Math.hypot(x - WINT.a.x, z - WINT.a.z) + 8, dB = Math.hypot(x - WINT.b.x, z - WINT.b.z) + 16; const o = dC <= dA && dC <= dB ? WINT.c : dA <= dB ? WINT.a : WINT.b; const a = Math.atan2(z - o.z, x - o.x) + (k ? R(-.8, .8) : 0), rr = R(74, 110) - (o === WINT.a ? 8 : o === WINT.b ? 16 : 0); x = o.x + Math.cos(a) * rr; z = o.z + Math.sin(a) * rr; } if (sledHillD(x, z) < 8) x = WINT.c.x + 8 + (x < WINT.c.x + 8 ? -1 : 1) * R(26, 44); const y = yAt(x, z) - .5, s = R(2.2, 4.5), h = R(7, 14), sk = x - seaShoreX(z) > (Math.abs(z - SEA.bz - 10) < 94 ? -70 : -30) || SEAWALK.near(x, z).d < 15 ? 1e-4 : 1;   // v5.0 바닷가·바다 위 나무는 숨겨요
     o.rotation.set(0, R(0, 6), 0);
     o.position.set(x, y, z); o.scale.set(s * sk, h * sk, s * sk); o.updateMatrix(); trees.setMatrixAt(i * 2, o.matrix);
     o.position.set(x, y + h * .45, z); o.scale.set(s * .7 * sk, h * .7 * sk, s * .7 * sk); o.updateMatrix(); trees.setMatrixAt(i * 2 + 1, o.matrix);
@@ -2650,6 +2658,7 @@ function zoneOf(pos) {
   if (P.surf && P.surf.kite) return 'kite';
   if (P.surf && P.surf.stage) return 'stage';
   if (P.surf && P.surf.zone === 'sea') return 'sea';
+  if (P.surf && P.surf.zone === 'seawalk') return 'seawalk';
   if (P.surf && P.surf.zone === 'pizza') return 'pizza';
   if (P.surf && P.surf.zone === 'maze') return 'maze';
   if (P.surf && P.surf.zone === 'winter') return 'winter';
@@ -2667,7 +2676,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -6147,7 +6156,7 @@ ACT_PROBES.push(() => {
   return null;
 });
 function spaCalm() { if (loveOpen) return true; const cp = camera.position; return P.mode !== 'ride' && cp.y < -30 && spaD(cp.x, cp.z) < SPA.r + 16; }
-function museumCalm() { const cp = camera.position; return P.mode !== 'ride' && cp.y < -30 && sgD(cp.x, cp.z) < 12; }
+function museumCalm() { const cp = camera.position; if (P.mode === 'walk' && P.surf && (P.surf.zone === 'seawalk' || P.surf.zone === 'snowgal')) return true; return P.mode !== 'ride' && cp.y < -30 && sgD(cp.x, cp.z) < 12; }
 SPAWNS.spa = () => teleport(SPA.spawn, SPA.yaw, () => { if (!spaRoot.userData.hi) { spaRoot.userData.hi = 1; setTimeout(() => say('여기는 눈꽃하트탕이란다. 따듯한 하트탕에 앉아 사랑하는 사람을 생각해 보렴. 나무 우체통에 편지도 넣을 수 있지!', 6), 600); } });
 // 대기 라운지 동쪽 끝: 유리 돔 밖으로 나가는 나무 길 + 하트 전망대 → 아래로 눈꽃하트탕이 내려다보여요
 { const dir = new THREE.Vector3(SPA.c.x - H.x, 0, SPA.c.z - H.z).normalize(), ang = Math.atan2(dir.z, dir.x), y0 = H.y + HUB_TOP;
@@ -6246,7 +6255,7 @@ const sgGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { co
   SG.spawn = new THREE.Vector3(C.x, cy, C.z + hz + 7); SG.yaw = 0;
   tickers.push((t, dt) => { const vis = camera.position.distanceTo(SG.c) < 280; if (sgRoot.visible !== vis) sgRoot.visible = vis; if (vis) flakes.forEach(f => { f.rotation.y += dt * f.userData.spin; });
     // 전시장 마당 밖으로 떨어지지 않게
-    if (P.mode === 'walk' && P.surf && P.surf.zone === 'snowgal') { const lx = SG.hx + 7.5, lz0 = SG.c.z - SG.hz - 3.5, lz1 = SG.c.z + SG.hz + 15.5; P.pos.x = Math.min(SG.c.x + lx, Math.max(SG.c.x - lx, P.pos.x)); P.pos.z = Math.min(lz1, Math.max(lz0, P.pos.z)); } });
+    if (P.mode === 'walk' && P.surf && P.surf.zone === 'snowgal' && !(P.pos.z > SG.c.z + SG.hz + 2 && SEAWALK.near(P.pos.x, P.pos.z).d < SEAWALK.r - .4)) { const lx = SG.hx + 7.5, lz0 = SG.c.z - SG.hz - 3.5, lz1 = SG.c.z + SG.hz + 15.5; P.pos.x = Math.min(SG.c.x + lx, Math.max(SG.c.x - lx, P.pos.x)); P.pos.z = Math.min(lz1, Math.max(lz0, P.pos.z)); } });
 }
 SPAWNS.snowgal = () => teleport(SG.spawn, SG.yaw, () => { if (!sgRoot.userData.hi) { sgRoot.userData.hi = 1; setTimeout(() => say('눈꽃미술관에 온 걸 환영한단다! 이번주는 딸기젤리고양이 작가의 그림 전시야. 그림 앞에 다가가 크게 보렴!', 6), 600); } });
 window.__spa = { SPA, SG, SPA_POOLS, spaPoolAt, spaSit, spaPray, loveOpenDlg, sgSlots, PRAY };
@@ -11074,6 +11083,7 @@ void main(){
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main(){ float cr; float wet = 1.0 - smoothstep(-9.0, -1.5, vS);
         float a = smoothstep(-24.0, -14.0, vS) * (1.0 - smoothstep(-24.0, -24.0, vS) * 0.0);
+        a *= smoothstep(-42.0, -10.0, vW.z) * (1.0 - smoothstep(124.0, 156.0, vW.z));   // 바닷가 양 끝(미술관 쪽)은 모래 없이 하얀 눈으로 이어지게
         float gr = hash(floor(vW.xz * 6.0)) * 0.08;
         vec3 sand = mix(vec3(0.86, 0.76, 0.60), vec3(0.52, 0.44, 0.34), 1.0 - wet) ;
         sand = mix(vec3(0.86, 0.76, 0.60), vec3(0.50, 0.42, 0.33), smoothstep(-9.0, -2.0, vS));
@@ -11200,13 +11210,55 @@ function seaNear() { return camera.position.x > 40 || (camera.position.y < -30 &
 
 /* ---------- 바닷가 · 부두 (걸을 수 있는 곳) ---------- */
 const BEACH = { z0: BZ - 75, z1: BZ + 95, s0: -72, s1: 12 };
-const BEACH_SURF = { kind: 'fn', zone: 'sea', c: V3(seaShoreX(BZ) - 30, VY, BZ), top: VY, at: (x, z) => { if (z < BEACH.z0 || z > BEACH.z1) return null; const s = shoreS(x, z); if (s < BEACH.s0 || s > BEACH.s1) return null; return VY + seaGround(x, z, groundBase(x, z)); } };
+const BEACH_SURF = { kind: 'fn', zone: 'sea', c: V3(seaShoreX(BZ) - 30, VY, BZ), top: VY, at: (x, z) => { if (z < BEACH.z0 || z > BEACH.z1) return null; const s = shoreS(x, z); if (s < BEACH.s0 || s > BEACH.s1) return null; const m = groundMeshY(x, z); return s < -24 ? m : Math.max(m, VY + seaGround(x, z, groundBase(x, z))); } };
 surfaces.push(BEACH_SURF);
+/* ---------- 🐾 바다 눈길: 바닷가 → 눈꽃미술관 마당 (걸어서 오가기) ---------- */
+const YARD = { x0: SG.c.x - SG.hx - 8, x1: SG.c.x + SG.hx + 8, z0: SG.c.z + SG.hz, z1: SG.c.z + SG.hz + 16 };   // 미술관 앞마당
+const yardOut = (x, z) => Math.hypot(Math.max(0, YARD.x0 - x, x - YARD.x1), Math.max(0, YARD.z0 - z, z - YARD.z1)), RAMP = 5;
+const rampY = (x, z) => { const m = groundMeshY(x, z), d = yardOut(x, z); return d >= RAMP ? m : m + Math.max(0, SG.c.y + .02 - m) * (1 - sstep(0, RAMP, d)); };   // 마당 끝은 완만한 눈 비탈로
+const WALK_SURF = { kind: 'fn', zone: 'seawalk', c: V3(SEAWALK.pts[6][0], VY, SEAWALK.pts[6][1]), top: VY, at: (x, z) => {
+  if (z >= BEACH.z0 || z < YARD.z0 || x < 60 || x > YARD.x1 || yardOut(x, z) <= 0 || SEAWALK.near(x, z).d > SEAWALK.r) return null; return rampY(x, z); } };
+surfaces.push(WALK_SURF);
+const onSeaWalk = (x, z) => SEAWALK.near(x, z).d < SEAWALK.r - .4;
+function seaWalkTick() {   // 눈길 옆으로 벗어나면 부드럽게 길 안으로
+  if (P.mode !== 'walk' || P.surf !== WALK_SURF) return;
+  const n = SEAWALK.near(P.pos.x, P.pos.z), m = SEAWALK.r - .5; if (n.d > m) { P.pos.x = n.x + (P.pos.x - n.x) * m / n.d; P.pos.z = n.z + (P.pos.z - n.z) * m / n.d; }
+}
+{
+  const g0 = new THREE.Group(); root.add(g0);
+  const q = new THREE.CatmullRomCurve3(SEAWALK.pts.map(([x, z]) => V3(x, 0, z)), false, 'centripetal'), L = q.getLength(), N = Math.round(L);
+  const yOf = (x, z) => yardOut(x, z) <= 0 ? SG.c.y + .02 : rampY(x, z);
+  const fr = []; for (let i = 0; i <= N; i++) { const p = q.getPointAt(i / N), t = q.getTangentAt(i / N); fr.push({ p, nx: -t.z, nz: t.x, yaw: Math.atan2(t.x, t.z) }); }
+  // 마당 끝 눈 비탈
+  { const pos = [], idx = [], X0 = YARD.x0 - RAMP, Z1 = YARD.z1 + RAMP, nx = YARD.x1 + RAMP - X0, nz = Z1 - YARD.z0;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i, z = YARD.z0 + j; pos.push(x, rampY(x, z) + (yardOut(x, z) >= RAMP ? -.05 : 0), z); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = X0 + i + .5, z = YARD.z0 + j + .5; if (yardOut(x, z) <= 0 || yardOut(x, z) > RAMP + .8) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    g0.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf1f5ff, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .25 }))); }
+  // 밟아 다져진 눈길 띠
+  { const pos = [], uv = [], idx = [], C = 6, W = 1.9;
+    fr.forEach((f, i) => { for (let k = 0; k <= C; k++) { const o = (k / C * 2 - 1) * W, x = f.p.x + f.nx * o, z = f.p.z + f.nz * o; pos.push(x, yOf(x, z) + .035, z); uv.push(k / C, i / N); } });
+    for (let i = 0; i < N; i++) for (let k = 0; k < C; k++) { const a = i * (C + 1) + k, b = a + 1, c = a + C + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const tx = canvasTex(64, 256, c => { const l = c.createLinearGradient(0, 0, 64, 0); l.addColorStop(0, 'rgba(120,150,205,0)'); l.addColorStop(.3, 'rgba(120,150,205,.42)'); l.addColorStop(.7, 'rgba(120,150,205,.42)'); l.addColorStop(1, 'rgba(120,150,205,0)'); c.fillStyle = l; c.fillRect(0, 0, 64, 256); c.globalCompositeOperation = 'destination-out'; const e = c.createLinearGradient(0, 0, 0, 256); e.addColorStop(0, '#000'); e.addColorStop(.05, 'rgba(0,0,0,0)'); e.addColorStop(.95, 'rgba(0,0,0,0)'); e.addColorStop(1, '#000'); c.fillStyle = e; c.fillRect(0, 0, 64, 256); });
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; g0.add(m); }
+  // 발자국: 한 줄은 미술관으로, 한 줄은 바다로
+  { const fg = new THREE.PlaneGeometry(.34, .56); fg.rotateX(-Math.PI / 2);
+    const tx = canvasTex(64, 96, c => { c.clearRect(0, 0, 64, 96); c.fillStyle = 'rgba(70,95,150,.75)'; c.beginPath(); c.ellipse(32, 32, 21, 28, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(32, 78, 15, 15, 0, 0, 7); c.fill(); });
+    const pr = []; for (let d = 1; d < L - 1; d += .85) [-1, 1].forEach(row => pr.push([d + (row > 0 ? .4 : 0), row]));
+    const m = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), pr.length), o = new THREE.Object3D(), up = V3(0, 1, 0), nn = V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+    pr.forEach(([d, row], i) => { const f = fr[Math.min(N, Math.round(d))], pt = q.getPointAt(Math.min(1, d / L)), side = row * .62 + ((i >> 1) % 2 ? .17 : -.17), x = pt.x + f.nx * side, z = pt.z + f.nz * side, e = .4;
+      nn.set(yOf(x - e, z) - yOf(x + e, z), 2 * e, yOf(x, z - e) - yOf(x, z + e)).normalize(); qa.setFromUnitVectors(up, nn); qb.setFromAxisAngle(up, f.yaw + (row > 0 ? 0 : Math.PI)); o.quaternion.copy(qa).multiply(qb); o.position.set(x, yOf(x, z) + .05, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.frustumCulled = false; m.renderOrder = 2; g0.add(m); }
+  // 길 양옆 작은 불빛
+  { const l = []; for (let i = 2; i < N; i += 4) [-1, 1].forEach(s => { const f = fr[i], x = f.p.x + f.nx * 2.6 * s, z = f.p.z + f.nz * 2.6 * s; if (Math.abs(z - BZ) < 4) return; l.push(V3(x, yOf(x, z) + .3, z)); }); g0.add(lightPoints(l, 'warm', .8)); }
+  tickers.push(() => { const v = camera.position.distanceTo(WALK_SURF.c) < 330; if (g0.visible !== v) g0.visible = v; });
+}
 const PS0 = -32, PS1 = 40, PX0 = seaShoreX(BZ) + PS0, PX1 = seaShoreX(BZ) + PS1, PTOP = VY + .6, PW = 3.4;
 const PIER = { kind: 'obox', zone: 'sea', c: V3((PX0 + PX1) / 2, PTOP, BZ), t: V3(1, 0, 0), hl: (PX1 - PX0) / 2, hw: PW / 2 };
 const PEND = { kind: 'obox', zone: 'sea', c: V3(PX1 + 3, PTOP, BZ), t: V3(1, 0, 0), hl: 3.4, hw: 3.6, end: true };
 surfaces.push(PIER, PEND);
-window.__seaHere = p => p.y > SY - 8 && p.z > BEACH.z0 - 20 && p.z < BEACH.z1 + 20 && shoreS(p.x, p.z) > BEACH.s0 - 6 && p.x < PX1 + 60;
+window.__seaHere = p => p.y > SY - 8 && SEAWALK.near(p.x, p.z).d < SEAWALK.r + 6 || p.y > SY - 8 && p.z > BEACH.z0 - 20 && p.z < BEACH.z1 + 20 && shoreS(p.x, p.z) > BEACH.s0 - 6 && p.x < PX1 + 60;
 const SPAWN = V3(seaShoreX(BZ) - 40, 0, BZ - 7); SPAWN.y = BEACH_SURF.at(SPAWN.x, SPAWN.z);
 SPAWNS.sea = () => { teleport(SPAWN.clone(), -Math.PI / 2, () => { P.facing = Math.PI / 2; camPitch = .2; camDist = 9.5; }); setTimeout(() => say(seaHello(), 6), 600); };
 function seaHello() { const r = SUN.rs || {}; if (SUN.alt > H0) return `눈꽃바다에 온 걸 환영한단다! 지금 해는 ${dirName(SUN.az)}쪽 하늘에 있고 ${hm(r.set)}에 진단다. 위 ☀️ 칩을 누르면 해를 볼 수 있어. ⛵ 버튼으로 소망 종이배도 띄워 보렴!`;
@@ -11310,6 +11362,7 @@ function boatsTick(t, dt) {
 /* ---------- 파도 물리: 발이 젖으면 밀려왔다 당겨지기 + 첨벙 ---------- */
 const WET = { was: false, cold: 0, splashT: 0, h0: 0 };
 function waveTick(t, dt) {
+  seaWalkTick();
   if (P.mode !== 'walk' || !P.surf || P.surf !== BEACH_SURF) { WET.was = false; return; }
   const s = shoreS(P.pos.x, P.pos.z), h = waveH(s, P.pos.z, t), h1 = waveH(s, P.pos.z, t + .08), dh = (h1 - h) / .08;
   const depth = h - bedL(s), wet = depth > .03;
@@ -11320,7 +11373,7 @@ function waveTick(t, dt) {
   // 너무 깊이는 못 가요 · 바닷가 끝 막기
   if (s > BEACH.s1 - .5) P.pos.x -= (s - (BEACH.s1 - .5));
   if (s < BEACH.s0 + .5) P.pos.x += (BEACH.s0 + .5 - s);
-  P.pos.z = Math.max(BEACH.z0 + .5, Math.min(BEACH.z1 - .5, P.pos.z));
+  if (!onSeaWalk(P.pos.x, P.pos.z)) P.pos.z = Math.max(BEACH.z0 + .5, P.pos.z); P.pos.z = Math.min(BEACH.z1 - .5, P.pos.z);   // 미술관 가는 눈길 쪽은 열려 있어요
 }
 
 /* ---------- 바다 소리 (파도 쏴아 · 낮은 물소리) ---------- */

@@ -2656,6 +2656,7 @@ function blockedByBox(x, z, y) {
 }
 function zoneOf(pos) {
   if (P.surf && P.surf.kite) return 'kite';
+  if (P.surf && P.surf.deck) return 'deck';
   if (P.surf && P.surf.stage) return 'stage';
   if (P.surf && P.surf.zone === 'sea') return 'sea';
   if (P.surf && P.surf.zone === 'seawalk') return 'seawalk';
@@ -2676,7 +2677,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -3186,9 +3187,11 @@ function pxUrl(n) { const I = PXI[n]; let s = '';
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'>${s}</svg>`)}")`; }
 function pxLabel(el, key, text) { if (!el) return; el.style.setProperty('--pxi', pxUrl(key)); el.classList.add('pxBtn');
   const t = text != null ? text : el.textContent.replace(/^[^0-9A-Za-z가-힣]+/, '').trim(); el.innerHTML = '<i class="pxi" aria-hidden="true"></i>'; el.appendChild(document.createTextNode(t)); }
+PXI.glassheart = { p: { ...PXI.heart.p, k: '#ff6fa8', p: '#c9efff', P: '#8fd0f2', l: '#ffffff' }, r: PXI.heart.r };   // 유리 하트 데크
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
   { go: 'hub', px: 'tree', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
   { go: 'sea', px: 'wave', ic: '🌊', nm: '눈꽃바다', full: '눈꽃바다 · 해돋이', c1: '#d6f1ff', c2: '#2f7fc8' },
+  { go: 'deck', px: 'glassheart', ic: '💗', nm: '하트 데크', full: '유리 하트 데크 · 바다 전망대', c1: '#d8f3ff', c2: '#e889b0' },
   { go: 'kite', px: 'kite', ic: '🪁', nm: '연날리기', full: '연날리기 언덕', c1: '#d8f0ff', c2: '#4a90d0' },
   { go: 'stage', px: 'mic', ic: '🎤', nm: '무대', full: '공룡소녀 라이브 무대', c1: '#e3ffe9', c2: '#3aa86a' },
   { go: 'spa', px: 'heart', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
@@ -6166,7 +6169,7 @@ SPAWNS.spa = () => teleport(SPA.spawn, SPA.yaw, () => { if (!spaRoot.userData.hi
   add(g, new THREE.BoxGeometry(30, .3, 3.6), deckM, 64, -.15, 0);
   for (let x = 50; x <= 78; x += 2) add(g, new THREE.BoxGeometry(.12, .02, 3.5), M.woodDark, x, .01, 0);
   const W = 12, o = spaHeartOutline(1, 96), hs = new THREE.Shape(); o.pts.forEach(([x, y], i) => i ? hs.lineTo(y * W, -x * W) : hs.moveTo(y * W, -x * W));
-  const cx = 84; const plat = add(g, new THREE.ExtrudeGeometry(hs, { depth: .3, bevelEnabled: true, bevelSize: .2, bevelThickness: .08, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0xcdeeff, transparent: true, opacity: .2, depthWrite: false, roughness: .1, metalness: .2, emissive: 0x6fb6ff, emissiveIntensity: .25 }), cx, -.4, 0); plat.rotation.x = -Math.PI / 2; plat.renderOrder = 3;   // 투명한 얼음 바닥: 발 아래로 하트탕이 보여요
+  const cx = 84; const plat = add(g, new THREE.ExtrudeGeometry(hs, { depth: .3, bevelEnabled: true, bevelSize: .2, bevelThickness: .08, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0xcdeeff, transparent: true, opacity: .26, depthWrite: false, roughness: .1, metalness: .2, emissive: 0x6fb6ff, emissiveIntensity: .25 }), cx, -.4, 0); plat.rotation.x = -Math.PI / 2; plat.renderOrder = 3;   // 투명한 얼음 바닥: 발 아래로 하트탕이 보여요
   const snowM = fluffSnowMat(), post = pillowGeo(.7, 1.1, .7, .7, .6, 4), rail = [];
   o.pts.forEach(([x, y], i) => { const px = cx + y * W * .96, pz = x * W * .96; if (px < cx - W * .42 && Math.abs(pz) < 2.2) return; if (i % 6 === 0) add(g, post, snowM, px, .55, pz); rail.push(new THREE.Vector3(px, 1.15, pz)); });
   [-1, 1].forEach(s => { for (let x = 50.5; x < cx - W * .44; x += 3) { add(g, post, snowM, x, .55, s * 1.75); rail.push(new THREE.Vector3(x, 1.15, s * 1.75)); } });
@@ -6179,9 +6182,14 @@ SPAWNS.spa = () => teleport(SPA.spawn, SPA.yaw, () => { if (!spaRoot.userData.hi
   const lb = makeLabel('♨ 눈꽃하트탕 전망대', '아래를 내려다보렴 · 하트를 밟으면 내려가요', 7); lb.position.copy(at(cx + 4)).add(new THREE.Vector3(0, 5.6, 0)); scene.add(lb);
   const lb2 = makeLabel('♨ 눈꽃하트탕 →', '하트 전망대로 가는 길', 6.5); lb2.position.copy(at(FLOOR_R - 4, 3)).add(new THREE.Vector3(0, 3.4, 0)); scene.add(lb2);
   // 걸을 수 있는 자리 (라운지와 같은 구역으로 이어 붙여요)
-  for (let r = 52; r <= cx - 4; r += 2.5) surfaces.push({ kind: 'disc', c: at(r).setY(H.y), r: 1.9, top: HUB_TOP, clampR: 1.6, zone: 'hall' });
-  surfaces.push({ kind: 'disc', c: at(cx - .5).setY(H.y), r: 4.4, top: HUB_TOP, clampR: 4.0, zone: 'hall' });
-  [-1, 1].forEach(s => surfaces.push({ kind: 'disc', c: at(cx + 2.2, s * 2.7).setY(H.y), r: 3.2, top: HUB_TOP, clampR: 2.8, zone: 'hall' }));
+  for (let r = 52; r <= cx - 4; r += 2.5) surfaces.push({ kind: 'disc', c: at(r).setY(H.y), r: 1.9, top: HUB_TOP, clampR: 1.6, zone: 'hall', deck: r > cx - 6 });
+  surfaces.push({ kind: 'disc', c: at(cx - .5).setY(H.y), r: 4.4, top: HUB_TOP, clampR: 4.0, zone: 'hall', deck: true });
+  [-1, 1].forEach(s => surfaces.push({ kind: 'disc', c: at(cx + 2.2, s * 2.7).setY(H.y), r: 3.2, top: HUB_TOP, clampR: 2.8, zone: 'hall', deck: true }));
+  // v9.7 유리 하트 테두리: 낮의 하얀 눈밭 위에서도 하트 모양이 또렷하게 보여요
+  { const c = new THREE.CatmullRomCurve3(o.pts.map(([x, y]) => new THREE.Vector3(cx + y * W, .02, x * W)), true);
+    add(g, new THREE.TubeGeometry(c, 220, .13, 8, true), new THREE.MeshStandardMaterial({ color: 0xff9cc4, roughness: .15, metalness: .1, emissive: 0xff6fa8, emissiveIntensity: .45 }), 0, 0, 0); }
+  // v9.7 바로가기 '하트 데크': 유리 하트 앞쪽에 서서 먼 바다를 바라봐요
+  SPAWNS.deck = () => teleport(at(cx - 1.9), Math.atan2(-dir.x, -dir.z), () => { camPitch = .3; if (!g.userData.hi) { g.userData.hi = 1; setTimeout(() => say('유리 하트 데크란다! 저 멀리 바다가 보이지? 가운데 하트를 밟으면 아래 하트탕으로 내려간단다.', 6), 600); } });
   tickers.push(t => { hole.material.opacity = .4 + Math.sin(t * 2.4) * .15; }); }
 tickers.push((t, dt) => {
   const vis = camera.position.distanceTo(SPA.c) < 330; if (spaRoot.visible !== vis) spaRoot.visible = vis;

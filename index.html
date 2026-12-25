@@ -345,7 +345,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div id="menu" hidden>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
-  <div id="appVer" style="font-size:12px;color:var(--muted)">산타월드 버전 v9.1 (바다 눈길)</div>
+  <div id="appVer" style="font-size:12px;color:var(--muted)">산타월드 버전 v10.0 (다이노걸의 집)</div>
   <label class="toggle">🌅 내 시간대 하늘 (해가 뜨고 져요) <input type="checkbox" id="realSky" checked></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
   <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
@@ -1885,9 +1885,9 @@ const surfaces = [];  // 착지 가능한 면
   const rim = []; for (let i = 0; i < 260; i++) { const a = i / 260 * Math.PI * 2; rim.push(new THREE.Vector3(Math.cos(a) * (HUB_R + .25), -.8, Math.sin(a) * (HUB_R + .25))); }
   hub.add(lightPoints(rim, 'warm', .8));
   const postGeo = new THREE.CylinderGeometry(.07, .07, 1.1, 6);
-  const westGap = a => Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < .46;   // 서쪽은 공룡소녀 무대로 이어지게 열어 둬요
+  const westGap = a => a > 2.0 && a < Math.PI + .46;   // 서쪽은 공룡소녀 무대, 서남쪽은 다이노걸의 집(dino-home.js)으로 이어지게 열어 둬요
   for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; if (westGap(a)) continue; add(hub, postGeo, M.gold, Math.cos(a) * 25.2, .7, Math.sin(a) * 25.2); }
-  add(hub, new THREE.TorusGeometry(25.2, .06, 6, 140, Math.PI * 2 - .92), M.gold, 0, 1.25, 0).rotation.set(Math.PI / 2, 0, Math.PI + .46);
+  add(hub, new THREE.TorusGeometry(25.2, .06, 6, 140, Math.PI * 2 - (Math.PI + .46 - 2)), M.gold, 0, 1.25, 0).rotation.set(Math.PI / 2, 0, Math.PI + .46);
   const rl = []; for (let i = 0; i < 320; i++) { const a = i / 320 * Math.PI * 2; if (westGap(a)) continue; rl.push(new THREE.Vector3(Math.cos(a) * 25.2, 1.3, Math.sin(a) * 25.2)); }
   hub.add(lightPoints(rl, 'warm', .45));
 
@@ -1907,7 +1907,7 @@ const surfaces = [];  // 착지 가능한 면
   const lampGeo = new THREE.CylinderGeometry(.1, .14, 4.2, 8), lampHead = new THREE.SphereGeometry(.35, 14, 10);
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * Math.PI * 2 + .26; const x = Math.cos(a) * 21.5, z = Math.sin(a) * 21.5;
-    if (Math.abs(x) < 7 && z < -14) continue;
+    if (Math.abs(x) < 7 && z < -14 || i === 4) continue;   // 4번은 다이노걸의 집 가는 길이라 비워요
     add(hub, lampGeo, M.black, x, 2.1, z); add(hub, lampHead, M.lamp, x, 4.4, z);
     const wr = add(hub, new THREE.TorusGeometry(.4, .14, 8, 20), M.pine, x, 3.6, z); wr.rotation.y = a;
   }
@@ -1927,7 +1927,7 @@ const surfaces = [];  // 착지 가능한 면
   surfaces.push({ kind: 'disc', c: new THREE.Vector3(0, 0, 0), r: HUB_R - .6, top: HUB_TOP, clampR: 24.6, zone: 'hub' });
 }
 // HUB 주변 떠다니는 대형 선물
-for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + R(-.1, .1), r = Math.abs(Math.cos(a) + 1) < .35 ? R(66, 84) : R(38, 80); floatGift(new THREE.Vector3(Math.cos(a) * r, R(-6, 34), Math.sin(a) * r), R(3, 8), i); }
+for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + R(-.1, .1), r = Math.abs(Math.cos(a) + 1) < .35 || Math.abs(a - 2.336) < .5 ? R(66, 84) : R(38, 80); floatGift(new THREE.Vector3(Math.cos(a) * r, R(-6, 34), Math.sin(a) * r), R(3, 8), i); }
 
 /* ===================================================================== */
 /*  포털 내부: 스노우글로브 대기 라운지 + 선물상자 점프맵 + 공중 승강장       */
@@ -2675,6 +2675,7 @@ function zoneOf(pos) {
   if (P.surf && P.surf.kite) return 'kite';
   if (P.surf && P.surf.deck) return 'deck';
   if (P.surf && P.surf.stage) return 'stage';
+  if (P.surf && P.surf.dhome) return 'dinohome';
   if (P.surf && P.surf.zone === 'sea') return 'sea';
   if (P.surf && P.surf.zone === 'seawalk') return 'seawalk';
   if (P.surf && P.surf.zone === 'pizza') return 'pizza';
@@ -2694,7 +2695,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2847,6 +2848,19 @@ $('#menuBtn').addEventListener('click', () => { const m = $('#menu'); m.hidden =
 /* ---------- 공간 바로가기 독: 새 공간은 SPACES 에 한 줄 추가 + SPAWNS 에 스폰 위치 추가 ---------- */
 // v3.6 버튼 속 그림도 픽셀아트로 (2026-12-14): 12x12, 선명한 색 + 진한 테두리. . 투명 · k 테두리 · 나머지는 각 아이콘 팔레트
 const PXI = {
+ dinoh: { p: { k: '#2b1416', m: '#9fe3cc', M: '#5fbf9f', p: '#f47aa6', w: '#ffffff', y: '#ffd76a' }, r: [
+  '...p.pp.p...',
+  '..kpkppkpk..',
+  '.kmmmmmmmmk.',
+  'kmmmmmmmmmmk',
+  'kmmwkmmwkmmk',
+  'kmpkkmmkkpmk',
+  'kwkwkwwkwkwk',
+  '.kMkkkkkkMk.',
+  '.kMkyyyykMk.',
+  '.kMkypyykMk.',
+  '.kMkyyyykMk.',
+  '.kkkkkkkkkk.'] },
  house: { p: { k: '#2b1416', w: '#ffffff', r: '#e0483a', R: '#a02a22', b: '#c98a52', B: '#2f7a4a', y: '#ffd76a' }, r: [
   '.....kk.....',
   '....kwwk.kk.',
@@ -3225,6 +3239,7 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'bingsu', px: 'bingsu', ic: '🍧', nm: '팥빙수', full: '눈꽃 팥빙수 카페', c1: '#ffe3ec', c2: '#5fa8e0' },
   { go: 'kite', px: 'kite', ic: '🪁', nm: '연날리기', full: '연날리기 언덕', c1: '#d8f0ff', c2: '#4a90d0' },
   { go: 'stage', px: 'mic', ic: '🎤', nm: '무대', full: '공룡소녀 라이브 무대', c1: '#e3ffe9', c2: '#3aa86a' },
+  { go: 'dinohome', px: 'dinoh', ic: '🦕', nm: '다이노집', full: '다이노걸의 집', c1: '#dff8ec', c2: '#ef7fa8' },
   { go: 'spa', px: 'heart', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
   { go: 'snowgal', px: 'frame', ic: '🖼️', nm: '미술관', full: '눈꽃미술관', c1: '#e3f4ff', c2: '#6aa8d8' },
   { go: 'hall', px: 'gift', ic: '🎁', nm: '라운지', full: '대기 라운지', c1: '#ffc9cf', c2: '#c8434f' },
@@ -3265,7 +3280,7 @@ function musicTick(dt) {
   else if (P.mode === 'ride' && TOYV.music) want = 'toy';   // v4.9 목각인형 마을을 지날 땐 따뜻한 캐롤
   else if (wishOpen) want = 'wish';
   else if (roll || (typeof MZ !== 'undefined' && MZ.on)) want = 'snow';
-  else { const cp = camera.position; if (bearD(cp.x, cp.z) < 60 && cp.y < -30) want = 'melody'; else if (P.mode !== 'ride' && cp.y < -30 && campD(cp.x, cp.z) < 72) want = 'calm'; else if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaCalm()) want = 'melody'; else if (museumCalm()) want = 'calm'; else if (P.mode === 'ride') want = 'ride'; }
+  else { const cp = camera.position; if (P.mode !== 'ride' && window.__dinoHome && window.__dinoHome.near()) want = 'calm'; else if (bearD(cp.x, cp.z) < 60 && cp.y < -30) want = 'melody'; else if (P.mode !== 'ride' && cp.y < -30 && campD(cp.x, cp.z) < 72) want = 'calm'; else if (cp.distanceTo(WATER.c) < WATER.r + 16) want = 'mermaid'; else if (cp.distanceTo(CLOUD.c) < 36 || (P.surf && P.surf.zone === 'candy')) want = 'cloud'; else if (cp.distanceTo(SNOW.c) < 36) want = 'snow'; else if (P.mode === 'walk' && mailboxW.distanceTo(P.pos) < 9) want = 'wish'; else if (spaCalm()) want = 'melody'; else if (museumCalm()) want = 'calm'; else if (P.mode === 'ride') want = 'ride'; }
   const np = $('#nowPlaying'); np.hidden = !musicOn || P.mode === 'intro';
   if (musicOn && musicShown !== want) { musicShown = want; np.textContent = '♪ ' + BGM_NAMES[want]; }
   for (const [k, tr] of Object.entries(tracks)) {
@@ -3765,7 +3780,8 @@ function sitDown(c) {
   seatOn = c; P.mode = c.kind; P.facing = c.ry; P.pos.copy(c.pos).add(new THREE.Vector3(0, c.kind === 'lie' ? .45 : .42, 0)); if (c.kind === 'sit') P.pos.addScaledVector(new THREE.Vector3(Math.sin(c.ry), 0, Math.cos(c.ry)), .05);
   snowDrop(); compSitWith(c); fireT = 2;
   player.userData.seatedPose = true; elfSeat(player, true); avPlay(player, c.kind === 'lie' ? 'Idle' : 'Sit', .2); $('#restBtn').hidden = false; $('#act').hidden = true;
-  if (c.kind === 'lie') { camYaw = c.ry + Math.PI; camPitch = 1.15; say('누워서 밤하늘을 보렴. 별똥별이 떨어지면 소원을 빌어 보자꾸나!', 5); }
+  if (c.dhome != null) window.__dinoHome.sat(c);
+  else if (c.kind === 'lie') { camYaw = c.ry + Math.PI; camPitch = 1.15; say('누워서 밤하늘을 보렴. 별똥별이 떨어지면 소원을 빌어 보자꾸나!', 5); }
   else if (c.cin != null) { if (window.__cinema) window.__cinema.sat(c); }
   else if (c.bs != null) { if (window.__bingsu) window.__bingsu.sat(c); }
   else if (c.home) { camYaw = c.ry + Math.PI; camPitch = .35; camDist = 6; say(c.need === 'sofa' ? '폭신폭신~ 벽난로 앞 소파에서 몸을 녹이렴. 친구를 초대해서 같이 앉아도 좋단다! (Enter로 말하기)' : '티테이블에서 도란도란~ 커피숍에서 음료를 사 와서 마셔도 된단다.', 4.5); }
@@ -4102,11 +4118,11 @@ function peerAvatar(pr) {
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeNameTag(String(ps.nm || '친구').slice(0, 10), '', 2.8); tag.position.set(0, 2.2, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 15 ? ps.cf | 0 : -1; e.bs = typeof ps.bs === 'string' && ps.bs.length < 90 ? ps.bs : ''; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; { const ok = window.__note && window.__note.okText, w = typeof ps.kw === 'string' ? [...ps.kw.replace(/\s+/g, ' ').trim()].slice(0, 24).join('') : ''; e.kw = e.kt && w && (!ok || ok(w)) ? w : ''; } return e;
+  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 15 ? ps.cf | 0 : -1; e.bs = typeof ps.bs === 'string' && ps.bs.length < 90 ? ps.bs : ''; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; e.dh = typeof ps.dh === 'number' && ps.dh >= 0 && ps.dh < 5 && ps.md !== 'walk' ? ps.dh | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0 || e.dh >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; { const ok = window.__note && window.__note.okText, w = typeof ps.kw === 'string' ? [...ps.kw.replace(/\s+/g, ' ').trim()].slice(0, 24).join('') : ''; e.kw = e.kt && w && (!ok || ok(w)) ? w : ''; } return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, bs: window.__bingsu ? window.__bingsu.pres() : 0, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, kw: window.__kite ? window.__kite.wish() : '', sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1 };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, bs: window.__bingsu ? window.__bingsu.pres() : 0, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, kw: window.__kite ? window.__kite.wish() : '', sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1, dh: P.mode !== 'walk' && seatOn && seatOn.dhome != null ? seatOn.dhome : -1 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -4119,7 +4135,9 @@ function pushPresence(force) {
 })();
 // 멀리 있는 친구는 그리지 않아요 (사람이 많아도 휴대폰이 버벅이지 않게)
 const PEER_VIEW = 180;
-tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0) && !far; if (far) { e.a.position.copy(e.to); return; } } if (e.hs >= 0 && window.__home && window.__home.seat(e.hs)) { const sl = window.__home.seat(e.hs); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.cn >= 0 && window.__cinema && window.__cinema.seat(e.cn)) { const sl = window.__cinema.seat(e.cn); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.ig >= 0 && typeof IGLOO_SEATS !== 'undefined' && IGLOO_SEATS[e.ig >> 1]) { const sl = IGLOO_SEATS[e.ig >> 1].slots[e.ig & 1]; e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.cf >= 0 && typeof CAFE !== 'undefined' && (CAFE.seats[e.cf] || window.__bingsu && window.__bingsu.seat(e.cf - 9))) { const sl = CAFE.seats[e.cf] || window.__bingsu.seat(e.cf - 9); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.fs >= 0) { if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.seated) { e.seated = false; elfSeat(e.a, false); } avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
+tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0 || e.dh >= 0) && !far; if (far) { e.a.position.copy(e.to); return; } }
+  if (e.dh >= 0 && window.__dinoHome) { const sl = window.__dinoHome.seat(e.dh), lie = sl.kind === 'lie'; e.a.position.copy(sl.pos).add(new THREE.Vector3(0, lie ? .45 : .42, 0)); e.a.rotation.set(lie ? -1.2 : 0, sl.ry, 0); e.dhL = lie; if (e.seated !== !lie) { e.seated = !lie; elfSeat(e.a, !lie); } avPlay(e.a, lie ? 'Idle' : 'Sit', .25); return; } if (e.dhL) { e.dhL = false; e.a.rotation.x = 0; }
+  if (e.hs >= 0 && window.__home && window.__home.seat(e.hs)) { const sl = window.__home.seat(e.hs); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.cn >= 0 && window.__cinema && window.__cinema.seat(e.cn)) { const sl = window.__cinema.seat(e.cn); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.ig >= 0 && typeof IGLOO_SEATS !== 'undefined' && IGLOO_SEATS[e.ig >> 1]) { const sl = IGLOO_SEATS[e.ig >> 1].slots[e.ig & 1]; e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.cf >= 0 && typeof CAFE !== 'undefined' && (CAFE.seats[e.cf] || window.__bingsu && window.__bingsu.seat(e.cf - 9))) { const sl = CAFE.seats[e.cf] || window.__bingsu.seat(e.cf - 9); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.fs >= 0) { if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.seated) { e.seated = false; elfSeat(e.a, false); } avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
 
 /* ---------- 효과음 (WebAudio 합성) ---------- */
 let AC = null, master = null, soundOn = false, musicT = 0;
@@ -4288,6 +4306,7 @@ function updateCamera(dt) {
     $('#vignette').style.opacity = vig.toFixed(2);
     return;
   }
+  if (P.mode === 'sit' && window.__dinoHome && window.__dinoHome.cam(dt)) return;   // 다이노걸의 집 벽난로 불멍
   if (P.mode === 'lie') { const head = P.pos.clone().add(new THREE.Vector3(0, .9, 0)).addScaledVector(new THREE.Vector3(Math.sin(P.facing), 0, Math.cos(P.facing)), -1.1); const pch = Math.max(.25, Math.min(1.5, camPitch)), yw = camYaw + Math.PI;
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
   if (P.mode === 'bus' && BUS.inside) { busInsideCam(dt); return; }   // v8.7 busTick 이 frame() 에서 먼저 버스를 옮겨 놓아요
@@ -4495,7 +4514,7 @@ function compTick(dt, t) {
   // 캠핑장에서는 가끔 친구가 먼저 눈싸움을 걸어요
   if (compFightCD <= 0 && inCamp() && !smb) { compFightCD = R(20, 34); const c = COMP.filter(c => c.mode === 'follow' && c.a.position.distanceTo(P.pos) < 16 && c.a.position.distanceTo(P.pos) > 4)[0]; if (c) { compSay(c, pick(['눈싸움 하자! 받아라~', '에잇, 눈덩이 공격!', '피해 봐~ 히히']), 3); npcThrow(c, P.pos.clone().add(new THREE.Vector3(0, 1, 0))); } }
   // 모닥불에 앉으면 이야기꽃
-  if (seatOn && seatOn.kind === 'sit' && seatOn.cin == null) { fireT -= dt; if (fireT <= 0) { fireT = R(5, 8); const sp = CHAIRS.filter(ch => ch.fire === seatOn.fire && ch.npc && ch !== seatOn).map(ch => ch.npc).concat(COMP.filter(c => c.mode === 'seat' && !c.chair && c.fire === seatOn.fire).map(c => c.a)); if (sp.length) { const a = pick(sp); const cc = COMP.find(c => c.a === a); const TL = seatOn.cafe != null ? CAFE_TALK : FIRE_TALK, line = TL[fireIdx++ % TL.length]; if (cc) compSay(cc, line, 5.5); else { const n = campNpcs.find(n => n.a === a) || {}; showBubble(a, line, npcName(n), 5.5); addLog(npcName(n), line); } } } }
+  if (seatOn && seatOn.kind === 'sit' && seatOn.cin == null && seatOn.dhome == null) { fireT -= dt; if (fireT <= 0) { fireT = R(5, 8); const sp = CHAIRS.filter(ch => ch.fire === seatOn.fire && ch.npc && ch !== seatOn).map(ch => ch.npc).concat(COMP.filter(c => c.mode === 'seat' && !c.chair && c.fire === seatOn.fire).map(c => c.a)); if (sp.length) { const a = pick(sp); const cc = COMP.find(c => c.a === a); const TL = seatOn.cafe != null ? CAFE_TALK : FIRE_TALK, line = TL[fireIdx++ % TL.length]; if (cc) compSay(cc, line, 5.5); else { const n = campNpcs.find(n => n.a === a) || {}; showBubble(a, line, npcName(n), 5.5); addLog(npcName(n), line); } } } }
   if (seatOn && seatOn.kind === 'lie') { fireT -= dt; if (fireT <= 0) { fireT = R(9, 14); const c = COMP.find(c => c.a.position.distanceTo(P.pos) < 20); if (c) compSay(c, pick(['저기 별똥별! 소원 빌었어?', '별이 반짝반짝 쏟아질 것 같아', '저 별자리는 썰매 모양 같아!']), 4.5); } }
 }
 function compSitWith(ch) {
@@ -4505,7 +4524,7 @@ function compSitWith(ch) {
     if (!c || c.a.position.distanceTo(ch.pos) > 40) return;
     x.npc = c.a; c.chair = x; c.fire = -1; c.fireP = null; c.mode = 'toSeat'; c.goal.copy(x.door); return;
   }
-  if (ch.kind !== 'sit' || ch.bs != null || ch.igloo || ch.fish || ch.cin != null) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
+  if (ch.kind !== 'sit' || ch.bs != null || ch.igloo || ch.fish || ch.cin != null || ch.dhome != null) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
   const fp = ch.tableP || FIRES[ch.fire].g.position;
   COMP.filter(c => c.mode === 'follow' || c.mode === 'talk').sort((a, b) => a.a.position.distanceTo(ch.pos) - b.a.position.distanceTo(ch.pos)).slice(0, 2).forEach((c, k) => {
     c.fire = ch.fire; c.fireP = fp; c.mode = 'toSeat'; const x = free[k];
@@ -7207,7 +7226,7 @@ function busTick(t, dt, rdt) {
     if (g.visible && Math.random() < dt * 30 * fly) { const back = new THREE.Vector3(-Math.sin(BUS.yaw), 0, -Math.cos(BUS.yaw)); emitDust(g.position.clone().addScaledVector(back, 4.2).add(new THREE.Vector3(RR(-1.5, 1.5), RR(.4, 2.5), RR(-1.5, 1.5))), new THREE.Vector3(RR(-.4, .4), RR(-.6, .2), RR(-.4, .4)), 2.2, .5); }
   }
   if (BUS.inside && BUS.g.visible) { if (BUS.snowOn) BUS_SNOW.shift.value.add(_bp.subVectors(g.position, _bLast)); _bLast.copy(g.position); BUS.snowOn = true; } else BUS.snowOn = false;   // v8.7 눈송이도 버스와 같이 움직여요 (휙휙 지나가지 않게)
-  BUS_SNOW.near.value += ((BUS.inside ? 7 : 0) - BUS_SNOW.near.value) * Math.min(1, rdt * 3);
+  BUS_SNOW.near.value += ((BUS.inside ? 7 : window.__dinoHome && window.__dinoHome.inside ? 14 : 0) - BUS_SNOW.near.value) * Math.min(1, rdt * 3);
   if (BUS.riding && st.st === 'park' && st.left < 3.4 && !BUS.annc && !(st.at === 'camp' && BUS.flew)) { BUS.annc = true; busDriverSay('눈꽃버스 출발합니다~', 3.6); say('눈꽃버스 출발합니다~ 꽉 잡으세요!', 3.4, '운전사 눈꽃이'); busHorn(); }
   if (st.st === 'fly') BUS.annc = false;
   if (BUS.riding && BUS.inside && st.st === 'fly' && (BUS.chatT = (BUS.chatT == null ? 6 : BUS.chatT) - dt) <= 0) { BUS.chatT = RR(7, 11); busRiderSay(); }
@@ -9845,7 +9864,8 @@ let petFace = 1, petPrev = new THREE.Vector3();
 function petTick(t, dt, H, k) {   // H: 다이노걸 키, k: 신나는 정도 0~1
   const side = new THREE.Vector3(Math.cos(CUT.rotation.y), 0, -Math.sin(CUT.rotation.y));
   const want = CUT.position.clone().addScaledVector(side, H * .42 + Math.sin(t * .5) * .25 * k);
-  PET.position.lerp(want, Math.min(1, dt * 3)); PET.visible = CUT.visible;
+  PET.position.lerp(want, Math.min(1, dt * 3)); PET.visible = CUT.visible && !(window.__dinoHome && window.__dinoHome.petHome());   // 다이노걸의 집에서 자는 중이면 무대엔 없어요
+ 
   const ph = H * .35; PET.scale.setScalar(ph); PET.rotation.y = CUT.rotation.y;
   const mv = PET.position.clone().sub(petPrev); petPrev.copy(PET.position); const v = mv.dot(side); if (Math.abs(v) > .004) petFace = v > 0 ? -1 : 1; else petFace = -1;   // 멈추면 다이노걸 쪽을 봐요
   petMesh.scale.x = petFace;
@@ -12168,6 +12188,8 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 <!-- NFT(가상화폐) 기능: 지금은 꺼 둠 (2026-12-11 사용자 요청, 무료 앱으로 운영). 다시 켜려면 위 NFT_ON 을 true 로 -->
 <!-- v5.8 📒 수첩: 오늘의 할 일 · 💌 편지 우체국 · 📅 이벤트 달력 (출석 선물) -->
 <script src="daily.js"></script>
+<!-- 🦕 다이노걸의 집 -->
+<script src="dino-home.js"></script>
 <script src="snow-steps.js"></script>
 <script src="snow-letter.js"></script>
 <script src="bingsu.js"></script>

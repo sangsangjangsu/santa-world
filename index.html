@@ -9921,19 +9921,24 @@ const DG3 = window.__dg3 = { ready: false, root: null, B: {}, rest: {}, pq: {}, 
   }, undefined, () => {});
 }
 // 😊 표정: 모델에 표정 뼈가 없어서 머리 뼈에 표정 그림판을 붙여요.
-//   그림은 사용자가 준 표정 시트(Character Expression Reference Sheet)에서 오려 낸 것: 감은 눈(왼·오), 입 A·E·I·O·U (textures/dinogirl_face_atlas2.webp)
+//   그림은 사용자가 준 표정 시트(Character Expression Reference Sheet)에서 오려 낸 것: 감은 눈(왼·오), 입 A·E·I·O·U (textures/dinogirl_face_atlas3.webp)
 //   눈: 뜬 눈(모델 그대로) · 감은 눈 · 윙크 · 깜빡 / 입: 다문 입(모델 그대로) · 아 · 에 · 이 · 오 · 우 — 그림판이 스르르 나타나고 사라져서 갑자기 바뀌지 않아요
-const FACE_ATLAS = { W: 1024, H: 512, eyeL: [0, 0, 256, 150], eyeR: [256, 0, 256, 150], a: [0, 160, 256, 170], e: [256, 160, 256, 170], i: [512, 160, 256, 170], o: [768, 160, 256, 170], u: [0, 330, 256, 170], closed: [256, 330, 256, 170] };
+const FACE_ATLAS = { W: 1024, H: 512, eyeL: [0, 0, 256, 150], eyeR: [256, 0, 256, 150], a: [0, 160, 256, 170], e: [256, 160, 256, 170], i: [512, 160, 256, 170], o: [768, 160, 256, 170], u: [0, 330, 256, 170], closed: [256, 330, 256, 170], eyeOL: [512, 330, 256, 150], eyeOR: [768, 330, 256, 150], brow: [512, 0, 110, 150], gemL: [640, 0, 64, 64], gemR: [704, 0, 64, 64] };
 function dgFace(r) {
   const head = DG3.B.Head; if (!head) return; r.updateMatrixWorld(true); const hInv = head.matrixWorld.clone().invert();
-  const mk = (w, h, x, y, z, ry, rz, deep) => { const tx = texL.load('textures/dinogirl_face_atlas2.webp'); tx.encoding = THREE.sRGBEncoding;
+  const mk = (w, h, x, y, z, ry, rz, deep) => { const tx = texL.load('textures/dinogirl_face_atlas3.webp'); tx.encoding = THREE.sRGBEncoding;
     const mt = new THREE.MeshStandardMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false, metalness: 0, roughness: .6, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .1, polygonOffset: true, polygonOffsetFactor: deep ? -8 - deep * 2 : -4, polygonOffsetUnits: deep ? -40 - deep * 10 : -4 });
     const geo = new THREE.PlaneGeometry(w, h, 8, 2); { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, -P.getX(i) * P.getX(i) * (deep ? 18 : 6)); }   // 얼굴 곡면을 따라 살짝 휘게
     const m = new THREE.Mesh(geo, mt); m.renderOrder = 9; m.frustumCulled = false; m.visible = false;
     const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz || 0)), new THREE.Vector3(1, 1, 1));
     hInv.clone().multiply(M).decompose(m.position, m.quaternion, m.scale); head.add(m); return { m, tx, st: '', op: 0 }; };
-  const F = DG3.face = { eyeL: mk(.084, .048, .054, .78, .1295, .36), eyeR: mk(.084, .048, -.054, .78, .1295, -.36), mouth0: mk(.075, .05, 0, .727, .1412, 0, 0, 1), mouth: mk(.075, .05, 0, .727, .1412, 0, 0, 2), ex: 'normal', mo: 'closed' };
-  dgFaceSet(F.eyeL, 'eyeR'); dgFaceSet(F.eyeR, 'eyeL');   // 시트의 왼쪽 그림 = 다이노걸의 오른쪽 눈 (긴 속눈썹 끝이 귀 쪽으로)
+  // 얼굴 표면 깊이: 모델 앞에서 광선을 쏴서 찾아요 (이마 보석·볼 보석을 피부에 딱 붙이려고)
+  const sk = []; r.traverse(o => { if (o.isMesh) sk.push(o); }); const ray = new THREE.Raycaster();
+  const zAt = (x, y, d) => { ray.set(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1)); const h = ray.intersectObjects(sk, false)[0]; return h ? h.point.z + .0015 : d; };
+  const F = DG3.face = { eyeOL: mk(.084 * 1.18, .048 * 1.18, .054, .78, .1293, .36), eyeOR: mk(.084 * 1.18, .048 * 1.18, -.054, .78, .1293, -.36), eyeL: mk(.084, .048, .054, .78, .1295, .36), eyeR: mk(.084, .048, -.054, .78, .1295, -.36), brow: mk(.03, .041, 0, .836, zAt(0, .836, .13), 0), gemL: mk(.0125, .0125, -.069, .746, zAt(-.069, .746, .118), -.5), gemR: mk(.0125, .0125, .069, .746, zAt(.069, .746, .118), .5), mouth0: mk(.075, .05, 0, .727, .1412, 0, 0, 1), mouth: mk(.075, .05, 0, .727, .1412, 0, 0, 2), ex: 'normal', mo: 'closed' };
+  dgFaceSet(F.eyeL, 'eyeR'); dgFaceSet(F.eyeR, 'eyeL'); dgFaceSet(F.eyeOL, 'eyeOR'); dgFaceSet(F.eyeOR, 'eyeOL'); F.eyeOL.m.renderOrder = F.eyeOR.m.renderOrder = 9; F.eyeL.m.renderOrder = F.eyeR.m.renderOrder = 10;   // 뜬 눈도 시트 그림(진한 분홍 보라), 감은 눈이 그 위로
+  ['brow', 'gemL', 'gemR'].forEach(k => { const e = F[k]; dgFaceSet(e, k); e.op = 1; e.m.material.opacity = 1; e.m.visible = true; e.m.renderOrder = 10; });   // 시트처럼 이마 분홍 보석 + 볼 아래 작은 하트 보석
+  F.eyeOL.op = F.eyeOR.op = 1; F.eyeOL.m.material.opacity = F.eyeOR.m.material.opacity = 1; F.eyeOL.m.visible = F.eyeOR.m.visible = true;   // 시트의 왼쪽 그림 = 다이노걸의 오른쪽 눈 (긴 속눈썹 끝이 귀 쪽으로)
   dgFaceSet(F.mouth, 'a'); dgFaceSet(F.mouth0, 'closed'); F.mouth0.m.renderOrder = 9; F.mouth.m.renderOrder = 10; F.mouth0.op = 1; F.mouth0.m.material.opacity = 1; F.mouth0.m.visible = true;
 }
 function dgFaceSet(e, k) { if (e.st === k) return; e.st = k; const [x, y, w, h] = FACE_ATLAS[k], A = FACE_ATLAS; e.tx.repeat.set(w / A.W, h / A.H); e.tx.offset.set(x / A.W, 1 - (y + h) / A.H); }
@@ -10017,6 +10022,7 @@ function dgFaceTick(t, dt, mode, singing, beat) {
   let cL = 0, cR = 0; if (F.ex === 'closed') cL = cR = 1; else if (F.ex === 'wink') cR = 1;
   if (F.bl <= 0) { if (F.bl < -.14) F.bl = 2.4 + Math.random() * 3.2; else cL = cR = 1; }   // 자동 깜빡임
   dgFaceFade(F.eyeL, cL, dt, 26); dgFaceFade(F.eyeR, cR, dt, 26);
+  for (const [o, c] of [[F.eyeOL, F.eyeL], [F.eyeOR, F.eyeR]]) { o.op = 1 - c.op; o.m.material.opacity = o.op; o.m.visible = o.op > .01; }   // 뜬 눈 ↔ 감은 눈 서로 바꿔 보이기
   // 입: 노래하면 음절마다 아·에·이·오·우 (사이사이 살짝 다물기), 말하면 에·아·오, 평소엔 다문 입
   if (singing) { if (F.sy <= 0) { const r = Math.random(); F.mo = r < .28 ? 'a' : r < .46 ? 'o' : r < .62 ? 'e' : r < .75 ? 'i' : r < .87 ? 'u' : 'closed'; F.sy = (.2 + Math.random() * .22) * (1.4 / Math.max(.8, beat)); } }
   else if (mode === 'talk') { if (F.sy <= 0) { const r = Math.random(); F.mo = r < .4 ? 'e' : r < .7 ? 'a' : r < .85 ? 'o' : 'closed'; F.sy = .13 + Math.random() * .15; } }

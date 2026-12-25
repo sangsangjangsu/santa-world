@@ -9,7 +9,7 @@
 'use strict';
 const U = window.__ui; if (!U || !U.eval || !window.THREE) return;
 const X = U.eval(`({ scene, camera, composer, bloom, renderer, canvas, P, player, surfaces, tickers, M, add, lightPoints, canvasTex, texR, rr, glowTex, PROP_BLK, SPAWNS, teleport, ACT_EXTRA, ACT_FN, ACT_PROBES, HUB_TOP, isTouch, PR,
-  makeAvatar, avPlay, elfSeat, showBubble, sfx, say, toast, starAdd, nyam, energySet, ENERGY, dEvt, sitDown, standUp, peers, tracks, floaters, bell, NOTES, noise, keys, plBone, COATS, emitDust, MOUNT, dismount, dropItem, SK, skateOff,
+  makeAvatar, avPlay, elfSeat, showBubble, sfx, say, toast, starAdd, nyam, energySet, ENERGY, dEvt, sitDown, standUp, peers, tracks, floaters, bell, NOTES, keys, plBone, COATS, emitDust, MOUNT, dismount, dropItem, SK, skateOff,
   get seatOn() { return seatOn; }, get soundOn() { return soundOn; }, get AC() { return AC; }, get master() { return master; }, get dragging() { return dragging; }, get wishOpen() { return wishOpen; }, get roll() { return roll; }, get smb() { return smb; },
   get yaw() { return camYaw; }, set yaw(v) { camYaw = v; }, get pitch() { return camPitch; }, set pitch(v) { camPitch = v; }, get dist() { return camDist; }, set dist(v) { camDist = v; } })`);
 const { scene, camera, P, player, M, add, lightPoints, canvasTex, texR, glowTex, HUB_TOP } = X;
@@ -41,6 +41,9 @@ function mountain(R, H, seed, colFn, seg = 56) {
 }
 const TW = 3.1, TS = 3.0;                                          // 터널 안쪽 반폭 · 곧은 벽 높이 (위는 반원)
 function archShape(w, s, pad = 0) { const a = new THREE.Shape(); a.moveTo(-w - pad, -1.2); a.lineTo(w + pad, -1.2); a.lineTo(w + pad, s); a.absarc(0, s, w + pad, 0, PI, false); a.lineTo(-w - pad, -1.2); return a; }
+// 산에서 터널이 지나가는 자리를 파내요 (p 입구 자리, dx·dz 산 밖을 보는 방향)
+function carve(m, p, dx, dz) { m.onBeforeCompile = sh => { sh.uniforms.cP = { value: p.clone() }; sh.uniforms.cD = { value: new THREE.Vector2(dx, dz) }; sh.vertexShader = 'varying vec3 vCw;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCw = (modelMatrix * vec4(transformed, 1.)).xyz;');
+  sh.fragmentShader = 'varying vec3 vCw; uniform vec3 cP; uniform vec2 cD;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `{ vec2 cq = vCw.xz - cP.xz; float ca = dot(cq, cD), cl = abs(cq.x * cD.y - cq.y * cD.x); if (ca > -9. && cl < ${(TW + .5).toFixed(2)} && vCw.y < cP.y + ${(TS + TW + .3).toFixed(2)}) discard; }\n#include <clipping_planes_fragment>`); }; m.customProgramCacheKey = () => 'carve'; return m; }
 // 터널 입구: 돌 아치 (앞쪽 = 로컬 +z). mat 돌, dark 안쪽 어둠 막 (열차가 드나들 땐 숨겨요)
 function portal(mat, trim) {
   const g = new THREE.Group(), out = new THREE.Shape(); out.moveTo(-6.4, -2.5); out.lineTo(6.4, -2.5); out.lineTo(6.4, 6); out.quadraticCurveTo(6, 8.4, 3, 8.6); out.lineTo(-3, 8.6); out.quadraticCurveTo(-6, 8.4, -6.4, 6); out.lineTo(-6.4, -2.5);
@@ -48,7 +51,11 @@ function portal(mat, trim) {
   const w = add(g, new THREE.ExtrudeGeometry(out, { depth: 7, bevelEnabled: true, bevelSize: .15, bevelThickness: .15, bevelSegments: 2, curveSegments: 18 }), mat, 0, 0, -6.6); w.material = mat;
   for (let i = 0; i <= 12; i++) { const a = PI * i / 12, b = add(g, new THREE.BoxGeometry(.85, .8, .7), trim, Math.cos(a) * (TW + .55), TS + Math.sin(a) * (TW + .55), .5); b.rotation.z = a - PI / 2; }
   [0, 1, 2, 3].forEach(i => [-1, 1].forEach(s => add(g, new THREE.BoxGeometry(i % 2 ? .8 : 1.1, .78, .7), trim, s * (TW + .5), TS - .55 - i * .82, .5)));
-  const dark = add(g, new THREE.ShapeGeometry(archShape(TW, TS), 18), new THREE.MeshBasicMaterial({ color: 0x07050c, fog: false }), 0, 0, -4.5); g.userData.dark = dark; return g;
+  // 안쪽으로 이어지는 어두운 굴 (밖에서도, 열차 안에서도 보여요)
+  const dg = new THREE.ExtrudeGeometry(archShape(TW + .04, TS), { depth: 24, bevelEnabled: false, curveSegments: 18 }), dp = dg.attributes.position, dc = new Float32Array(dp.count * 3); for (let i = 0; i < dp.count; i++) { const k = Math.pow(clamp(dp.getZ(i) / 24, 0, 1), 1.6); dc[i * 3] = .05 + .3 * k; dc[i * 3 + 1] = .045 + .26 * k; dc[i * 3 + 2] = .08 + .32 * k; }
+  { const ix = []; for (let i = 0; i < dp.count; i += 3) if (!(dp.getZ(i) > 23.9 && dp.getZ(i + 1) > 23.9 && dp.getZ(i + 2) > 23.9)) ix.push(i, i + 1, i + 2); dg.clearGroups(); dg.setIndex(ix); }   // 들어가는 쪽 뚜껑은 빼요
+  dg.setAttribute('color', new THREE.BufferAttribute(dc, 3));
+  g.userData.dark = add(g, dg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }), 0, 0, -24.4); return g;
 }
 
 /* ===================================================================== */
@@ -147,9 +154,9 @@ const snowG = new THREE.Group(); snowG.name = 'seasonStation'; scene.add(snowG);
   [[PF.x0 + .2, 25.6], [PF.x1 - .2, 18.6]].forEach(([x, z0]) => { for (let z = z0; z <= PF.z1 + .1; z += (PF.z1 - z0) / 5) post(x, z); bar(x, z0, x, PF.z1); });
   // 하늘 철길 + 눈산
   railway(SC, snowG); { const l = [], p = V(0, 0, 0), n = 130; for (let i = 0; i < n; i++) { SC.getPointAt(i / n * SPORT / SC.len, p); const t = SC.getTangentAt(i / n * SPORT / SC.len); [-1, 1].forEach(s => l.push(V(p.x + t.z * 1.15 * s, p.y - .2, p.z - t.x * 1.15 * s))); } snowG.add(lightPoints(l, 'mixed', .5)); }
-  const mt = new THREE.Group(), pp = SC.getPointAt(SPORT / SC.len), pt = SC.getTangentAt(SPORT / SC.len); mt.position.set(pp.x + pt.x * 33, RY - 1.4, pp.z + pt.z * 33); snowG.add(mt); const snowC = new THREE.Color(0xeef3ff), rockC = new THREE.Color(0x8d7f92);
-  add(mt, mountain(37, 31, 12, (c, y, a, u, r) => { c.copy(snowC); const k = sm(.55, .8, Math.sin(a * 6 + u * 9) * .5 + .5) * sm(.15, .4, u) * (1 - sm(.8, .95, u)); c.lerp(rockC, k * .75 + r() * .04); }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .2 }), 0, 0, 0);
-  { const u = add(mt, new THREE.ConeGeometry(36, 34, 40, 3), M.rock, 0, -17, 0); u.rotation.x = PI; const l = []; for (let i = 0; i < 150; i++) { const a = i / 150 * PI * 2; l.push(V(Math.cos(a) * 37, .1, Math.sin(a) * 37)); } mt.add(lightPoints(l, 'warm', .7)); }
+  const mt = new THREE.Group(), pp = SC.getPointAt(SPORT / SC.len), pt = SC.getTangentAt(SPORT / SC.len); mt.position.set(pp.x + pt.x * 35.5, RY - 1.4, pp.z + pt.z * 35.5); snowG.add(mt); const snowC = new THREE.Color(0xeef3ff), rockC = new THREE.Color(0x8d7f92);
+  add(mt, mountain(37, 31, 12, (c, y, a, u, r) => { c.copy(snowC); const k = sm(.55, .8, Math.sin(a * 6 + u * 9) * .5 + .5) * sm(.15, .4, u) * (1 - sm(.8, .95, u)); c.lerp(rockC, k * .75 + r() * .04); }), carve(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0x8090b0, emissiveIntensity: .2 }), pp, -pt.x, -pt.z), 0, 0, 0);
+  { const u = add(mt, new THREE.ConeGeometry(36, 34, 40, 3), M.rock, 0, -18.2, 0); u.rotation.x = PI; const l = []; for (let i = 0; i < 150; i++) { const a = i / 150 * PI * 2; l.push(V(Math.cos(a) * 37, .1, Math.sin(a) * 37)); } mt.add(lightPoints(l, 'warm', .7)); }
   sPortal = portal(new THREE.MeshStandardMaterial({ color: 0x9a8b9c, roughness: .95, emissive: 0x5a4c62, emissiveIntensity: .25 }), M.snow); sPortal.position.copy(pp); sPortal.position.y -= .1; sPortal.rotation.y = Math.atan2(-pt.x, -pt.z); snowG.add(sPortal);
   { const l = []; for (let i = 0; i <= 40; i++) { const a = PI * i / 40; l.push(V(Math.cos(a) * 4.3, TS + Math.sin(a) * 4.3, 1)); } sPortal.add(lightPoints(l, 'warm', .7)); }
   X.floaters.forEach(f => { const b = f.base; if (b.z > 20 && b.x > -14 && b.x < 100 && b.y > -26) b.y = -36; });   // 철길·눈산과 겹치는 큰 선물은 아래로
@@ -175,11 +182,11 @@ function load() {
   if (!X.tracks.bom) { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.src = 'audio/bombom_spring.mp3'; a.volume = 0; X.tracks.bom = { a, v: 0 }; }
   return loading;
 }
-async function ready() { await load(); if (!W) { W = window.BOMBOM_BUILD(X, { V, PI, clamp, lerp, RV, sm, std, rng, rbox, emblem, railway, mountain, portal, mkCurve, sNear, archShape, TW, TS, FL, BX, GOLD, CREAM, IRON, TR }); X.surfaces.push(W.surf); swap(true); try { X.renderer.compile(W.scene, camera); } catch (e) {} swap(false); } return W; }
+async function ready() { await load(); if (!W) { W = window.BOMBOM_BUILD(X, { V, PI, clamp, lerp, RV, sm, std, rng, rbox, emblem, railway, mountain, carve, portal, mkCurve, sNear, archShape, TW, TS, FL, BX, GOLD, CREAM, IRON, TR }); X.surfaces.push(W.surf); swap(true); try { X.renderer.compile(W.scene, camera); } catch (e) {} swap(false); } return W; }
 function swap(on) {   // on: 봄 장면만 그리기
   const to = on ? W.scene : scene; if (cur === to) return; cur = to; pass.scene = to; to.add(player);
-  if (on) { save.s = X.bloom.strength; save.t = X.bloom.threshold; X.bloom.strength = .22; X.bloom.threshold = .9; } else { X.bloom.strength = $('#lowGlow') && $('#lowGlow').checked ? .35 : Math.max(save.s, .85); X.bloom.threshold = save.t; }
-  document.body.classList.toggle('inBom', on);
+  if (on) { save.s = X.bloom.strength; save.t = X.bloom.threshold; X.bloom.strength = .16; X.bloom.threshold = .97; X.renderer.toneMapping = THREE.LinearToneMapping; X.renderer.toneMappingExposure = 1; } else { X.bloom.strength = $('#lowGlow') && $('#lowGlow').checked ? .35 : Math.max(save.s, .85); X.bloom.threshold = save.t; X.renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+  document.body.classList.toggle('inBom', on); if (!on) $('#bomCard').classList.remove('on');
 }
 const inBom = () => P.pos.x > 3000 && !!W;
 
@@ -191,19 +198,19 @@ const TR = { dir: 1, on: false, leg: '', s: S0, v: 0, C: SC, tk: 0, said: {}, ya
 document.head.insertAdjacentHTML('beforeend', `<style>#bomFlash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fff 0,#fff6fa 45%,#ffe3ee 100%)}
 #bomSkip{position:fixed;z-index:8;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);font-size:14px;padding:8px 14px}
 body.onTrain #restBtn,body.onTrain #joy,body.onTrain #jumpBtn,body.onTrain #act,body.onTrain #rideBtn{display:none!important}
-#bomCard{position:fixed;z-index:7;left:50%;top:34%;transform:translate(-50%,-50%) scale(.94);opacity:0;pointer-events:none;text-align:center;transition:opacity .8s,transform 1.2s;color:#fff;font-family:Jua,"Gowun Dodum",sans-serif;text-shadow:0 2px 0 #d8557f,0 4px 18px rgba(200,60,110,.55)}
+#bomCard{position:fixed;z-index:7;left:50%;top:27%;transform:translate(-50%,-50%) scale(.94);opacity:0;pointer-events:none;text-align:center;transition:opacity .8s,transform 1.2s;color:#fff;font-family:Jua,"Gowun Dodum",sans-serif;text-shadow:0 0 4px #d8557f,0 3px 0 #d8557f,0 2px 14px rgba(200,40,100,.9),0 0 40px rgba(220,70,120,.6)}
 #bomCard.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#bomCard b{display:block;font-size:clamp(40px,9vw,84px);font-weight:400;line-height:1.1;letter-spacing:.02em}#bomCard span{font-size:clamp(16px,3.2vw,26px)}
-body.inBom #aurChip,body.inBom #nftBtn{display:none!important}</style>`);
+body.onTrain #fade{background:radial-gradient(circle,#1d1830,#07050e)!important}body.inBom #queueChip,body.inBom #auroraChip,body.inBom #nftBtn{display:none!important}</style>`);
 document.body.insertAdjacentHTML('beforeend', '<div id="bomFlash"></div><div id="bomCard"><b>봄봄월드</b><span>긴 터널을 지나, 봄이에요</span></div><button id="bomSkip" class="btn" hidden>도착역으로 바로 가기</button>');
 const flash = $('#bomFlash'), card = $('#bomCard'), skipB = $('#bomSkip'), fade = v => { $('#fade').style.opacity = v; }; let flashK = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const sayT = (k, txt, d = 4) => { if (TR.said[k]) return; TR.said[k] = 1; X.say(txt, d, '역장님'); };
 function setTrain(leg) {
   const par = leg === 'out2' || leg === 'back1' ? W.scene : scene; par.add(train); TR.leg = leg; TR.C = par === scene ? SC : W.curve; TR.dir = leg === 'back2' ? -1 : 1;
-  TR.s = leg === 'out1' ? S0 : leg === 'out2' ? 24 : leg === 'back1' ? W.S.stop : SEND - 1; place(TR.C, TR.s); TR.hy = headYaw(TR.C, TR.s); sPortal.userData.dark.visible = false; if (W) W.riding(leg);
+  TR.s = leg === 'out1' ? S0 : leg === 'out2' ? 24 : leg === 'back1' ? W.S.stop : SEND - 1; place(TR.C, TR.s); TR.hy = headYaw(TR.C, TR.s); if (W) W.riding(leg);
 }
 function park() { // 다음 손님을 위해 역에 세워 두기
-  if (TR.on) return; const spring = inBom(); if (spring) { W.scene.add(train); TR.C = W.curve; TR.s = W.S.stop; TR.dir = 1; } else { scene.add(train); TR.C = SC; TR.s = S0; TR.dir = 1; } TR.v = 0; place(TR.C, TR.s); sPortal.userData.dark.visible = true; if (W) W.riding('');
+  if (TR.on) return; const spring = inBom(); if (spring) { W.scene.add(train); TR.C = W.curve; TR.s = W.S.stop; TR.dir = 1; } else { scene.add(train); TR.C = SC; TR.s = S0; TR.dir = 1; } TR.v = 0; place(TR.C, TR.s); if (W) W.riding('');
 }
 async function board(back) {
   if (TR.on || TR.busy || P.mode !== 'walk') return; TR.busy = true; whistle(); X.toast(back ? '🚂 산타월드로 돌아가요' : '🚂 봄봄월드행 열차에 타는 중…'); fade(1);
@@ -217,8 +224,8 @@ async function board(back) {
 function off(jump) { // 내리기
   const spring = TR.leg === 'out2' || TR.leg === 'back1'; TR.on = false; P.mode = 'walk'; player.userData.seatedPose = false; X.elfSeat(player, false); X.avPlay(player, 'Idle', .1); window.__camO = null; document.body.classList.remove('onTrain'); skipB.hidden = true; flashK = 0; flash.style.opacity = 0; P.vy = 0; player.rotation.x = 0;
   if (W) W.dark(0); X.renderer.toneMappingExposure = 1; if (jump) return;
-  if (spring) { P.pos.copy(W.off); P.facing = PI; X.yaw = 0; X.pitch = .2; X.dist = 9; X.say('봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.', 6.5, '역장님'); }
-  else { P.pos.set(7, HUB_TOP, 31.4); P.facing = PI; X.yaw = 0; X.pitch = .3; X.dist = 9.5; X.say('산타월드에 돌아왔어요! 봄이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
+  if (spring) { P.pos.copy(W.off); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.', 6.5, '역장님'); }
+  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('산타월드에 돌아왔어요! 봄이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
   P.surf = null; P.onGround = true; X.canvas.focus(); X.sfx('gift');
 }
 async function skip() { if (!TR.on || TR.busy) return; TR.busy = true; fade(1); await wait(430); if (!TR.on) { TR.busy = false; fade(0); return; } if (TR.leg === 'out1') setTrain('out2'); if (TR.leg === 'back1') setTrain('back2'); TR.v = 0; TR.s = TR.leg === 'out2' ? W.S.stop : S0 + 10; place(TR.C, TR.s); const sp = TR.leg === 'out2'; off(); if (sp) hello(); TR.busy = false; setTimeout(() => fade(0), 150); }
@@ -232,8 +239,8 @@ function seat(dt) {
   const c = cars[1]; c.updateMatrixWorld(true); c.localToWorld(sw.copy(SEATP)); P.pos.copy(sw); P.facing = c.rotation.y; player.position.copy(sw); player.rotation.set(0, P.facing, 0);
   let d = c.rotation.y - TR.hy; d = Math.atan2(Math.sin(d), Math.cos(d)); TR.hy += d * (dt ? Math.min(1, dt * 2.6) : 1);
   if (!X.dragging) { X.yaw *= 1 - Math.min(1, dt * .5); X.pitch += (.2 - X.pitch) * Math.min(1, dt * .5); }
-  const port = camera.aspect < .8, D = port ? 3.9 : 3.35, y = TR.hy + PI + X.yaw, pt = clamp(X.pitch, -.12, .7); camT.copy(sw); camT.y += 1.45; camT.x += Math.sin(TR.hy) * .5; camT.z += Math.cos(TR.hy) * .5;
-  camP.set(sw.x + Math.sin(y) * Math.cos(pt) * D, sw.y + 1.5 + Math.sin(pt) * D, sw.z + Math.cos(y) * Math.cos(pt) * D); camera.position.copy(camP); camera.lookAt(camT); window.__camO = { p: camP, t: camT };
+  const port = camera.aspect < .8, D = port ? 4.7 : 4.3, y = TR.hy + PI + X.yaw, pt = clamp(X.pitch, -.12, .7); camT.copy(sw); camT.y += port ? 2.35 : 1.55; camT.x += Math.sin(TR.hy) * .5; camT.z += Math.cos(TR.hy) * .5;
+  camP.set(sw.x + Math.sin(y) * Math.cos(pt) * D, sw.y + (port ? 2.4 : 1.9) + Math.sin(pt) * D, sw.z + Math.cos(y) * Math.cos(pt) * D); camera.position.copy(camP); camera.lookAt(camT); window.__camO = { p: camP, t: camT };
 }
 const VMAX = { out1: 9, out2: 17, back1: 9, back2: 9 };
 function rideTick(t, dt) {
@@ -286,7 +293,7 @@ X.tickers.push((t, dt) => {
 });
 TR.s = S0; place(SC, S0);
 window.__bom = { TR, get W() { return W; }, board, skip, off, abort, ready, park, swap, blocked: (x, z, y) => x > 3000 ? !!W && W.blocked(x, z, y) : snowBlocked(x, z, y), sat: c => W && W.sat(c), surf: RSURF, inBom, S: { S0, SPORT, SEND }, SC, cars,
-  zone: () => inBom() ? 'bom' : P.surf === RSURF ? 'season' : null,
+  zone: () => inBom() ? 'bom' : TR.on || P.surf === RSURF ? 'season' : null,
   music: () => TR.on && TR.leg === 'out1' && TR.s > SPORT - 14 ? 'bomq' : TR.on && TR.leg === 'out2' && TR.s < W.S.exit - 4 ? 'bomq' : inBom() ? 'bom' : null };
 { const m = /[?&](station|bombom)(?:=(\w+))?/.exec(location.search); if (m) { const go = async () => { if (P.mode === 'intro') { setTimeout(go, 400); return; } if (m[1] === 'station') { X.SPAWNS.season(); return; } if (m[2] === 'ride') { P.pos.set(7, HUB_TOP, 31); board(false); return; } try { fade(1); await ready(); X.teleport(W.spawn.clone(), 0, () => { P.facing = PI; X.pitch = .2; X.dist = 9; hello(); }); } catch (e) { fade(0); X.toast('봄봄월드를 불러오지 못했어요'); } }; go(); } }
 })();

@@ -4547,7 +4547,7 @@ function compSitWith(ch) {
     if (!c || c.a.position.distanceTo(ch.pos) > 40) return;
     x.npc = c.a; c.chair = x; c.fire = -1; c.fireP = null; c.mode = 'toSeat'; c.goal.copy(x.door); return;
   }
-  if (ch.kind !== 'sit' || ch.bs != null || ch.igloo || ch.fish || ch.cin != null || ch.dhome != null) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
+  if (ch.kind !== 'sit' || ch.bom != null || ch.bs != null || ch.igloo || ch.fish || ch.cin != null || ch.dhome != null) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
   const fp = ch.tableP || FIRES[ch.fire].g.position;
   COMP.filter(c => c.mode === 'follow' || c.mode === 'talk').sort((a, b) => a.a.position.distanceTo(ch.pos) - b.a.position.distanceTo(ch.pos)).slice(0, 2).forEach((c, k) => {
     c.fire = ch.fire; c.fireP = fp; c.mode = 'toSeat'; const x = free[k];
@@ -11446,6 +11446,7 @@ function skyTick(dt) {
   if (hemi) { hemi.intensity = .6 + SUN.day * .12; hemi.color.copy(hemiSky0).lerp(new THREE.Color(0xc8d8f0), SUN.day * .8); hemi.groundColor.copy(hemiGr0).lerp(new THREE.Color(0x8a8070), SUN.day * .6); }
   warm.intensity = .55 + SUN.vis * (.3 + SUN.day * .05); warm.color.copy(warmCol0).lerp(SUNU.uSunCol.value, SUN.vis);
   if (SUN.vis > .01) warm.position.copy(warmPos0).lerp(V3(sunDir.x * 200, Math.max(30, sunDir.y * 200), sunDir.z * 200), SUN.vis); else warm.position.copy(warmPos0);
+  if (document.body.classList.contains('inBom')) return;                 // 봄봄월드는 빛을 따로 써요 (season-station.js)
   renderer.toneMappingExposure = 1 - SUN.day * .12;
   { const lg = document.getElementById('lowGlow'); bloom.strength = (lg && lg.checked ? .35 : .85) * (1 - SUN.day * .55); }
   seaU.uFogC.value.copy(scene.fog.color); seaU.uFogD.value = scene.fog.density;

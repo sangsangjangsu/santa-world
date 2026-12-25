@@ -253,6 +253,20 @@ function loadDeco() { if (decoLoaded) return; decoLoaded = true;
 // 집 안은 벽난로 불빛에 물든 것처럼 한 톤 따뜻하고 어둡게 (하얀 물건이 번쩍이지 않게)
 { const memo = new Map(), keep = new Set([M.lamp, M.gold, M.snow, coals]); inner.traverse(o => { const m = o.material; if (!o.isMesh || !m || !m.isMeshStandardMaterial || keep.has(m) || m === CREAM && FRAMES.some(f => f[0] === o)) return;
     if (!memo.has(m)) { const c = m.clone(); c.color.multiply(new THREE.Color(.72, .6, .5)); c.emissive.multiply(new THREE.Color(1, .72, .55)); c.emissiveIntensity *= .55; memo.set(m, c); } o.material = memo.get(m); }); }
+// 움직이지 않는 물건은 재질끼리 한 덩어리로 합쳐요 (휴대폰에서 그리는 횟수를 크게 줄여요). 벽·지붕·집 안은 따로 숨겨야 해서 따로 합쳐요
+{ const boxes = [inner, ...Object.values(WALL), house, root], skip = new Set([fireGlow, fireGlow.userData.fl, ...FIRE.fl.map(o => o.f), ...FRAMES.map(f => f[0])]); root.updateMatrixWorld(true);
+  const still = o => o.isMesh && !o.isInstancedMesh && !o.userData.dyn && !skip.has(o) && !o.renderOrder && !Array.isArray(o.material) && o.children.every(still);
+  boxes.forEach(box => { const by = new Map(), inv = box.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
+    (function walk(o) { o.children.forEach(c => { if (boxes.includes(c)) return; if (still(c)) { if (!by.has(c.material)) by.set(c.material, []); by.get(c.material).push(c); } walk(c); }); })(box);
+    by.forEach((list, m) => { if (list.length < 2) return;
+      const gs = list.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); m4.multiplyMatrices(inv, o.matrixWorld); g.applyMatrix4(m4);
+        if (m4.determinant() < 0) Object.values(g.attributes).forEach(a => { for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) { const x = (i + 1) * a.itemSize + k, y = x + a.itemSize, t = a.array[x]; a.array[x] = a.array[y]; a.array[y] = t; } });   // 뒤집힌 물건은 면 방향 바로잡기
+        return g; });
+      const n = gs.reduce((a, g) => a + g.attributes.position.count, 0), G_ = new THREE.BufferGeometry();
+      [['position', 3], ['normal', 3], ['uv', 2]].forEach(([k, z]) => { const arr = new Float32Array(n * z); let at = 0; gs.forEach(g => { if (g.attributes[k]) arr.set(g.attributes[k].array, at); at += g.attributes.position.count * z; }); G_.setAttribute(k, new THREE.BufferAttribute(arr, z)); });
+      gs.forEach(g => g.dispose()); const one = new THREE.Mesh(G_, m); box.add(one); });
+    by.forEach(list => { if (list.length > 1) list.forEach(o => { o.userData.gone = true; }); });
+    by.forEach(list => list.forEach(o => { if (!o.userData.gone) return; const keep = o.children.filter(c => !c.userData.gone); keep.forEach(c => o.parent.attach(c)); o.parent && o.parent.remove(o); })); }); }
 root.traverse(o => { if (o !== root && !o.userData.dyn && !o.isPoints) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
 FIRE.fl.forEach(o => { o.f.matrixAutoUpdate = true; });
 

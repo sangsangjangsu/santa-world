@@ -9914,7 +9914,8 @@ function dgFace(r) {
     const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz || 0)), new THREE.Vector3(1, 1, 1));
     hInv.clone().multiply(M).decompose(m.position, m.quaternion, m.scale); head.add(m); return { m, tx, st: '', op: 0 }; };
   const F = DG3.face = { eyeL: mk(.084, .048, .054, .78, .1295, .36), eyeR: mk(.084, .048, -.054, .78, .1295, -.36), mouth0: mk(.075, .05, 0, .727, .1412, 0, 0, 1), mouth: mk(.075, .05, 0, .727, .1412, 0, 0, 2), ex: 'normal', mo: 'closed' };
-  dgFaceSet(F.eyeL, 'eyeL'); dgFaceSet(F.eyeR, 'eyeR'); dgFaceSet(F.mouth, 'a'); dgFaceSet(F.mouth0, 'closed'); F.mouth0.m.renderOrder = 9; F.mouth.m.renderOrder = 10; F.mouth0.op = 1; F.mouth0.m.material.opacity = 1; F.mouth0.m.visible = true;
+  dgFaceSet(F.eyeL, 'eyeR'); dgFaceSet(F.eyeR, 'eyeL');   // 시트의 왼쪽 그림 = 다이노걸의 오른쪽 눈 (긴 속눈썹 끝이 귀 쪽으로)
+  dgFaceSet(F.mouth, 'a'); dgFaceSet(F.mouth0, 'closed'); F.mouth0.m.renderOrder = 9; F.mouth.m.renderOrder = 10; F.mouth0.op = 1; F.mouth0.m.material.opacity = 1; F.mouth0.m.visible = true;
 }
 function dgFaceSet(e, k) { if (e.st === k) return; e.st = k; const [x, y, w, h] = FACE_ATLAS[k], A = FACE_ATLAS; e.tx.repeat.set(w / A.W, h / A.H); e.tx.offset.set(x / A.W, 1 - (y + h) / A.H); }
 function dgFaceFade(e, want, dt, rate) { e.op += (want - e.op) * Math.min(1, dt * rate); if (want === 0 && e.op < .02) e.op = 0; e.m.material.opacity = e.op; e.m.visible = e.op > .01; }

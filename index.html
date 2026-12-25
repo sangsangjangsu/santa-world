@@ -7,24 +7,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="산타월드">
+<meta name="apple-mobile-web-app-title" content="다이노걸의 산타월드">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>산타월드 HUB 포털</title>
-<meta name="description" content="산타가 끄는 썰매 롤러코스터를 타고 인어의 바다, 구름나라, 눈사람 마을로! 눈 내리는 크리스마스 메타버스 산타월드.">
+<title>다이노걸의 산타월드</title>
+<meta name="description" content="산타가 끄는 썰매 롤러코스터를 타고 인어의 바다, 구름나라, 눈사람 마을로! 눈 내리는 크리스마스 메타버스, 다이노걸의 산타월드.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="산타월드">
-<meta property="og:title" content="산타월드 · 눈 내리는 크리스마스 메타버스">
+<meta property="og:site_name" content="다이노걸의 산타월드">
+<meta property="og:title" content="다이노걸의 산타월드 · 눈 내리는 크리스마스 메타버스">
 <meta property="og:description" content="산타가 끄는 썰매 롤러코스터를 타고 인어의 바다, 구름나라, 눈사람 마을로!">
 <meta property="og:url" content="https://santa-world.vercel.app/">
-<meta property="og:image" content="https://santa-world.vercel.app/og-image.png">
+<meta property="og:image" content="https://santa-world.vercel.app/og-image.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="산타월드 · 눈 내리는 크리스마스 메타버스">
+<meta name="twitter:title" content="다이노걸의 산타월드 · 눈 내리는 크리스마스 메타버스">
 <meta name="twitter:description" content="산타가 끄는 썰매 롤러코스터를 타고 인어의 바다, 구름나라, 눈사람 마을로!">
-<meta name="twitter:image" content="https://santa-world.vercel.app/og-image.png">
+<meta name="twitter:image" content="https://santa-world.vercel.app/og-image.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Gaegu:wght@400;700&display=swap">
@@ -40,7 +40,7 @@
     done = true; window.__introFont = ok ? 'hand' : 'basic'; if (!ok) root.classList.add('noHand'); root.classList.remove('fontWait');
   }
   if (!(document.fonts && document.fonts.load)) return show(false);
-  var txt = '산타월드 눈 내리는 하늘 마을에서 친구들이랑 썰매 타고 놀아요! WASD 걷기 · Space 점프 E 하기 조이스틱으로 걷고, 점프 버튼으로 폴짝! 불러오는 중… 0123456789% 준비 완료! 들어가 볼까요? (일부는 기본 모양이에요) 입장하기 바로 썰매 타기';
+  var txt = '다이노걸의 산타월드 눈 내리는 하늘 마을에서 친구들이랑 썰매 타고 놀아요! WASD 걷기 · Space 점프 E 하기 조이스틱으로 걷고, 점프 버튼으로 폴짝! 불러오는 중… 0123456789% 준비 완료! 들어가 볼까요? (일부는 기본 모양이에요) 입장하기 바로 썰매 타기';
   setTimeout(function () { show(false); }, 10000);
   Promise.all([document.fonts.load('700 20px Gaegu', txt), document.fonts.load('400 20px Gaegu', txt)])
     .then(function (r) { show(r[0].length > 0 && r[1].length > 0); }, function () { show(false); });
@@ -319,7 +319,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 }
 </style>
 
-<canvas id="c" tabindex="0" aria-label="산타월드 3D 공간"></canvas>
+<canvas id="c" tabindex="0" aria-label="다이노걸의 산타월드 3D 공간"></canvas>
 <div id="water"></div>
 <div id="vignette"></div>
 <div id="fade"></div>
@@ -345,7 +345,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div id="menu" hidden>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
-  <div id="appVer" style="font-size:12px;color:var(--muted)">산타월드 버전 v10.0 (다이노걸의 집)</div>
+  <div id="appVer" style="font-size:12px;color:var(--muted)">다이노걸의 산타월드 버전 v10.3</div>
   <label class="toggle">🌅 내 시간대 하늘 (해가 뜨고 져요) <input type="checkbox" id="realSky" checked></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
   <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
@@ -409,7 +409,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <section id="intro">
   <div class="card" role="dialog" aria-labelledby="introTitle">
     <span class="bow" aria-hidden="true"></span>
-    <h1 id="introTitle">산타월드</h1>
+    <h1 id="introTitle"><span class="t1">다이노걸의</span> <span class="t2">산타월드</span></h1>
     <p class="lead">눈 내리는 하늘 마을에서<br>친구들이랑 썰매 타고 놀아요! ⛄</p>
     <p class="keys"><span class="kPc"><kbd>WASD</kbd> 걷기 · <kbd>Space</kbd> 점프 · <kbd>E</kbd> 하기</span><span class="kTouch">조이스틱으로 걷고, 점프 버튼으로 폴짝!</span></p>
     <p id="loadMsg">불러오는 중… 0%</p>
@@ -676,7 +676,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 }
 /* ===== 로딩(입장) 화면: 손글씨 서체 + 짧은 안내 ===== */
 #intro .card{font-family:'Gaegu','Nanum Pen Script',var(--body);width:min(420px,100%);padding:30px 24px 22px;text-align:center}
-#intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);margin:46px 0 8px}
+#intro .card h1{font-family:'Gaegu',var(--display);font-weight:700;font-size:clamp(46px,12vw,58px);line-height:1;margin:46px 0 10px}#intro .card h1 .t1{display:block;font-size:.62em;margin-bottom:2px}#intro .card h1 .t2{display:block}
 #intro .card .eyebrow{font-family:'Gaegu',var(--body);font-weight:700;font-size:17px;letter-spacing:.06em;margin:0}
 #intro .card .lead{font-size:22px;line-height:1.35;color:#fff1d6;margin:0 0 12px}
 #intro .card .keys{font-size:19px;line-height:1.4;color:#f3e3c0;margin:0 0 14px}
@@ -693,7 +693,7 @@ body.touch #intro .kPc{display:none}body.touch #intro .kTouch{display:inline}
 #loadBar i{position:relative;background:#f2584a!important;box-shadow:inset 0 3px 0 0 #ff9c78}
 #loadBar i::after{content:"";position:absolute;right:-13px;top:-30px;width:27px;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%232b1416'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%232b1416'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%232b1416'/%3E%3Crect x='8' y='3' width='1' height='1' fill='%232b1416'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%23f2584a'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23c93a30'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23ffd0b8'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23ffd0b8'/%3E%3C/svg%3E") no-repeat center/contain;image-rendering:pixelated;animation:pxHop .7s steps(2) infinite}
 @keyframes pxHop{50%{translate:0 -3px}}
-@media (max-height:600px){#intro .card{padding:22px 20px 16px}#intro .card h1{font-size:42px}#intro .card .lead{font-size:19px}}
+@media (max-height:600px){#intro .card{padding:22px 20px 16px}#intro .card h1{font-size:42px}#intro .card h1 .t1,#intro .card h1 .t2{display:inline;font-size:36px}#intro .card .lead{font-size:19px}}
 
 </style>
 <i id="introHand" hidden></i>
@@ -2840,7 +2840,7 @@ function enter(rideNow) {
   if (isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   santaGreeting();
   if (!rideNow) { P.pos.set(0, HUB_TOP, 16); P.vy = 0; camYaw = 0; }
-  if (rideNow) boardPlayer(true); else say('메리 크리스마스! 산타월드에 온 걸 환영한단다. 오른쪽에 있는 나에게 와 보렴.', 6);
+  if (rideNow) boardPlayer(true); else say('메리 크리스마스! 다이노걸의 산타월드에 온 걸 환영한단다. 오른쪽에 있는 나에게 와 보렴.', 6);
 }
 if (document.fullscreenEnabled) { $('#fsBtn').hidden = false; $('#fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); }); document.addEventListener('fullscreenchange', () => { pxLabel($('#fsBtn'), 'full', document.fullscreenElement ? '창 모드' : '전체 화면'); }); }
 $('#enterBtn').addEventListener('click', () => enter(false));
@@ -3991,7 +3991,7 @@ function capture() {
   const out = document.createElement('canvas'); out.width = W; out.height = Hh; const g = out.getContext('2d'); g.drawImage(src, 0, 0);
   const s = Math.min(W, Hh) / 720, gr = g.createLinearGradient(0, Hh - 170 * s, 0, Hh); gr.addColorStop(0, 'rgba(20,8,6,0)'); gr.addColorStop(1, 'rgba(20,8,6,.75)'); g.fillStyle = gr; g.fillRect(0, Hh - 170 * s, W, 170 * s);
   g.textAlign = 'center'; g.shadowColor = 'rgba(242,196,107,.9)'; g.shadowBlur = 18 * s; g.fillStyle = '#ffe3a6'; g.font = `${Math.round(58 * s)}px Jua, sans-serif`; g.fillText('Merry Christmas', W / 2, Hh - 72 * s);
-  g.shadowBlur = 0; g.fillStyle = '#f3dcc0'; g.font = `${Math.round(22 * s)}px "Gowun Dodum", sans-serif`; const d = new Date(); g.fillText(`산타월드 · 가장 커다란 선물상자에서 · ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, W / 2, Hh - 34 * s);
+  g.shadowBlur = 0; g.fillStyle = '#f3dcc0'; g.font = `${Math.round(22 * s)}px "Gowun Dodum", sans-serif`; const d = new Date(); g.fillText(`다이노걸의 산타월드 · 가장 커다란 선물상자에서 · ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, W / 2, Hh - 34 * s);
   g.strokeStyle = '#d9a441'; g.lineWidth = 10 * s; g.strokeRect(5 * s, 5 * s, W - 10 * s, Hh - 10 * s);
   const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = .9; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; });
   if (soundOn && AC) [0, 4, 7].forEach((n, i) => bell(NOTES[n], AC.currentTime + i * .05, .14, 1.2));
@@ -4008,7 +4008,7 @@ $('#shutter').addEventListener('click', shoot);
 $('#selfieExit').addEventListener('click', closeSelfie);
 $('#selfieFlip').addEventListener('click', () => { selfie.facing = selfie.facing === 'user' ? 'environment' : 'user'; startCam(); });
 $('#shotSave').addEventListener('click', saveShot);
-$('#shotShare').addEventListener('click', async () => { try { await navigator.share({ files: [new File([selfie.blob], 'santaworld-selfie.png', { type: 'image/png' })], title: '산타월드 셀카' }); } catch (e) {} });
+$('#shotShare').addEventListener('click', async () => { try { await navigator.share({ files: [new File([selfie.blob], 'santaworld-selfie.png', { type: 'image/png' })], title: '다이노걸의 산타월드 셀카' }); } catch (e) {} });
 $('#shotAgain').addEventListener('click', () => { $('#shot').hidden = true; poseClear(); $('#selfieMsg').textContent = '한 번 더! 찍을 때마다 포즈가 바뀌어요'; });
 $('#shotClose').addEventListener('click', closeSelfie);
 
@@ -5419,8 +5419,8 @@ function dismount(quiet) {
   const tex = canvasTex(1024, 300, x => {
     const gr = x.createLinearGradient(0, 0, 0, 300); gr.addColorStop(0, '#2f6b3a'); gr.addColorStop(1, '#1d4626'); x.fillStyle = gr; x.beginPath(); x.roundRect(10, 10, 1004, 280, 80); x.fill();
     x.lineWidth = 16; x.strokeStyle = '#e8b54a'; x.stroke(); x.lineWidth = 4; x.strokeStyle = '#fff0b8'; x.beginPath(); x.roundRect(34, 34, 956, 232, 62); x.stroke();
-    x.font = '150px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 18; x.strokeStyle = '#7a1a14'; x.strokeText('산타월드', 512, 150); x.fillStyle = '#fff6dc'; x.fillText('산타월드', 512, 150);
-    x.font = '40px Jua, sans-serif'; x.fillStyle = '#ffd86a'; x.fillText('★  SANTA WORLD  ★', 512, 252);
+    x.font = '64px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.strokeStyle = '#7a1a14'; x.strokeText('★ 다이노걸의 ★', 512, 78); x.fillStyle = '#ffd86a'; x.fillText('★ 다이노걸의 ★', 512, 78);
+    x.font = '146px Jua, sans-serif'; x.lineWidth = 18; x.strokeText('산타월드', 512, 188); x.fillStyle = '#fff6dc'; x.fillText('산타월드', 512, 188);
   });
   const sign = add(g, new THREE.PlaneGeometry(10.6, 3.1), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .55, side: THREE.DoubleSide }), 0, 7.0, 0);
   const back = add(g, new THREE.BoxGeometry(10.2, 2.7, .18), new THREE.MeshStandardMaterial({ color: 0x1d4626, roughness: .8 }), 0, 7.0, -.12);
@@ -11094,9 +11094,9 @@ $$('cinPromiseGo').onclick = async () => {
   const n = Date.now(); Object.assign(ST, { v: SEL, s: at, ps: -1, n, t: SELT }); pushPresence(true); apply(true); drawPoster(); chipTick(true);
   const url = `${location.origin}${location.pathname}?room=${code}&tv=${SEL}&at=${at}&n=${n}`;
   $$('cinShare').hidden = false; $$('cinShareUrl').value = url;
-  const msg = `🎬 산타월드 별빛 야외 상영관에서 ${kst(at)}에 같이 보자! 링크 눌러서 들어와 🍿`;
+  const msg = `🎬 다이노걸의 산타월드 별빛 야외 상영관에서 ${kst(at)}에 같이 보자! 링크 눌러서 들어와 🍿`;
   $$('cinNote').textContent = `💌 ${kst(at)} 상영 약속을 만들었어요! 링크를 친구에게 보내 주세요. 나도 약속 방(${code})으로 옮겨 왔어요. 이 창을 열어 둔 채 기다리면 돼요.`;
-  try { if (navigator.share && isTouch) { await navigator.share({ title: '산타월드 상영 약속', text: msg, url }); return; } } catch (e) {}
+  try { if (navigator.share && isTouch) { await navigator.share({ title: '다이노걸의 산타월드 상영 약속', text: msg, url }); return; } } catch (e) {}
   try { await navigator.clipboard.writeText(msg + '\n' + url); toast('💌 약속 링크를 복사했어요! 친구에게 붙여 넣어 보내요'); } catch (e) { toast('💌 아래 링크를 복사해서 친구에게 보내요'); }
   uiRefresh();
 };
@@ -12170,9 +12170,9 @@ $('#homeInvite').onclick = async () => {
   const base = /^(localhost|127\.|santa-world)/.test(location.hostname) || location.hostname.endsWith('vercel.app') ? location.origin + location.pathname : 'https://santa-world.vercel.app/';
   const url = `${base}?room=${rn}&home=${code()}&from=${encodeURIComponent(myName)}`;
   $('#homeUrl').value = url; $('#homeShare').hidden = false; pushPresence(true);
-  const msg = `🏡 ${myName}의 오두막에 놀러 와! 산타월드 별빛 캠핑장 옆이야. 소파에서 같이 쉬자 ☕`;
+  const msg = `🏡 ${myName}의 오두막에 놀러 와! 다이노걸의 산타월드 별빛 캠핑장 옆이야. 소파에서 같이 쉬자 ☕`;
   $('#homeNote').textContent = `💌 내 오두막 방(${rn})으로 옮겨 왔어요. 링크를 친구에게 보내고 여기서 기다려요!`;
-  try { if (navigator.share && isTouch) { await navigator.share({ title: '산타월드 오두막 초대장', text: msg, url }); return; } } catch (e) {}
+  try { if (navigator.share && isTouch) { await navigator.share({ title: '다이노걸의 산타월드 오두막 초대장', text: msg, url }); return; } } catch (e) {}
   try { await navigator.clipboard.writeText(msg + '\n' + url); toast('💌 초대 링크를 복사했어요! 친구에게 붙여 넣어 보내요'); } catch (e) { toast('💌 아래 링크를 복사해서 친구에게 보내요'); }
 };
 $('#homeCopy').onclick = async () => { const i = $('#homeUrl'); try { await navigator.clipboard.writeText(i.value); toast('복사했어요!'); } catch (e) { i.select(); document.execCommand && document.execCommand('copy'); toast('복사했어요!'); } };

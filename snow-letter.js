@@ -309,16 +309,16 @@ $('slBye').onclick = viewEnd;
 $('slSend').onclick = async () => {
   const L = VIEW.L; if (!L) return; const base = /(^|\.)(itch\.(zone|io)|hwcdn\.net)$/.test(location.hostname) ? 'https://santa-world.vercel.app/' : location.origin + location.pathname, url = `${base}?snow=${toCode(L)}`;
   const msg = '💌 눈 내린 바닷가에 너에게 편지를 썼어. 링크를 열고 들어와 봐!';
-  if (navigator.share && isTouch) { try { await navigator.share({ title: '산타월드 눈편지', text: msg, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (navigator.share && isTouch) { try { await navigator.share({ title: '다이노걸의 산타월드 눈편지', text: msg, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(msg + '\n' + url); toast('💌 링크를 복사했어요! 사랑하는 사람에게 붙여 넣어 보내요'); } catch (e) { window.prompt('이 링크를 복사해서 보내요', url); }
 };
 $('slShot').onclick = () => {
   const comp = g('composer'), rd = g('renderer'); if (!comp || !VIEW.L) return; comp.render();
   const src = rd.domElement, c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
   const s = Math.min(c.width, c.height) / 720; x.strokeStyle = '#fff4e0'; x.lineWidth = 14 * s; x.strokeRect(7 * s, 7 * s, c.width - 14 * s, c.height - 14 * s);
-  const d = new Date(); x.textAlign = 'center'; x.font = `700 ${Math.round(30 * s)}px ${FONT}`; x.lineWidth = 6 * s; x.lineJoin = 'round'; x.strokeStyle = 'rgba(30,40,80,.75)'; x.fillStyle = '#fff'; const cap = `산타월드 눈꽃바다 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; x.strokeText(cap, c.width / 2, c.height - 36 * s); x.fillText(cap, c.width / 2, c.height - 36 * s);
+  const d = new Date(); x.textAlign = 'center'; x.font = `700 ${Math.round(30 * s)}px ${FONT}`; x.lineWidth = 6 * s; x.lineJoin = 'round'; x.strokeStyle = 'rgba(30,40,80,.75)'; x.fillStyle = '#fff'; const cap = `다이노걸의 산타월드 눈꽃바다 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; x.strokeText(cap, c.width / 2, c.height - 36 * s); x.fillText(cap, c.width / 2, c.height - 36 * s);
   c.toBlob(async b => { if (!b) return; const f = new File([b], 'santaworld-snow-letter.png', { type: 'image/png' });
-    if (isTouch) try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: '산타월드 눈편지' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (isTouch) try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: '다이노걸의 산타월드 눈편지' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('📸 사진을 저장했어요'); }, 'image/png');
 };
 

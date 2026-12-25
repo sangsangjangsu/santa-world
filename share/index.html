@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>산타월드 공유하기</title>
-<meta property="og:title" content="산타월드 · 눈 내리는 크리스마스 메타버스">
-<meta property="og:image" content="https://santa-world.vercel.app/og-image.png">
+<title>다이노걸의 산타월드 공유하기</title>
+<meta property="og:title" content="다이노걸의 산타월드 · 눈 내리는 크리스마스 메타버스">
+<meta property="og:image" content="https://santa-world.vercel.app/og-image.png?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <style>
 :root{--bg:#0c0a12;--panel:#123d26;--gold:#f2c46b;--ink:#fff4e2;--muted:#d6bf9c}
@@ -18,8 +18,8 @@ textarea{width:100%;height:110px;border-radius:10px;border:1px solid #d9a441;bac
 button.copy{margin-top:8px;font-family:Jua;font-size:17px;border:0;border-radius:999px;padding:8px 20px;background:var(--gold);color:#3b1d06;cursor:pointer}
 .dl a{color:var(--gold)}
 </style></head><body><main>
-<h1>🎅 산타월드 공유하기</h1>
-<p class="lead">아래 그림이나 버튼을 누르면 산타월드(santa-world.vercel.app)로 바로 들어가요. 블로그·카페·홈페이지에 넣고 싶으면 상자 속 코드를 <b>복사</b>해서 붙여 넣으세요.</p>
+<h1>🎅 다이노걸의 산타월드 공유하기</h1>
+<p class="lead">아래 그림이나 버튼을 누르면 다이노걸의 산타월드(santa-world.vercel.app)로 바로 들어가요. 블로그·카페·홈페이지에 넣고 싶으면 상자 속 코드를 <b>복사</b>해서 붙여 넣으세요.</p>
 
 <section><h2>① 작은 바로가기 버튼</h2>
 <div class="prev" id="p1"></div><textarea id="c1" readonly></textarea><button class="copy" data-t="c1">코드 복사하기</button></section>
@@ -38,12 +38,12 @@ button.copy{margin-top:8px;font-family:Jua;font-size:17px;border:0;border-radius
 <script>
 const U='https://santa-world.vercel.app/',S=U+'share/';
 const code={
-c1:`<a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-button.png" alt="산타월드 입장하기" width="272" height="67" style="border:0"></a>`,
+c1:`<a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-button.png" alt="다이노걸의 산타월드 입장하기" width="272" height="67" style="border:0"></a>`,
 c2:`<div style="max-width:300px;text-align:center;font-family:sans-serif">
-  <a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-thumbnail-small-600x315.png" alt="산타월드 미리보기" width="300" height="158" style="border:0;border-radius:10px;display:block"></a>
-  <a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-button-small.png" alt="산타월드 입장하기" width="220" height="54" style="border:0;margin-top:8px"></a>
+  <a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-thumbnail-small-600x315.png" alt="다이노걸의 산타월드 미리보기" width="300" height="158" style="border:0;border-radius:10px;display:block"></a>
+  <a href="${U}" target="_blank" rel="noopener"><img src="${S}santa-world-button-small.png" alt="다이노걸의 산타월드 입장하기" width="220" height="54" style="border:0;margin-top:8px"></a>
 </div>`,
-c3:`<a href="${U}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 22px;border-radius:999px;background:#14502e;border:2px solid #f2c46b;color:#fff4e2;font-weight:bold;text-decoration:none;font-family:sans-serif">🎅 산타월드 입장하기 ▶</a>`};
+c3:`<a href="${U}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 22px;border-radius:999px;background:#14502e;border:2px solid #f2c46b;color:#fff4e2;font-weight:bold;text-decoration:none;font-family:sans-serif">🎅 다이노걸의 산타월드 입장하기 ▶</a>`};
 for(const k in code){document.getElementById(k).value=code[k];document.getElementById('p'+k.slice(1)).innerHTML=code[k];}
 document.querySelectorAll('button.copy').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.t);try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}b.textContent='복사됐어요! ✓';setTimeout(()=>b.textContent='코드 복사하기',1500)});
 </script></body></html>

@@ -15,6 +15,7 @@ const COMP = g('COMP') || [], peers = g('peers');
 const inBox = (x, z, c, yaw, x0, x1, z0, z1) => { const dx = x - c.x, dz = z - c.z, s = Math.sin(yaw), k = Math.cos(yaw), lx = dx * k - dz * s, lz = dx * s + dz * k; return lx > x0 && lx < x1 && lz > z0 && lz < z1; };
 function snowAt(s, x, z) {
   if (!s || s.belly || s.home || s.end) return false;
+  if (window.SEASON && !(s.zone === 'sea' && s.kind === 'fn') && !window.SEASON.snowy(x, z)) return false;   // 🍃 눈이 녹은 계절엔 풀밭
   switch (s.zone) {
     case 'hub': return !(s.stage && s.kind === 'fn');                                     // 무대 위는 나무, 앞 광장은 눈
     case 'sea': return s.kind === 'fn' && x - seaShoreX(z) < -16;                          // 부두·젖은 모래 빼고

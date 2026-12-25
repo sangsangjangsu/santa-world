@@ -9967,7 +9967,8 @@ function dgHairTick(t, dt, mode, beat) {
   if (!DG3.B.HairSway || !DG3.B.Head || dt <= 0) return; dt = Math.min(dt, .05);
   DG3.root.updateMatrixWorld(true); HAIR.inv.copy(DG3.root.matrixWorld).invert();
   const hp = DG3.B.Head.getWorldPosition(HAIR.tmp).applyMatrix4(HAIR.inv);   // 모델 기준 머리 위치
-  if (!HAIR.p) HAIR.p = hp.clone(); const v = hp.clone().sub(HAIR.p).divideScalar(dt); HAIR.p.copy(hp);
+  if (!HAIR.p || hp.distanceTo(HAIR.p) > .5 || !isFinite(HAIR.az + HAIR.ax + HAIR.vx + HAIR.vz)) { HAIR.p = hp.clone(); HAIR.v.set(0, 0, 0); HAIR.ax = HAIR.az = HAIR.vx = HAIR.vz = 0; if (HAIR.sk) HAIR.sk.p = null; }   // 다른 곳으로 옮겨 가면 처음부터
+  const v = hp.clone().sub(HAIR.p).divideScalar(dt); HAIR.p.copy(hp);
   const a = v.clone().sub(HAIR.v).divideScalar(dt); HAIR.v.copy(v);
   const ext = mode === 'idle' ? 0 : Math.sin(t * beat * Math.PI) * .03;   // 박자에 맞춘 살랑임
   const K = 55, C = 7, G = .045;
@@ -9977,7 +9978,7 @@ function dgHairTick(t, dt, mode, beat) {
   dgPose('HairSway', HAIR.ax, 0, HAIR.az);
   // 👗 치마 용수철: 엉덩이가 움직인 반대쪽으로 끝자락이 늦게 따라와요 + 빙글 돌면 살짝 퍼짐
   if (DG3.B.Hips) { const S = HAIR.sk || (HAIR.sk = { p: null, v: new THREE.Vector3(), x: 0, z: 0, vx: 0, vz: 0, fl: 0, ry: null });
-    const hq = DG3.B.Hips.getWorldPosition(new THREE.Vector3()); if (!S.p) S.p = hq.clone();
+    const hq = DG3.B.Hips.getWorldPosition(new THREE.Vector3()); if (!S.p || hq.distanceTo(S.p) > 1 || !isFinite(S.x + S.z + S.vx + S.vz + (S.y || 0) + (S.vy || 0))) { S.p = hq.clone(); S.v.set(0, 0, 0); S.x = S.z = S.vx = S.vz = S.y = S.vy = 0; }
     const sv = hq.clone().sub(S.p).divideScalar(dt); S.p.copy(hq); const sa = sv.clone().sub(S.v).divideScalar(dt); S.v.copy(sv);
     sa.applyQuaternion(DG3.root.getWorldQuaternion(new THREE.Quaternion()).invert());   // 걷기·춤 모두: 세상 기준 흔들림을 몸 기준으로
     const K2 = 60, C2 = 6, G2 = .0035;
@@ -10027,6 +10028,54 @@ function fxTick(t, dt, on, hype, beat, at) {
   FX.rim.forEach((m, i) => { const w = Math.max(0, Math.sin(t * 4 - i * .45)); m.material.opacity = k * (.15 + w * .75); m.material.color.setHSL((hue + i / 28) % 1, .9, .65); });
 }
 let dgYaw = Math.PI / 2, dgMicK = 0; const dgWalk = { on: false, dir: new THREE.Vector3() };
+// 🗺 공연이 없을 땐 다이노걸이 산타월드 곳곳으로 놀러 다녀요 (2분마다 다음 곳, 시간으로 정해서 친구들 모두 같은 곳에서 만나요)
+//   무대 → 광장 트리 → 눈꽃바다 → 연날리기 언덕 → 캠핑장 → 하트곰 숲 → 겨울 놀이터 → 눈꽃미술관 … 공연 20분 전부터는 무대에서 준비
+const ROAM_Q = new URLSearchParams(location.search).get('dinoroam');   // 미리 보기: ?dinoroam=sea
+const ROAM = window.__roam = { spots: null, cur: null, slot: -1, p: new THREE.Vector3(), tgt: null, wait: 1, moving: false, wave: 0, said: 0, act: 0, actK: 'idle', fade: 1 };
+const ROAM_DEF = [
+  { k: 'stage', nm: '공룡소녀 무대' },
+  { k: 'hub', nm: '광장', lines: ['크앙~ 광장 트리 너무 반짝반짝해요! 🎄', '같이 트리 한 바퀴 돌래요? 🦖', '산타할아버지 어디 계실까요~?'], act: 'sing' },
+  { k: 'sea', nm: '눈꽃바다', lines: ['바다 냄새~ 파도 소리가 노래 같아요 🌊', '하얀 눈이랑 파도가 같이 춤춰요!', '종이배에 소원 띄워 봤어요? 💌'], act: 'talk' },
+  { k: 'kite', nm: '연날리기 언덕', lines: ['바람 최고! 연이 하늘 높이 날아요 🪁', '내 연은 분홍 공룡 모양이면 좋겠다~', '언덕 위에서 보니까 산타월드가 다 보여요!'], act: 'sing' },
+  { k: 'camp', nm: '캠핑장', lines: ['모닥불 따뜻해요~ 🔥 손 녹이고 가요', '마시멜로 구워 먹고 싶다!', '눈사람 같이 굴릴래요? ⛄'], act: 'talk' },
+  { k: 'bear', nm: '순둥하트곰 숲', lines: ['쉿~ 하트곰이 코 자요 🐻‍❄️', '하트곰 배 위에 누우면 폭신폭신해요', '살금살금… 깨우지 말아요 💗'], act: 'idle' },
+  { k: 'winter', nm: '겨울 놀이터', lines: ['썰매 타러 왔어요! 슈웅~ 🛷', '누가 더 빨리 내려가나 내기해요!', '눈밭에서 데굴데굴 구르고 싶다~'], act: 'sing' },
+  { k: 'home', nm: '다이노걸의 집', lines: ['우리 집에 놀러 왔어요? 어서 와요~ 🏡', '벽난로 앞이 제일 따뜻해요 🔥', '아기 공룡은 집에서 코~ 자는 중이에요 💤'], act: 'talk' },
+  { k: 'snowgal', nm: '눈꽃미술관', lines: ['그림 구경 왔어요 🖼 이 그림 제일 좋아!', '나도 그림 그려서 전시하고 싶다~', '쉿, 미술관에서는 사뿐사뿐 🦖'], act: 'idle' },
+];
+function roamSpots() {   // 바로 가기 자리를 한 번 받아 와요 (순간이동은 하지 않고 자리만 기록)
+  if (ROAM.spots && (ROAM.spots.some(x => x.k === 'home') || !window.__dinoHome)) return ROAM.spots; const out = [];
+  const real = teleport; let got = null; teleport = (pos) => { got = pos.clone(); };
+  try { ROAM_DEF.forEach(d => { got = null; if (d.k === 'stage') got = new THREE.Vector3(BX + 3, TOPY, CZ); else if (d.k === 'sea') got = window.__seaSpot ? window.__seaSpot.clone() : null; else if (d.k === 'home') { const H = window.__dinoHome; got = H && H.spots && H.spots.yard ? H.spots.yard.p.clone() : null; } else if (SPAWNS[d.k]) { try { SPAWNS[d.k](); } catch (e) {} }
+    if (got) { const c = got.clone(); if (d.k !== 'stage' && d.k !== 'home') { const a = out.length * 2.1; c.x += Math.cos(a) * 3.2; c.z += Math.sin(a) * 3.2; const g = groundAt(c.x, c.z, got.y + 1.5); c.y = g.surf && Math.abs(g.top - got.y) < 1.2 ? g.top : got.y; if (!(g.surf && Math.abs(g.top - got.y) < 1.2)) c.copy(got); }
+      out.push(Object.assign({ c, y0: c.y }, d)); } }); } finally { teleport = real; }
+  return ROAM.spots = out;
+}
+function roamWhere(now) {   // 지금 다이노걸이 있는 곳 (공연 20분 전 ~ 공연 중엔 무대)
+  const S = roamSpots(); if (ROAM_Q) { const f = S.find(x => x.k === ROAM_Q); if (f) return f; } const sh = showNow(now); if (sh.live || (sh.next && sh.next.s0 - now < 20 * 60000)) return S[0];
+  const slot = Math.floor(now / 120000), day = Math.floor((now + KST) / 864e5); return S[(slot * 3 + day) % S.length];
+}
+function roamTick(t, dt) {   // 무대가 아니면 그곳 근처를 산책해요. 돌아오는 값: 무대면 null
+  const sp = roamWhere(Date.now()); if (!sp) return null;
+  if (ROAM.cur !== sp) { const first = !ROAM.cur; ROAM.cur = sp; ROAM.p.copy(sp.c); ROAM.tgt = null; ROAM.wait = 1.5; ROAM.fade = 0;
+    if (sp.k !== 'stage') { PET.position.copy(sp.c); petPrev.copy(sp.c); if (!first && P.mode === 'walk' && P.pos.distanceTo(sp.c) < 45) toast(`🦖 다이노걸이 ${sp.nm}에 놀러 왔어요!`); emit(sp.c.clone().add(new THREE.Vector3(0, 1, 0)), 'note', 1); } }
+  if (sp.k === 'stage') return null;
+  ROAM.fade = Math.min(1, ROAM.fade + dt * 1.5); ROAM.wave -= dt; ROAM.act -= dt;
+  if (!ROAM.tgt) { ROAM.moving = false; ROAM.wait -= dt; if (ROAM.wait > 0) return sp;
+    const HM = window.__dinoHome; if (sp.k === 'home' && HM && HM.spots) {   // 집: 마당 → 문 → 집 안 → 식탁 → 침대 → 집 안 → 문 (소파 쪽은 안 가로질러요)
+      const SEQ = ['yard', 'door', 'in', 'table', 'bed', 'in', 'door']; ROAM.hi = ((ROAM.hi || 0) + 1) % SEQ.length; const q = HM.spots[SEQ[ROAM.hi]];
+      if (q) { ROAM.tgt = q.p.clone(); ROAM.home = true; return sp; } }
+    ROAM.home = false;
+    for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2, r = 1 + Math.random() * 3.8; const x = sp.c.x + Math.cos(a) * r, z = sp.c.z + Math.sin(a) * r; const g = groundAt(x, z, sp.y0 + 1);
+      if (!g.surf || Math.abs(g.top - sp.y0) > .7 || blockedByBox(x, z, g.top)) continue; const q = new THREE.Vector3(x, g.top, z); if (q.distanceTo(ROAM.p) < 1.4) continue; ROAM.tgt = q; break; }
+    if (!ROAM.tgt) ROAM.wait = 1; return sp; }
+  const d = ROAM.tgt.clone().sub(ROAM.p); d.y = 0; const L = d.length();
+  if (L < .08) { ROAM.tgt = null; ROAM.moving = false; ROAM.wait = 2.5 + Math.random() * 4; if (Math.random() < .5) { ROAM.act = 2.5 + Math.random() * 2; ROAM.actK = sp.act || 'idle'; } if (P.pos.distanceTo(ROAM.p) < 9 && Math.random() < .6) ROAM.wave = 2.2; return sp; }
+  ROAM.moving = true; dgWalk.dir.copy(d).normalize(); ROAM.p.addScaledVector(dgWalk.dir, Math.min(L, 1.05 * dt));
+  if (ROAM.home) ROAM.p.y += (ROAM.tgt.y - ROAM.p.y) * Math.min(1, dt * 6);
+  else { const g = groundAt(ROAM.p.x, ROAM.p.z, ROAM.p.y + .6); if (g.surf && Math.abs(g.top - ROAM.p.y) < .6) ROAM.p.y += (g.top - ROAM.p.y) * Math.min(1, dt * 10); }
+  return sp;
+}
 const WA = { p: null, tgt: null, wait: 2, moving: false, wave: 0 };
 function wanderTick(t, dt) {
   if (!WA.p) WA.p = new THREE.Vector3(NAP.x - .2, TOPY, NAP.z + 1.4);
@@ -10487,7 +10536,8 @@ tickers.push((t, dt) => {
         else if (PF.back >= 0) { const S = SONGS[PF.back], el = performance.now() / 1000 - PF.t0; if (el > S.sec + 1) setBack(-1, true), toast('🎵 노래 끝! 👏'), bus && clap(AC.currentTime, .2); else { songSchedule(S, el, PF.st, false); const ly = lyricAt(S, el); const s = ly ? ly.t : '♪'; cap.hidden = false; if (cap.textContent !== s) cap.textContent = s; cap.classList.toggle('big', !!(ly && ly.big)); } if (soundOn) musicDuck = .15; } else { cap.hidden = true; if (musicDuck === .15) musicDuck = 1; }
         if (PF.dance && P.onGround) { const tt = performance.now() / 1000, beat = Math.floor(tt * 1.1) % 4; P.animLock = .3; P.animName = ['Cheer', 'Wave', 'Cheer', 'Jump'][beat]; }
         if (PF.back >= 0 && t - PF.lastNote > .45) { PF.lastNote = t; emit(P.pos.clone().add(new THREE.Vector3(0, 1.9, 0)), 'note', 1); } } }
-    if (!vis) return;
+    const roamAway = !L && ROAM.cur && ROAM.cur.k !== 'stage';
+    if (!vis && !roamAway) { if (DG3.ready && !L) roamTick(t, dt); return; }
     partTick(dt); bubTick(t, dt, !!(L && L.playing) || (PF.on && PF.back >= 0));
     ORBS.forEach(o => { if (o.float) o.g.position.y = o.y0 + Math.sin(t * .6 + o.ph) * .35; else o.g.rotation.z = Math.sin(t * .8 + o.ph) * .06; });
     // 공룡소녀 자리 (3D 아바타는 숨기고 2D 컷아웃 다이노걸이 대신 나와요)
@@ -10511,11 +10561,21 @@ tickers.push((t, dt) => {
       if (DINO.userData.rig && DINO.userData.rig.cur !== DINO.userData.rig.acts.Sit) { elfSeat && elfSeat(DINO, true); avPlay(DINO, 'Sit', .3); }
       if (DINO.userData.mic) DINO.userData.mic.visible = false;
       if (DINO.userData.tail) DINO.userData.tail.rotation.y = Math.sin(t * 1.2) * .2;
+      const rs = roamTick(t, dt);
+      if (rs) {   // 🗺 다른 곳에 놀러 가 있어요
+        if (napBox) napBox.visible = false; const wp = ROAM.p;
+        CUT.visible = true; DINO.position.copy(wp); dgWalk.on = ROAM.moving;
+        cutTick(t, dt, 2.5, ROAM.moving ? 'idle' : ROAM.wave > 0 ? 'talk' : ROAM.act > 0 ? ROAM.actK : 'idle', ROAM.act > 0 ? 1.1 : 1); dgWalk.on = false;
+        DINO.position.set(wp.x, wp.y + .3, wp.z); CUT.position.copy(wp); petTick(t, dt, 2.5, ROAM.moving ? .35 : ROAM.act > 0 ? .5 : .1); mvPlay(PF.on && PF.back === TI); ZZ.visible = false;
+        if (ROAM.act > 0 && ROAM.actK === 'sing' && t - (ROAM.note || 0) > .6) { ROAM.note = t; emit(wp.clone().add(new THREE.Vector3(0, 2.4, 0)), 'note', 1); }
+        const d = P.pos.distanceTo(wp); if (d < 5 && P.mode === 'walk' && t - ROAM.said > 22) { ROAM.said = t; showBubble(CUT, pick(rs.lines.concat(['안녕! 오늘 밤 7시에 무대에서 노래해요~ 🎤', '같이 놀아요! 🦖💚'])), '다이노걸'); { const bb = CUT.userData.bub; if (bb) bb.sp.position.y = 2.85 + bb.sp.scale.y / 2; } }
+      } else {
       // 공연 없을 땐 무대 위를 NPC처럼 산책해요 (가다 서서 두리번·손 인사)
       wanderTick(t, dt); const wp = WA.p;
       CUT.visible = true; DINO.position.copy(wp); dgWalk.on = WA.moving; cutTick(t, dt, 2.5, WA.moving ? 'idle' : WA.wave > 0 ? 'talk' : 'idle', 1); dgWalk.on = false; DINO.position.set(wp.x, TOPY + .3, wp.z); CUT.position.copy(wp); petTick(t, dt, 2.5, WA.moving ? .35 : .1); mvPlay(PF.on && PF.back === TI);
       ZZ.visible = false;
       const d = P.pos.distanceTo(DINO.position); if (d < 4.5 && P.mode === 'walk' && t - napSaid > 25) { napSaid = t; showBubble(DINO, pick((showNow(Date.now()).next || {}).kind === 'enc' ? ['안녕! 12월 25일 낮 12시 25분에 앵콜 공연해요~ 🦖', '크앙! 이번엔 산타월드 친구들이랑 다 같이 노래해요!', '산타할아버지는 모르신대~ 랄랄라 🎄 연습 중이에요!'] : ['안녕! 크리스마스 이브 밤 10시에 공연해요~ 🦖', '12월 24일 밤 10시에 노래 들으러 와 줄 거죠? 크앙!', '무대 비었을 땐 친구가 먼저 공연해도 돼요~']), '공룡소녀', 5); }
+      }
     }
     if (L && LV.wasSeat !== false) { LV.wasSeat = false; elfSeat && elfSeat(DINO, false); }
     if (!L && LV.wasSeat !== true) LV.wasSeat = true;
@@ -11429,7 +11489,7 @@ const PIER = { kind: 'obox', zone: 'sea', c: V3((PX0 + PX1) / 2, PTOP, BZ), t: V
 const PEND = { kind: 'obox', zone: 'sea', c: V3(PX1 + 3, PTOP, BZ), t: V3(1, 0, 0), hl: 3.4, hw: 3.6, end: true };
 surfaces.push(PIER, PEND);
 window.__seaHere = p => p.y > SY - 8 && SEAWALK.near(p.x, p.z).d < SEAWALK.r + 6 || p.y > SY - 8 && p.z > BEACH.z0 - 20 && p.z < BEACH.z1 + 20 && shoreS(p.x, p.z) > BEACH.s0 - 6 && p.x < PX1 + 60;
-const SPAWN = V3(seaShoreX(BZ) - 40, 0, BZ - 7); SPAWN.y = BEACH_SURF.at(SPAWN.x, SPAWN.z);
+const SPAWN = V3(seaShoreX(BZ) - 40, 0, BZ - 7); SPAWN.y = BEACH_SURF.at(SPAWN.x, SPAWN.z); window.__seaSpot = SPAWN;
 SPAWNS.sea = () => { teleport(SPAWN.clone(), -Math.PI / 2, () => { P.facing = Math.PI / 2; camPitch = .2; camDist = 9.5; }); setTimeout(() => say(seaHello(), 6), 600); };
 function seaHello() { const r = SUN.rs || {}; if (SUN.alt > H0) return `눈꽃바다에 온 걸 환영한단다! 지금 해는 ${dirName(SUN.az)}쪽 하늘에 있고 ${hm(r.set)}에 진단다. 위 ☀️ 칩을 누르면 해를 볼 수 있어. 부두 옆 카페에서 🍧 팥빙수도 만들어 보렴!`;
   return `눈꽃바다에 온 걸 환영한단다! ${LOC.name}의 해는 ${hm(SUN.now < (r.rise || 0) ? r.rise : (SUN.rsT || {}).rise)}에 저 바다 위로 떠오른단다. ⛵ 버튼을 누르면 소망 종이배를 띄울 수 있어!`; }

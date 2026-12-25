@@ -262,7 +262,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function snowPt(e, L) { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(L.mesh)[0]; if (!h) return null;
   const x = (h.uv.x * CW - 40) / 720, y = ((1 - h.uv.y) * CH - 32) / 576; if (x < -.03 || x > 1.03 || y < -.03 || y > 1.03) return null; return { q: [Math.round(clamp(x, 0, 1) * 255), Math.round(clamp(y, 0, 1) * 255)], p: h.point }; }
 let scr = 0;
-const scratch = (p, n) => { const t = performance.now(); if (t - scr > 95) { scr = t; const K = window.__snowSteps; if (K) K.crunch(.42, 1.3); } if (Math.random() < .5 * n) { vel.set((Math.random() - .5) * 1.3, .7 + Math.random(), (Math.random() - .5) * 1.3); tmp.copy(p); tmp.y += .1; call('emitDust', tmp.clone(), vel.clone(), .7, .12); } };
+const scratch = (p, n) => { const t = performance.now(); if (t - scr > 95) { scr = t; const K = window.__snowSteps; if (K) K.brush(.5); } if (Math.random() < .5 * n) { vel.set((Math.random() - .5) * 1.3, .7 + Math.random(), (Math.random() - .5) * 1.3); tmp.copy(p); tmp.y += .1; call('emitDust', tmp.clone(), vel.clone(), .7, .12); } };
 function inkStart(e, h) { const L = INK.L; if (INK.n >= MAX_PTS) { toast('눈밭이 가득 찼어요! 다 썼으면 ❄ 다 썼어요를 눌러요'); return; } const st = h.q.slice(); L.d.push(st); INK.n++; INK.cur = { id: e.pointerId, st }; addInk(L, st, 0, false); scratch(h.p, 1); }
 function inkEnd() { const c = INK.cur; if (!c || !INK.L) return; INK.cur = null; if (c.st.length > 2) addInk(INK.L, c.st, 1e9, true); }
 ink.addEventListener('pointerdown', e => { if (e.target !== ink || !INK.L || INK.cur) return; e.preventDefault(); const h = snowPt(e, INK.L); if (!h) return; try { ink.setPointerCapture(e.pointerId); } catch (er) {} inkStart(e, h); });
@@ -339,7 +339,7 @@ function tick(t, dt) {
   if (!VIEW.write) return;
   L.rev = Math.min(1, L.rev + dt / (L.d ? clamp(L.d.length * .45, 3.5, 9) : 1.4 + L.rows.length * 1.3)); replay(L); dust(L, dt);
   front(L, L.rev, tmp); P.pos.set(tmp.x - 1.5, 0, tmp.z); P.pos.y = groundY(P.pos.x, P.pos.z); P.facing = Math.PI / 4;   // 글씨를 따라 옆으로 걸어요
-  sndT -= dt; if (sndT <= 0 && L.rev < 1) { sndT = .17; if (window.__snowSteps) window.__snowSteps.crunch(.45, 1.25); }
+  sndT -= dt; if (sndT <= 0 && L.rev < 1) { sndT = .17; if (window.__snowSteps) window.__snowSteps.brush(.55); }
   if (L.rev >= 1) { VIEW.write = false; bar.hidden = false; cheer(L); }
 }
 function cheer(L) { stand(L); call('avPlay', player, 'Wave', .15); P.animLock = 1.6; P.animName = 'Wave'; call('sfx', 'portal'); if (L.mine) reward(); }

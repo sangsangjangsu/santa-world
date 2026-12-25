@@ -1,11 +1,15 @@
 // 🍃 대한민국 사계절 풍경 · 🎄 트리의 날 (2026-12-25)
-//   한국시간 날짜에 맞춰 풍경이 날마다 조금씩 바뀌어요. 아래 YEAR 표가 전부라서, 때를 앞당기거나 색을 바꾸려면 표만 고치면 돼요.
+//   ★ 산타월드는 일 년 내내 눈 풍경이에요 (2026-12-25 사용자 결정, 아래 BY_DATE = false). 봄은 새 월드 '사계절 정거장'에서 써요.
+//     새 월드에 들어갈 때 SEASON.world('4-9') → 온 풍경이 봄(4월 9일)으로, 나올 때 SEASON.world(null) → 다시 눈 나라.
+//     나무 심기: SEASON.plant([{ x, y, z, h, sp?, pine? }], 부모그룹, 'near'|'far') · 꽃덤불: SEASON.bush([{ x, y, z, h }], 부모그룹)   (sp 0~.42 벚나무 · ~.64 단풍 · ~.82 은행 · ~1 느티)
+//     바닥을 풀밭으로: SEASON.dress(재질, 'floor')
+//   한국시간 날짜마다의 풍경은 아래 YEAR 표가 전부라서, 때를 앞당기거나 색을 바꾸려면 표만 고치면 돼요.
 //   - 봄: 눈이 얼룩덜룩 녹고 → 개나리·진달래 → 벚꽃, 꽃비   - 여름: 짙은 초록, 밤에는 반딧불이
 //   - 가을: 단풍·은행·느티나무 물들고 낙엽   - 겨울: 앙상한 가지에 눈, 함박눈
 //   - 크리스마스 트리는 해마다 12월 4일 0시 ~ 12월 25일 밤 12시(index.html 의 TREEDAY). 다른 날에는 그 자리에 소나무·활엽수가 서요.
 //   - 눈 놀이터(썰매·스케이트·미로·눈조각·얼음낚시)는 KEEP 둥근 자리 안에서 사계절 내내 눈이 남아 있어요.
 //   - 롤러코스터는 계절과 상관없이 늘 달려요 (여기서는 건드리지 않아요).
-//   미리보기: ?season=spring|summer|autumn|winter|xmas · ?day=2027-04-08 · 콘솔 seasonPreview('2027-04-08')
+//   미리보기: ?season=spring|summer|autumn (봄·여름·가을 풍경) · ?day=2027-12-04 (그날의 산타월드) · 콘솔 seasonPreview('2027-04-08') 는 그날의 계절 풍경까지
 (function () {
 'use strict';
 const T = window.TREEDAY, U = window.__ui; if (!T || !U || !U.eval || !window.THREE) return;
@@ -141,13 +145,13 @@ const GEO = { far: [leafTree(false), pineTree(false)], near: [leafTree(true), pi
 const dm = new THREE.Object3D(), RT = rng(1225);
 //   화면 밖 나무는 그리지 않게 자리마다 묶어요 (휴대폰이 가볍게)
 function fit(q, L) { const c = V(0, 0, 0); L.forEach(t => c.add(V(t.x, t.y, t.z))); c.multiplyScalar(1 / L.length); let r = 0; L.forEach(t => { r = Math.max(r, Math.hypot(t.x - c.x, t.y - c.y, t.z - c.z) + t.h * 1.4); }); q.boundingSphere = new THREE.Sphere(c, r); }
-function forest(all, set) { const cell = set === 'far' ? 420 : 140, by = new Map(); all.forEach(t => { const k = Math.round(t.x / cell) + ',' + Math.round(t.z / cell); if (!by.has(k)) by.set(k, []); by.get(k).push(t); }); by.forEach(l => grove(l, set)); }
-function grove(list, set) {   // list: {x,y,z,h,pine?}
+function forest(all, set, to = root) { const cell = set === 'far' ? 420 : 140, by = new Map(); all.forEach(t => { const k = Math.round(t.x / cell) + ',' + Math.round(t.z / cell); if (!by.has(k)) by.set(k, []); by.get(k).push(t); }); by.forEach(l => grove(l, set, to)); }
+function grove(list, set, to) {   // list: {x,y,z,h,pine?}
   [0, 1].forEach(k => { const L = list.filter(t => (t.pine ? 1 : 0) === k); if (!L.length) return; const [wg, fg] = GEO[set][k].map(q => q.clone()), K = new Float32Array(L.length * 2); const a = new THREE.InstancedMesh(wg, WM[k], L.length), b = new THREE.InstancedMesh(fg, LM[k], L.length);
     L.forEach((t, i) => { dm.position.set(t.x, t.y, t.z); dm.rotation.set(0, RT() * 6.28, 0); const w = t.h * (.92 + RT() * .25); dm.scale.set(w, t.h, w); dm.updateMatrix(); a.setMatrixAt(i, dm.matrix); b.setMatrixAt(i, dm.matrix); K[i * 2] = t.sp != null ? t.sp : RT(); K[i * 2 + 1] = RT(); });
-    fg.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); fit(wg, L); fit(fg, L); root.add(a, b); });
+    fg.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); fit(wg, L); fit(fg, L); to.add(a, b); });
 }
-function bushes(L) { if (!L.length) return; const q = GEO.bush.clone(), K = new Float32Array(L.length * 2), b = new THREE.InstancedMesh(q, LM[2], L.length); L.forEach((t, i) => { dm.position.set(t.x, t.y, t.z); dm.rotation.set(0, RT() * 6.28, 0); dm.scale.setScalar(t.h); dm.updateMatrix(); b.setMatrixAt(i, dm.matrix); K[i * 2] = RT(); K[i * 2 + 1] = RT(); }); q.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); b.frustumCulled = false; root.add(b); }
+function bushes(L, to = root) { if (!L.length) return; const q = GEO.bush.clone(), K = new Float32Array(L.length * 2), b = new THREE.InstancedMesh(q, LM[2], L.length); L.forEach((t, i) => { dm.position.set(t.x, t.y, t.z); dm.rotation.set(0, RT() * 6.28, 0); dm.scale.setScalar(t.h); dm.updateMatrix(); b.setMatrixAt(i, dm.matrix); K[i * 2] = RT(); K[i * 2 + 1] = RT(); }); q.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); b.frustumCulled = false; to.add(b); }
 
 /* ---------- 옛 전나무(원뿔) 자리에 자연 나무 심기 ---------- */
 scene.updateMatrixWorld(true);
@@ -206,18 +210,23 @@ const leaves = drift(nD, 60, spin + `float d = length(q * vec2(1.7, 1.)); if (d 
 const flies = drift(isTouch ? 90 : 160, 44, `float d = length(q), b = pow(.5 + .5 * sin(uT * (1. + vS.x) + vS.y * 60.), 3.); gl_FragColor = vec4(vec3(1.1, 1.6, .4) * smoothstep(.5, 0., d) * b * vA, 1.);`, THREE.AdditiveBlending, `p.x += sin(uT * .35 + aS.y * 6.28) * 3.; p.y += sin(uT * .5 + aS.x * 6.28) * 1.5; p.z += cos(uT * .3 + aS.z * 6.28) * 3.;`, .8);
 
 /* ---------- 날짜대로 맞추기 ---------- */
-let S = null; const S0 = () => T.on ? 1 : yearAt(T.kst()).snow;
+const BY_DATE = false, WINTER = new Date(Date.UTC(2026, 0, 15)), inYear = md => { const [m, d] = String(md).split('-').map(Number); return new Date(Date.UTC(2026, m - 1, d, 12)); };
+//   world: 지금 있는 월드의 계절 날짜 (null = 산타월드, 늘 한겨울)
+let S = null, world = { spring: '4-9', summer: '7-20', autumn: '10-30' }[new URLSearchParams(location.search).get('season')] || null;
+const when = () => world ? inYear(world) : BY_DATE ? T.kst() : WINTER, snowy0 = () => !world && T.on;   // 트리의 날엔 늘 하얀 눈밭
 function apply() {
   const on = T.calc(); if (on !== T.on) { T.on = on; T.list.forEach(({ o }) => { o.visible = on; }); try { U.eval('heartsRehang()'); } catch (e) { console.error(e); } }
-  window.__seaPath && window.__seaPath.forEach(m => { m.visible = S0() > .05; m.material.opacity = Math.min(1, S0() * 1.3); }); root.visible = !on; S = yearAt(T.kst()); if (on) { S.snow = 1; }   // 트리의 날엔 늘 하얀 눈밭
+  S = yearAt(when()); if (snowy0()) S.snow = 1; SU.sSnow.value = S.snow;
+  window.__seaPath && window.__seaPath.forEach(m => { m.visible = SU.sSnow.value > .05; m.material.opacity = Math.min(1, SU.sSnow.value * 1.3); }); root.visible = !on;
   SU.sSnow.value = S.snow; SU.sPetal.value = S.petal; SU.sDrop.value = S.drop; SU.sLeaf.value = S.leaf; SU.sBloom.value = S.bloom; SU.sBush.value = S.bush; SU.sRed.value = S.red; SU.sGrass.value.copy(S.grass); SU.sGreen.value.copy(S.green); SU.sCap.value.copy(S.cap); if (SNOWFALL) { SNOWFALL.value = S.fall; GLINT.value = .25 + .75 * S.snow; }
   petals.u.uK.value = S.petal; petals.o.visible = S.petal > .01; leaves.u.uK.value = S.drop; leaves.o.visible = S.drop > .01;
 }
 apply(); let tk = 0;
 g('tickers').push((t, dt) => { uT.value = t; tk += dt; const fk = S.fire * (SUN ? Math.max(0, 1 - SUN.day * 2) : 1); flies.u.uK.value = fk; flies.o.visible = fk > .01;
   if (tk > 2) { tk = 0; apply(); if (sweeps < 40) { sweeps++; dressAll(); } } });   // 늦게 불러오는 구역도 입혀요
-window.SEASON = { get now() { return S; }, yearAt, YEAR, SU, root,
+window.SEASON = { get now() { return S; }, yearAt, YEAR, SU, root, dress, plant: (list, to, set = 'near') => forest(list, set, to), bush: (list, to) => bushes(list, to),
+  world(md) { world = md || null; apply(); return S; },
   // 이 자리에 눈이 남아 있나요? (발자국·뽀드득 소리)
   snowy: (x, z) => S.snow > .4 || KEEP.some(k => Math.hypot(x - k[0], z - k[1]) < k[2]) };
-window.seasonPreview = day => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(day || ''), k0 = new Date(Date.now() + 9 * 3600e3), off = m ? Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.UTC(k0.getUTCFullYear(), k0.getUTCMonth(), k0.getUTCDate()) : 0; T.now = () => Date.now() + off; T.kst = () => new Date(Date.now() + off + 9 * 3600e3); apply(); return S; };
+window.seasonPreview = day => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(day || ''), k0 = new Date(Date.now() + 9 * 3600e3), off = m ? Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.UTC(k0.getUTCFullYear(), k0.getUTCMonth(), k0.getUTCDate()) : 0; T.now = () => Date.now() + off; T.kst = () => new Date(Date.now() + off + 9 * 3600e3); world = m ? +m[2] + '-' + +m[3] : null; apply(); return S; };
 })();

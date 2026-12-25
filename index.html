@@ -1887,9 +1887,10 @@ const surfaces = [];  // 착지 가능한 면
   const rim = []; for (let i = 0; i < 260; i++) { const a = i / 260 * Math.PI * 2; rim.push(new THREE.Vector3(Math.cos(a) * (HUB_R + .25), -.8, Math.sin(a) * (HUB_R + .25))); }
   hub.add(lightPoints(rim, 'warm', .8));
   const postGeo = new THREE.CylinderGeometry(.07, .07, 1.1, 6);
-  const westGap = a => a > 2.0 && a < Math.PI + .46;   // 서쪽은 공룡소녀 무대, 서남쪽은 다이노걸의 집(dino-home.js)으로 이어지게 열어 둬요
+  const westGap = a => a > 2.0 && a < Math.PI + .46 || a > 1.24 && a < 1.66;   // 서쪽은 공룡소녀 무대, 서남쪽은 다이노걸의 집(dino-home.js), 남쪽(1.24~1.66)은 사계절 정거장(season-station.js)으로 이어지게 열어 둬요
   for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; if (westGap(a)) continue; add(hub, postGeo, M.gold, Math.cos(a) * 25.2, .7, Math.sin(a) * 25.2); }
-  add(hub, new THREE.TorusGeometry(25.2, .06, 6, 140, Math.PI * 2 - (Math.PI + .46 - 2)), M.gold, 0, 1.25, 0).rotation.set(Math.PI / 2, 0, Math.PI + .46);
+  // 난간: 눕힌 고리는 각도가 거꾸로 돌아서(x축 회전) 시작 각을 -로 넣어요
+  [[Math.PI + .46, Math.PI * 2 + 1.24], [1.66, 2.0]].forEach(([a, b]) => add(hub, new THREE.TorusGeometry(25.2, .06, 6, Math.ceil((b - a) * 27), b - a), M.gold, 0, 1.25, 0).rotation.set(Math.PI / 2, 0, a));
   const rl = []; for (let i = 0; i < 320; i++) { const a = i / 320 * Math.PI * 2; if (westGap(a)) continue; rl.push(new THREE.Vector3(Math.cos(a) * 25.2, 1.3, Math.sin(a) * 25.2)); }
   hub.add(lightPoints(rl, 'warm', .45));
 
@@ -2674,6 +2675,7 @@ function blockedByBox(x, z, y) {
   return false;
 }
 function zoneOf(pos) {
+  if (window.__bom) { const z = window.__bom.zone(); if (z) return z; }   // 사계절 정거장 · 봄봄월드
   if (P.surf && P.surf.kite) return 'kite';
   if (P.surf && P.surf.deck) return 'deck';
   if (P.surf && P.surf.stage) return 'stage';
@@ -2697,7 +2699,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { season: '🚂 사계절 정거장', bom: '🌸 봄봄월드', deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2850,6 +2852,19 @@ $('#menuBtn').addEventListener('click', () => { const m = $('#menu'); m.hidden =
 /* ---------- 공간 바로가기 독: 새 공간은 SPACES 에 한 줄 추가 + SPAWNS 에 스폰 위치 추가 ---------- */
 // v3.6 버튼 속 그림도 픽셀아트로 (2026-12-14): 12x12, 선명한 색 + 진한 테두리. . 투명 · k 테두리 · 나머지는 각 아이콘 팔레트
 const PXI = {
+ bom: { p: { k: '#8a2a4c', p: '#ff9fc4', P: '#ff6f9f', y: '#ffd94a' }, r: [
+  '....kk.kk...',
+  '...kppkppk..',
+  '...kpppppk..',
+  '.kkkkpppkkkk',
+  'kpppkpPpkppk',
+  'kppppPyPpppk',
+  '.kkppyyyppk.',
+  '..kpPpyPppk.',
+  '.kpppkPkpppk',
+  '.kpppkkkpppk',
+  '..kkk...kkk.',
+  '............'] },
  dinoh: { p: { k: '#2b1416', m: '#9fe3cc', M: '#5fbf9f', p: '#f47aa6', w: '#ffffff', y: '#ffd76a' }, r: [
   '...p.pp.p...',
   '..kpkppkpk..',
@@ -3236,6 +3251,7 @@ function pxLabel(el, key, text) { if (!el) return; el.style.setProperty('--pxi',
 PXI.glassheart = { p: { ...PXI.heart.p, k: '#ff6fa8', p: '#c9efff', P: '#8fd0f2', l: '#ffffff' }, r: PXI.heart.r };   // 유리 하트 데크
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
   { go: 'hub', px: 'tree', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
+  { go: 'season', px: 'bom', ic: '🌸', nm: '봄봄월드', full: '사계절 정거장 · 봄봄월드 가는 열차', c1: '#ffe0ec', c2: '#e8749c' },
   { go: 'sea', px: 'wave', ic: '🌊', nm: '눈꽃바다', full: '눈꽃바다 · 해돋이', c1: '#d6f1ff', c2: '#2f7fc8' },
   { go: 'deck', px: 'glassheart', ic: '💗', nm: '하트 데크', full: '유리 하트 데크 · 바다 전망대', c1: '#d8f3ff', c2: '#e889b0' },
   { go: 'bingsu', px: 'bingsu', ic: '🍧', nm: '팥빙수', full: '눈꽃 팥빙수 카페', c1: '#ffe3ec', c2: '#5fa8e0' },
@@ -3255,7 +3271,7 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'maze', px: 'flake', ic: '❄️', nm: '미로', full: '눈꽃 미로', c1: '#dff3ff', c2: '#5c9ad2' },
   { go: 'gallery', px: 'sculpt', ic: '⛄', nm: '눈조각', full: '눈조각 체험장', c1: '#e6f4ff', c2: '#5c9ad2' },
 ];
-function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'bus' && window.busExit) busExit('space'); if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
+function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'bus' && window.busExit) busExit('space'); if (P.mode === 'ride') endRide(true); if (P.mode === 'train' && window.__bom) window.__bom.abort(); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
 PXI.plaza = { p: { k: '#6a3a22', r: '#ff6f8f', w: '#fff3d6', y: '#ffd400' }, r: ['............', '....rrrr....', '..kkkkkkkk..', '.krrkrrkrrk.', '.k.w.yy.w.k.', '.k..rrrr..k.', '.k.w....w.k.', '.k..yyyy..k.', '.k........k.', '.k........k.', 'kkkkkkkkkkkk', '............'] };   // 트리가 없는 날의 광장 (소원 고리)
 if (!TREEDAY.on) { SPACES[0].px = 'plaza'; SPACES[0].ic = '💗'; }
 SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = sp.px ? `<span class="ic px" aria-hidden="true"></span><span class="nm">${sp.nm}</span>` : `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; if (sp.px) b.querySelector('.ic').style.setProperty('--pxi', pxUrl(sp.px)); b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
@@ -3269,7 +3285,7 @@ let comfort = false; $('#comfort').addEventListener('change', e => { comfort = e
 /* ---------- 배경음악 (구역별 자동 전환) ---------- */
 // v6.8 home 입장·광장(영어 '산타할아버지는 모르신대') · calm 캠핑장·상영관·미술관 · melody 하트곰 숲·하트탕 (가사 없는 멜로디)
 const BGM = { home: 'audio/home_santa_en.mp3', calm: 'audio/calm_campfire.mp3', melody: 'audio/calm_melody.mp3', ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3', toy: 'audio/toy_village_carol.mp3' };
-const BGM_NAMES = { home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
+const BGM_NAMES = { bom: "비발디 사계 '봄' · 오르골", bomq: '덜컹덜컹 긴 터널', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
 // v4.0 눈꽃버스 안 음악: 업로드한 '메리크리스마스'(여자 목소리 캐롤)에서 노래하는 부분만 이어서 반복해요 (초)
 const BUS_SEG = [3.6, 26.2];
 const tracks = {}; let musicOn = false, musicShown = '', musicDuck = 1, volume = .7;
@@ -3280,7 +3296,9 @@ function unlockMusic() { Object.entries(tracks).forEach(([k, tr]) => { tr.a.volu
 function merSong() { const tr = tracks.mermaid; if (!tr) return; try { tr.a.currentTime = 0; } catch (e) {} if (musicOn) { tr.v = Math.max(tr.v, .3); tr.a.play().catch(() => {}); } }
 function musicTick(dt) {
   let want = 'home';
-  if (P.mode === 'bus') want = 'bus';
+  const bomM = window.__bom && window.__bom.music();   // 사계절 열차 터널 · 봄봄월드
+  if (bomM) want = bomM;
+  else if (P.mode === 'bus') want = 'bus';
   else if (P.mode === 'ride' && TOYV.music) want = 'toy';   // v4.9 목각인형 마을을 지날 땐 따뜻한 캐롤
   else if (wishOpen) want = 'wish';
   else if (roll || (typeof MZ !== 'undefined' && MZ.on)) want = 'snow';
@@ -3785,6 +3803,7 @@ function sitDown(c) {
   snowDrop(); compSitWith(c); fireT = 2;
   player.userData.seatedPose = true; elfSeat(player, true); avPlay(player, c.kind === 'lie' ? 'Idle' : 'Sit', .2); $('#restBtn').hidden = false; $('#act').hidden = true;
   if (c.dhome != null) window.__dinoHome.sat(c);
+  else if (c.bom != null) window.__bom.sat(c);
   else if (c.kind === 'lie') { camYaw = c.ry + Math.PI; camPitch = 1.15; say('누워서 밤하늘을 보렴. 별똥별이 떨어지면 소원을 빌어 보자꾸나!', 5); }
   else if (c.cin != null) { if (window.__cinema) window.__cinema.sat(c); }
   else if (c.bs != null) { if (window.__bingsu) window.__bingsu.sat(c); }
@@ -4234,7 +4253,7 @@ function updatePlayer(dt) {
   let nx = P.pos.x + mv.x * speed * dt, nz = P.pos.z + mv.z * speed * dt;
   if (SK.on && onIce(P.pos.x, P.pos.z)) { SK.v.x += mv.x * 15 * dt; SK.v.z += mv.z * 15 * dt; const fr = Math.max(0, 1 - dt * (ml > .05 ? .5 : .35)); SK.v.multiplyScalar(fr); const sv = SK.v.length(); if (sv > 14) SK.v.multiplyScalar(14 / sv); nx = P.pos.x + SK.v.x * dt; nz = P.pos.z + SK.v.z * dt; if (!onIce(nx, nz)) { SK.v.multiplyScalar(-.3); nx = P.pos.x; nz = P.pos.z; } if (sv > .5) { const tg = Math.atan2(SK.v.x, SK.v.z); let d = tg - P.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); P.facing += d * Math.min(1, dt * 6); } }
   else SK.v.set(0, 0, 0);
-  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y) || propBlocked(x, z, P.pos.y) || bearBlocked(x, z, P.pos.y);
+  const blk = (x, z) => blockedByBox(x, z, P.pos.y) || boothBlocked(x, z, P.pos.y) || mazeBlocked(x, z) || galBlocked(x, z, P.pos.y) || sgBlocked(x, z, P.pos.y) || propBlocked(x, z, P.pos.y) || bearBlocked(x, z, P.pos.y) || (window.__bom && window.__bom.blocked(x, z, P.pos.y));
   if (!blk(nx, nz)) { P.pos.x = nx; P.pos.z = nz; }
   else if (!blk(nx, P.pos.z)) P.pos.x = nx; else if (!blk(P.pos.x, nz)) P.pos.z = nz;
   else { const sl = propSlide(nx, nz, P.pos.y); if (sl && !blk(sl[0], sl[1])) { P.pos.x = sl[0]; P.pos.z = sl[1]; } }   // v6.1 둥근 테이블·의자에 걸리면 옆으로 스르륵 돌아가요
@@ -4528,7 +4547,7 @@ function compSitWith(ch) {
     if (!c || c.a.position.distanceTo(ch.pos) > 40) return;
     x.npc = c.a; c.chair = x; c.fire = -1; c.fireP = null; c.mode = 'toSeat'; c.goal.copy(x.door); return;
   }
-  if (ch.kind !== 'sit' || ch.bs != null || ch.igloo || ch.fish || ch.cin != null || ch.dhome != null) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
+  if (ch.kind !== 'sit' || ch.bom != null || ch.bs != null || ch.igloo || ch.fish || ch.cin != null || ch.dhome != null) return; const free = CHAIRS.filter(x => x.fire === ch.fire && x.kind === 'sit' && !x.npc && x !== ch);
   const fp = ch.tableP || FIRES[ch.fire].g.position;
   COMP.filter(c => c.mode === 'follow' || c.mode === 'talk').sort((a, b) => a.a.position.distanceTo(ch.pos) - b.a.position.distanceTo(ch.pos)).slice(0, 2).forEach((c, k) => {
     c.fire = ch.fire; c.fireP = fp; c.mode = 'toSeat'; const x = free[k];
@@ -11428,6 +11447,7 @@ function skyTick(dt) {
   if (hemi) { hemi.intensity = .6 + SUN.day * .12; hemi.color.copy(hemiSky0).lerp(new THREE.Color(0xc8d8f0), SUN.day * .8); hemi.groundColor.copy(hemiGr0).lerp(new THREE.Color(0x8a8070), SUN.day * .6); }
   warm.intensity = .55 + SUN.vis * (.3 + SUN.day * .05); warm.color.copy(warmCol0).lerp(SUNU.uSunCol.value, SUN.vis);
   if (SUN.vis > .01) warm.position.copy(warmPos0).lerp(V3(sunDir.x * 200, Math.max(30, sunDir.y * 200), sunDir.z * 200), SUN.vis); else warm.position.copy(warmPos0);
+  if (document.body.classList.contains('inBom')) return;                 // 봄봄월드는 빛을 따로 써요 (season-station.js)
   renderer.toneMappingExposure = 1 - SUN.day * .12;
   { const lg = document.getElementById('lowGlow'); bloom.strength = (lg && lg.checked ? .35 : .85) * (1 - SUN.day * .55); }
   seaU.uFogC.value.copy(scene.fog.color); seaU.uFogD.value = scene.fog.density;
@@ -12266,6 +12286,8 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 <script src="snow-steps.js"></script>
 <script src="snow-letter.js"></script>
 <script src="bingsu.js"></script>
+<!-- 🚂 사계절 정거장 (봄봄월드 bombom.js 는 열차를 탈 때 불러와요) -->
+<script src="season-station.js"></script>
 <!-- 🍃 대한민국 사계절 풍경 · 트리의 날(12/4~12/25) -->
 <script src="seasons.js"></script>
 <script>if (window.NFT_ON) { ['nft/config.js', 'nft/nft.js'].forEach(src => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.appendChild(sc); }); }</script>

@@ -10107,17 +10107,12 @@ const TALK_E = [
   [E2E + 1, '다 같이 불러서 너무 행복해요! 메리 크리스마스! 🎄', 'Cheer'],
   [E2E + 8, '다음에도 산타월드 무대에서 만나요~ 크앙! 🦖💚', 'Wave'],
 ];
-// 한 줄 = 6박(약 4.5초). [시작 초, 가사, 후렴 크게?]
-const KO_LYR = (() => { const L = [[3.2, '랄랄라 랄랄라']], at = (t0, arr, big) => arr.forEach((x, i) => L.push([t0 + i * 6 * CBP, x, big]));
-  const V1 = ['산타할아버지는 모르신대', '누가 착한 앤지 나쁜 앤지', '산타할아버지는 모르신대', '오늘밤엔 모두에게 선물을'], CH = ['나쁜 아이는 없어요', '모두 모두 착한 아이', '나쁜 아이는 없어요', '메리 메리 크리스마스'];
-  at(12.2, V1); at(30.3, CH, 1); at(48.3, ['산타할아버지는 아신대', '우는 아이 마음 아신대', '산타할아버지는 아신대', '우는 아이에겐 선물 더 많이']); at(66.4, CH, 1);
-  at(84.4, ['우는 건 좋은 거지', '웃는 것도 좋구', '울어도 괜찮아', '웃어도 괜찮아']); L.push([102.5, '♪ ~ ♪']);
-  at(108.5, ['산타할아버지는 모르신대', '누가 착한 앤지 나쁜 앤지', '오늘밤엔 모두에게 선물을', '메리 메리 크리스마스', '메리 메리 크리스마스'], 1);
-  L.push([131.2, '울어도 괜찮아'], [135.7, '웃어도 괜찮아'], [140.5, '🎄 메리 크리스마스 🎄']); return L; })();
-const koLyric = s => { let r = null; for (const l of KO_LYR) if (s >= l[0] - .15) r = l; return r && s - r[0] < 6.5 ? r : null; };
-const CMOVES = [[0, 'tilt'], [25.8, 'cheer'], [30.3, 'nono'], [34.8, 'cheer'], [39.3, 'nono'], [43.8, 'hop'], [48.3, 'nod'], [52.8, 'slow'], [57.3, 'nod'], [61.8, 'cheer'],
-  [66.4, 'nono'], [70.9, 'cheer'], [75.4, 'nono'], [79.9, 'hop'], [84.4, 'slow'], [88.9, 'wave'], [93.4, 'slow'], [97.9, 'wave'],
-  [108.5, 'tilt'], [113.0, 'wave'], [117.5, 'cheer'], [122.0, 'hop'], [126.5, 'spin'], [131.2, 'slow'], [135.7, 'wave'], [140.2, 'bow'], [143.5, 'wave']];
+// 실제 노래에 맞춘 가사 시간 (음성 인식으로 확인, 12-25): [시작 초, 가사, 후렴 크게?, 끝 초]
+const KO_LYR = [[5.9, "랄랄라 랄랄라", 0, 9.4], [12.24, "산타할아버지는 모르신대", 0, 17.75], [18.25, "누가 착한 앤지 나쁜 앤지", 0, 23.77], [24.27, "산타할아버지는 모르신대", 0, 29.79], [30.29, "오늘밤엔 모두에게 선물을", 0, 35.81], [36.31, "나쁜 아이는 없어요", 1, 39.07], [39.32, "모두 모두 착한 아이", 1, 42.08], [42.33, "나쁜 아이는 없어요", 1, 45.09], [45.34, "메리 메리 크리스마스", 1, 48.09], [48.34, "산타할아버지는 아신대", 0, 53.86], [54.36, "우는 아이 마음 아신대", 0, 59.88], [60.38, "산타할아버지는 아신대", 0, 65.9], [66.4, "우는 아이에겐 선물 더 많이", 0, 71.92], [72.42, "나쁜 아이는 없어요", 1, 75.18], [75.43, "모두 모두 착한 아이", 1, 78.18], [78.43, "나쁜 아이는 없어요", 1, 81.19], [81.44, "메리 메리 크리스마스", 1, 84.2], [84.45, "우는 건 좋은 거지", 0, 87.21], [87.46, "웃는 것도 좋구", 0, 90.22], [90.47, "울어도 괜찮아", 0, 93.23], [93.48, "웃어도 괜찮아", 0, 96.24], [99.5, "산타할아버지는 모르신대", 1, 105.02], [105.52, "누가 착한 앤지 나쁜 앤지", 1, 111.03], [111.53, "오늘밤엔 모두에게 선물을", 1, 117.05], [117.55, "메리 메리 크리스마스", 1, 120.36], [120.56, "메리 메리 크리스마스", 1, 123.37], [123.57, "울어도 괜찮아", 1, 128.34], [129.59, "웃어도 괜찮아", 1, 134.35], [136.2, '🎄 메리 크리스마스 🎄', 1, 142]];
+const koLyric = s => { let r = null; for (const l of KO_LYR) if (s >= l[0] - .15) r = l; return r && s < (r[3] || r[0] + 6) + .35 ? r : null; };
+const CMOVES = [[0, 'tilt'], [12.2, 'tilt'], [24.3, 'cheer'], [36.3, 'nono'], [39.3, 'cheer'], [42.3, 'nono'], [45.3, 'hop'], [48.3, 'nod'], [54.4, 'slow'], [60.4, 'nod'], [66.4, 'cheer'],
+  [72.4, 'nono'], [75.4, 'cheer'], [78.4, 'nono'], [81.4, 'hop'], [84.45, 'slow'], [87.5, 'wave'], [90.5, 'slow'], [93.5, 'wave'],
+  [99.5, 'tilt'], [105.5, 'wave'], [111.5, 'cheer'], [117.55, 'hop'], [120.56, 'spin'], [123.6, 'slow'], [129.6, 'wave'], [135.5, 'bow'], [139, 'wave']];
 const cmove = s => { let m = 'tilt', ms = 0; for (const [a, k] of CMOVES) if (s >= a) { m = k; ms = a; } return [m, ms]; };
 // 산타월드 친구들 (앵콜 2곡에서 한 명씩 콩! 등장) [모델, 이름, 무대 앞쪽 dx, 좌우 dz]
 const FR_DEF = [['santa', '산타 할아버지', 3.2, -2.6], ['deer', '루돌프', 3.2, 2.6], ['hodu', '호두', 6.6, -2.6], ['cookie', '쿠키', 6.6, 2.6], ['cat', '모닥냥', 6.4, -4.7],
@@ -10160,11 +10155,14 @@ const LV = { on: false, preview: false, t0: 0, said: {}, dino: 0, lastEl: -1, an
 const liveStartMs = now => { const k = new Date(now + KST); return Date.UTC(k.getUTCFullYear(), LIVE.month - 1, LIVE.day, LIVE.hour, 0, 0) - KST; };
 const encStartMs = now => { const k = new Date(now + KST); return Date.UTC(k.getUTCFullYear(), ENC_LIVE.month - 1, ENC_LIVE.day, ENC_LIVE.hour, ENC_LIVE.min, 0) - KST; };
 const showDur = kind => kind === 'enc' ? EDUR : DUR;
+// 🌙 매일 밤 7시(한국 시간) 공룡소녀 공연: 앵콜처럼 두 곡 이어서 (Tiny Infinity → 산타할아버지는 모르신대, 친구들도 다 같이). 12월 25일부터
+const DAILY_H = 19, DAILY_FROM = Date.UTC(2026, 11, 25, DAILY_H, 0) - KST;
+const dailyStartMs = now => { const k = new Date(now + KST); let s = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), DAILY_H, 0, 0) - KST; if (now - s > EDUR * 1000 + 3 * 3600e3) s += 864e5; return Math.max(s, DAILY_FROM); };
 // 지금 열리는 공연 / 다음 공연 / 방금 끝난 공연
 const REH_MS = Date.UTC(2026, 11, 24, 15, 30);   // 리허설: 12월 25일 0시 30분 (한국 시간), 앵콜과 같은 2곡
-function showNow(now) { const L = [{ kind: 'eve', s0: liveStartMs(now) }, { kind: 'enc', s0: encStartMs(now) }, { kind: 'enc', reh: 1, s0: REH_MS }].map(x => Object.assign(x, { el: (now - x.s0) / 1000, dur: showDur(x.kind) }));
+function showNow(now) { const L = [{ kind: 'eve', s0: liveStartMs(now) }, { kind: 'enc', s0: encStartMs(now) }, { kind: 'enc', reh: 1, s0: REH_MS }, { kind: 'enc', daily: 1, s0: dailyStartMs(now) }].map(x => Object.assign(x, { el: (now - x.s0) / 1000, dur: showDur(x.kind) }));
   return { live: L.find(x => x.el >= 0 && x.el < x.dur - 3), next: L.filter(x => x.el < 0).sort((a, b) => a.s0 - b.s0)[0], last: L.filter(x => x.el >= x.dur - 3).sort((a, b) => b.s0 - a.s0)[0] }; }
-const showLabel = kind => kind === 'enc' ? '12/25 낮 12:25 앵콜 공연' : '12/24 밤 10시 라이브';
+const showLabel = (kind, x) => x && x.daily ? '매일 밤 7시 공룡소녀 공연' : kind === 'enc' ? '12/25 낮 12:25 앵콜 공연' : '12/24 밤 10시 라이브';
 function liveStart(offset, preview, kind = 'eve') {
   if (P.mode === 'intro') return; LV.on = true; LV.preview = !!preview; LV.kind = kind; LV.mp3cOn = false; if (kind === 'enc') friendsMake(); LV.t0 = performance.now() / 1000 - offset; LV.said = {}; LV.st = [{ done: 0 }, { done: 0 }, { done: 0 }]; LV.mp3On = false;
   if (PF.on) perfEnd('🦖 공룡소녀 라이브가 시작돼서 무대를 비워 줬어요');
@@ -10295,20 +10293,20 @@ addEventListener('keydown', e => { if (!PF.on || /INPUT|TEXTAREA/.test(e.target.
 /* ---------- 🦖 칩 (하늘쇼 칩 바로 아래) ---------- */
 const chip = document.createElement('button'); chip.className = 'chip btn'; chip.id = 'dinoChip'; chip.type = 'button'; chip.textContent = '🦖 12/24 밤 10시 공룡소녀 라이브';
 { const sky = document.getElementById('skyChip'), tl = document.getElementById('tl'); if (sky && sky.parentNode) sky.parentNode.insertBefore(chip, sky.nextSibling); else if (tl) tl.appendChild(chip); }
-const localT = (ms, kind) => { if (new Date().getTimezoneOffset() === -540) return ms === REH_MS ? '0시 30분' : kind === 'enc' ? '낮 12시 25분' : '밤 10시'; try { return new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return '밤 10시(한국)'; } };
+const localT = (ms, kind) => { if (new Date().getTimezoneOffset() === -540) return ms === REH_MS ? '0시 30분' : new Date(ms + KST).getUTCHours() === DAILY_H ? '밤 7시' : kind === 'enc' ? '낮 12시 25분' : '밤 10시'; try { return new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return '밤 10시(한국)'; } };
 let chipT = 0, taps = [];
 function annTick(dt) {
   chipT -= dt; if (chipT > 0) return; chipT = .5;
-  const now = Date.now(), SH = showNow(now), cur = SH.live || SH.next || SH.last, s0 = cur.s0, el = cur.el, K = cur.kind, NM = cur.reh ? '공룡소녀 앵콜 리허설' : K === 'enc' ? '공룡소녀 앵콜 공연' : '공룡소녀 라이브';
+  const now = Date.now(), SH = showNow(now), cur = SH.live || SH.next || SH.last, s0 = cur.s0, el = cur.el, K = cur.kind, NM = cur.daily ? '공룡소녀 밤 7시 공연' : cur.reh ? '공룡소녀 앵콜 리허설' : K === 'enc' ? '공룡소녀 앵콜 공연' : '공룡소녀 라이브';
   if (!LV.on && SH.live && P.mode !== 'intro') liveStart(el, false, K);
   let txt = '', show = true;
-  if (LV.on) txt = LV.preview ? '🦖 공룡소녀 라이브 (미리 보기)' : SH.live && SH.live.reh ? '🦖 공룡소녀 앵콜 리허설 중! 보러 가기' : LV.kind === 'enc' ? '🦖 공룡소녀 앵콜 공연 중! 보러 가기' : '🦖 공룡소녀 라이브 중! 보러 가기';
+  if (LV.on) txt = LV.preview ? '🦖 공룡소녀 라이브 (미리 보기)' : SH.live && SH.live.reh ? '🦖 공룡소녀 앵콜 리허설 중! 보러 가기' : SH.live && SH.live.daily ? '🦖 공룡소녀 밤 7시 공연 중! 보러 가기' : LV.kind === 'enc' ? '🦖 공룡소녀 앵콜 공연 중! 보러 가기' : '🦖 공룡소녀 라이브 중! 보러 가기';
   else if (el < -86400 * 40) show = false;
   else if (el < 0) { const m = Math.ceil(-el / 60), kd = new Date(now + KST), sd = new Date(s0 + KST), dday = Math.round((Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate()) - Date.UTC(kd.getUTCFullYear(), kd.getUTCMonth(), kd.getUTCDate())) / 864e5);
-    txt = m <= 60 ? (m <= 1 ? `🦖 ${NM} ${Math.ceil(-el)}초 전!` : `🦖 ${NM}까지 ${m}분`) : dday === 0 ? `🦖 오늘 ${localT(s0, K).replace(/^\d+\. \d+\. /, '')} ${NM}!` : cur.reh ? `🦖 0시 30분 공룡소녀 앵콜 리허설` : K === 'enc' ? `🦖 내일 낮 12:25 공룡소녀 앵콜 공연!` : `🦖 12/24 밤 10시 공룡소녀 라이브 · D-${dday}`;
-    if (K === 'enc' && dday > 1) txt = `🦖 12/25 낮 12:25 공룡소녀 앵콜 공연 · D-${dday}`;
+    txt = m <= 60 ? (m <= 1 ? `🦖 ${NM} ${Math.ceil(-el)}초 전!` : `🦖 ${NM}까지 ${m}분`) : dday === 0 ? `🦖 오늘 ${localT(s0, K).replace(/^\d+\. \d+\. /, '')} ${NM}!` : cur.daily ? `🦖 내일 밤 7시 공룡소녀 공연!` : cur.reh ? `🦖 0시 30분 공룡소녀 앵콜 리허설` : K === 'enc' ? `🦖 내일 낮 12:25 공룡소녀 앵콜 공연!` : `🦖 12/24 밤 10시 공룡소녀 라이브 · D-${dday}`;
+    if (K === 'enc' && dday > 1 && !cur.daily) txt = `🦖 12/25 낮 12:25 공룡소녀 앵콜 공연 · D-${dday}`;
     if (new Date().getTimezoneOffset() !== -540 && m > 60) txt = `🦖 ${NM} ${localT(s0, K)}`; }
-  else if (el < cur.dur + 3 * 3600) txt = cur.reh ? '🦖 리허설 끝! 본 공연은 낮 12:25 💚' : K === 'enc' ? '🦖 앵콜 공연 끝! 고마워요 💚' : '🦖 공룡소녀 라이브 끝! 고마워요 💚';
+  else if (el < cur.dur + 3 * 3600) txt = cur.daily ? '🦖 밤 7시 공연 끝! 내일 밤 7시에 또 만나요 💚' : cur.reh ? '🦖 리허설 끝! 본 공연은 낮 12:25 💚' : K === 'enc' ? '🦖 앵콜 공연 끝! 고마워요 💚' : '🦖 공룡소녀 라이브 끝! 고마워요 💚';
   else show = false;
   if (chip.textContent !== txt) chip.textContent = txt;
   chip.hidden = !show || P.mode === 'selfie';
@@ -10318,14 +10316,16 @@ function annTick(dt) {
   if (el < 0 && -el <= 3600 && -el > 600) once(K + 'h1', () => toast(`🦖 1시간 안에 ${NM}이 열려요! 무대는 광장 서쪽이에요`));
   if (el < 0 && -el <= 600 && -el > 300) once(K + 'm10', () => { toast(`🦖 10분 뒤 ${NM}! 🦖 칩을 누르면 무대로 가요`); say(`곧 ${NM}이 열린단다! 광장 서쪽 무대로 모이자꾸나.`, 5); });
   if (el < 0 && -el <= 120 && -el > 30) once(K + 'm1', () => toast(`🦖 곧 시작! ${NM}`));
+  // 📢 매일 밤 7시 공연 공지 (접속하면 하루 한 번)
+  if (cur.daily && el < -300) once('dailyAnn' + new Date(now + KST).getUTCDate(), () => setTimeout(() => { if (P.mode === 'intro' || LV.on) return; toast('📢 매일 밤 7시 공룡소녀 공연! Tiny Infinity + 산타월드 친구들과 다 같이 「산타할아버지는 모르신대」 🎄'); say('이제 매일 밤 7시에 공룡소녀 공연이 열린단다! 앵콜 때처럼 두 곡을 이어서 부르고, 우리 친구들도 다 같이 무대에 오를 거야. 호호호!', 8); }, 4000));
   // 📢 앵콜 공연 공지 (접속하면 한 번)
-  if (K === 'enc' && el < -600 && el > -86400 * 3) once('encAnn', () => setTimeout(() => { if (P.mode === 'intro') return; toast('📢 공룡소녀 앵콜 공연! 12월 25일 낮 12시 25분 · Tiny Infinity + 산타월드 친구들과 다 같이 「산타할아버지는 모르신대」 🎄'); say('어젯밤 공룡소녀 공연을 못 봤니? 12월 25일 낮 12시 25분에 앵콜 공연이 열린단다! 우리 산타월드 친구들도 다 같이 무대에 올라 「산타할아버지는 모르신대」를 부를 거야. 호호호!', 8); }, 4000));
+  if (K === 'enc' && !cur.daily && el < -600 && el > -86400 * 3) once('encAnn', () => setTimeout(() => { if (P.mode === 'intro') return; toast('📢 공룡소녀 앵콜 공연! 12월 25일 낮 12시 25분 · Tiny Infinity + 산타월드 친구들과 다 같이 「산타할아버지는 모르신대」 🎄'); say('어젯밤 공룡소녀 공연을 못 봤니? 12월 25일 낮 12시 25분에 앵콜 공연이 열린단다! 우리 산타월드 친구들도 다 같이 무대에 올라 「산타할아버지는 모르신대」를 부를 거야. 호호호!', 8); }, 4000));
 }
 chip.addEventListener('click', () => {
   const n = performance.now(); taps = taps.filter(x => n - x < 2200); taps.push(n);
   if (taps.length >= 5 && !LV.on) { taps = []; const nx = showNow(Date.now()).next, k = nx ? nx.kind : 'enc'; toast(k === 'enc' ? '🦖 공룡소녀 앵콜 공연 미리 보기!' : '🦖 공룡소녀 라이브 미리 보기!'); liveStart(0, true, k); return; }
   if (taps.length > 1) return;
-  const nx = showNow(Date.now()).next, when = nx ? (nx.kind === 'enc' ? '12월 25일 낮 12시 25분에 앵콜 공연해요 (친구들도 다 같이!)' : '12월 24일 밤 10시에 공연해요') : '';
+  const nx = showNow(Date.now()).next, when = nx ? (nx.daily ? '매일 밤 7시에 공연해요 (친구들도 다 같이!)' : nx.kind === 'enc' ? '12월 25일 낮 12시 25분에 앵콜 공연해요 (친구들도 다 같이!)' : '12월 24일 밤 10시에 공연해요') : '';
   if (P.mode === 'walk' && P.pos.distanceTo(MIC) > 20) { goSpace('stage'); toast(LV.on ? '🦖 공룡소녀 라이브 보러 왔어요!' : `🦖 공룡소녀 라이브 무대${when ? ' · ' + when : ''}`); }
   else toast(LV.on ? '🦖 노래를 들으며 응원해요! 💚' : when ? `🦖 ${when}! 평소엔 누구나 무대에서 공연할 수 있어요` : '🦖 평소엔 누구나 무대에서 공연할 수 있어요');
 });

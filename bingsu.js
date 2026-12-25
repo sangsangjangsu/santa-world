@@ -190,7 +190,6 @@ function powder(p, n, sp, up) { pwM.visible = true; for (let k = 0; k < n; k++) 
 
 /* ---------- 소리 ---------- */
 const ring = (i, v = .1, d = .5) => { const AC = g('AC'); if (g('soundOn') && AC) call('bell', g('NOTES')[i % 8], AC.currentTime, v, d); };
-const crunch = (v, r) => { const K = window.__snowSteps; if (K) K.crunch(v, r); };
 function pop(f0 = 420, vol = .16) { const AC = g('AC'); if (!g('soundOn') || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), a = AC.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * .45, t + .09); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(a).connect(g('master')); o.start(t); o.stop(t + .13); }
 
 /* ===================================================================== */
@@ -284,7 +283,7 @@ const EATS = { t: -1, hit: false, seat: null }, spoon = new THREE.Group(); add(s
 function bite() { const s = eating(); if (!s || EATS.t >= 0) return; EATS.t = 0; EATS.hit = false; EATS.seat = s; }
 function takeBite(s) {
   const B2 = s.B, r = B2.r, k = r.bites, d = DENT[k], left = BITES - k, n = Math.ceil(B2.tops.length / left); r.bites++;
-  const got = B2.tops.slice().sort((a, b) => Math.hypot(a.t[1] - d[0], a.t[2] - d[1]) - Math.hypot(b.t[1] - d[0], b.t[2] - d[1])).slice(0, n); got.forEach(T => { B2.g.remove(T.o); B2.tops.splice(B2.tops.indexOf(T), 1); r.tops.splice(r.tops.indexOf(T.t), 1); }); EATS.got = got.length ? TOPS[got[got.length - 1].t[0]][0] : null; if (r.bites >= BITES) r.beans = []; shape(B2); crunch(.5, 1.5); mouthful.visible = true;
+  const got = B2.tops.slice().sort((a, b) => Math.hypot(a.t[1] - d[0], a.t[2] - d[1]) - Math.hypot(b.t[1] - d[0], b.t[2] - d[1])).slice(0, n); got.forEach(T => { B2.g.remove(T.o); B2.tops.splice(B2.tops.indexOf(T), 1); r.tops.splice(r.tops.indexOf(T.t), 1); }); EATS.got = got.length ? TOPS[got[got.length - 1].t[0]][0] : null; if (r.bites >= BITES) r.beans = []; shape(B2); mouthful.visible = true;
 }
 function swallow(s) {
   mouthful.visible = false; const k = s.B.r.bites, end = k >= BITES; call('nyam', end ? '다 먹었다!' : EATS.got ? `${EATS.got} 냠!` : any(['사르르~', '앗 차가워!', '달콤해~', '냠냠'])); ring(k, .09, .5); const E = g('ENERGY'); if (E) call('energySet', E.v + 4); call('dEvt', 'eat');
@@ -320,8 +319,8 @@ function makeTick(dt) {
     _s.copy(src.position).add(V3(0, .3, 0)); _t.set(TB.x - gx[1] * TB.s, TB.y + (snowY(B, gx[0], gx[1])) * TB.s + .26, TB.z + gx[0] * TB.s);   // 그릇 앞(+z) = -x
     const m = u < .2 ? 0 : u < .6 ? sm((u - .2) / .4) : 1; scoop.position.lerpVectors(_s, _t, m); scoop.position.y += Math.sin(m * Math.PI) * .16 - (u < .2 ? Math.sin(u / .2 * Math.PI) * .14 : 0); scoop.rotation.set(u > .6 ? sm(Math.min(1, (u - .6) / .2)) * (A.bean ? -1.9 : 1.9) : 0, 0, 0);
     scoop.userData.s.visible = !A.bean && u > .1 && u < .72; scoop.userData.b.visible = A.bean && u > .1 && u < .72;
-    if (!A.dug && u > .08) { A.dug = true; if (!A.bean) { crunch(.6, 1.15); powder(_s, 10, .3, .5); } else pop(180, .1); }
-    if (!A.put && u > .68) { A.put = true; if (A.bean) { B.r.beans.push(A.at); shape(B); pop(150, .18); tip(['달콤한 팥이 소복~', '팥을 더 듬뿍!', '우와, 팥 부자예요!'][B.r.beans.length - 1]); } else { B.r.snow++; powder(_t, 34, .35, .25); crunch(.7, .95); ring(B.r.snow, .07, .5); tip(['사박사박~ 고운 눈이에요', '조금 더 담아 볼까요?', '소복소복 쌓여요', '우와, 눈 언덕이다!', '눈이 가득! 이제 팥을 얹어요'][B.r.snow - 1]); } ui(); }
+    if (!A.dug && u > .08) { A.dug = true; if (!A.bean) { powder(_s, 10, .3, .5); } else pop(180, .1); }
+    if (!A.put && u > .68) { A.put = true; if (A.bean) { B.r.beans.push(A.at); shape(B); pop(150, .18); tip(['달콤한 팥이 소복~', '팥을 더 듬뿍!', '우와, 팥 부자예요!'][B.r.beans.length - 1]); } else { B.r.snow++; powder(_t, 34, .35, .25); ring(B.r.snow, .07, .5); tip(['사박사박~ 고운 눈이에요', '조금 더 담아 볼까요?', '소복소복 쌓여요', '우와, 눈 언덕이다!', '눈이 가득! 이제 팥을 얹어요'][B.r.snow - 1]); } ui(); }
     if (A.t >= 1) { MK.anim = null; scoop.visible = false; } }
   const v = B.r.snow / SCOOPS; if (Math.abs(B.vis - v) > .002) { B.vis += (v - B.vis) * Math.min(1, dt * 9); if (Math.abs(B.vis - v) <= .002) B.vis = v; shape(B); }
   B.tops.forEach(T => { if (T.y <= 0 && !T.v) return; T.v -= 9 * dt; T.y += T.v * dt; if (T.y <= 0) { T.y = 0; if (!T.hit) { T.hit = true; pop(RV(420, 640), .15); ring(Math.floor(RV(2, 8)), .06, .5); powder(_t.set(TB.x - T.t[2] * TB.s, T.o.position.y * TB.s + TB.y, TB.z + T.t[1] * TB.s), 7, .22, .3); T.v = 1.3; } else T.v = 0; } seat(B, T); });

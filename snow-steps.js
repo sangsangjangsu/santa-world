@@ -1,5 +1,5 @@
-// 👣 눈 위 발자국 · 뽀득뽀득 소리 (2026-12-25)
-//   눈 바닥에서 걸으면 발자국이 번갈아 찍히고(약 40초 뒤 서서히 사라져요), 내 걸음마다 뽀득 소리가 나요.
+// 👣 눈 위 발자국 · 보송한 새 눈 밟는 소리 (2026-12-25)
+//   눈 바닥에서 걸으면 발자국이 번갈아 찍히고(약 40초 뒤 서서히 사라져요), 내 걸음마다 새 눈이 포옥 눌리는 소리가 나요.
 //   - 나무 바닥·얼음·미술관 안·솜사탕·피자·하트곰 배 위에서는 찍히지도, 소리 나지도 않아요 (snowAt).
 //   - 발자국은 모두 한 덩어리(InstancedMesh, 260개)로 그리고 오래된 것부터 다시 써서 휴대폰에서도 가벼워요.
 //   - 소리는 처음 한 번 6가지를 만들어 두고 골라 틀어요. 소리 끄기·크기 설정(master)을 그대로 따라요.
@@ -56,19 +56,21 @@ function stamp(s, x, z, y, yaw, side) {
   im.setMatrixAt(head, o.matrix); born.array[head] = uT.value; head = (head + 1) % N; im.instanceMatrix.needsUpdate = born.needsUpdate = true; return true;
 }
 
-/* ---------- 뽀득 소리 ---------- */
+/* ---------- 보송보송한 새 눈 밟는 소리 ---------- */
 let bufs = null, last = 0, li = -1;
-function make(AC) {   // 눈 알갱이가 눌려 부서지는 짧은 소리 묶음 + 끝에 살짝 올라가는 '득'
-  const sr = AC.sampleRate; return Array.from({ length: 6 }, () => {
-    const len = .2 + Math.random() * .05, n = Math.floor(sr * len), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0);
-    const f0 = 620 + Math.random() * 260, split = .52 + Math.random() * .1; let lp = 0, lp2 = 0, ph = 0, grain = 0, next = 0;
-    for (let i = 0; i < n; i++) { const u = i / n, t = i / sr;
-      if (i >= next) { grain = .35 + Math.random() * .65; next = i + sr * (.0025 + Math.random() * .006); } grain *= 1 - 260 / sr;
-      const w = Math.random() * 2 - 1; lp += (w - lp) * .2; lp2 += (lp - lp2) * .07; const crunch = (lp - lp2) * grain;
-      const env = u < split ? Math.min(1, u / .06) * Math.pow(1 - u / split, .7) : .8 * Math.min(1, (u - split) / .03) * Math.pow(1 - (u - split) / (1 - split), 1.4);
-      ph += 2 * Math.PI * (f0 * (u < split ? 1 + u * .25 : 1.35 + (u - split) * .9)) * (1 + .03 * Math.sin(t * 410)) / sr;
-      d[i] = (crunch * 1.5 + Math.sin(ph) * grain * .2) * env; }
-    let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= .9 / m; return b; });
+function make(AC) {   // 갓 쌓인 눈이 '포옥' 눌리는 낮고 둥근 소리 + 고운 눈가루가 '사박' 뭉치는 소리. 삑 하는 음이나 딱딱 끊기는 알갱이(언 눈 소리)는 넣지 않아요
+  const sr = AC.sampleRate, k = hz => 1 - Math.exp(-2 * Math.PI * hz / sr); return Array.from({ length: 6 }, () => {
+    const len = .34 + Math.random() * .08, n = Math.floor(sr * len), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0), fine = new Float32Array(n);
+    const peak = .2 + Math.random() * .06, kb = k(480 + Math.random() * 140), kl = k(230), kt = k(1500 + Math.random() * 300), kh = k(500);
+    const press = u => u < peak ? Math.pow(Math.sin(u / peak * Math.PI / 2), 2) : Math.pow(Math.cos((u - peak) / (1 - peak) * Math.PI / 2), 2.4);   // 천천히 눌렸다가 스르르
+    for (let i = 0; i < n;) { const w = Math.floor(sr * (.012 + Math.random() * .016)), v = .3 + Math.random() * .7;   // 앞뒤가 둥근 눈가루 알갱이를 겹쳐서
+      for (let j = 0; j < w && i + j < n; j++) fine[i + j] += v * Math.pow(Math.sin(Math.PI * j / w), 2); i += Math.floor(w * (.4 + Math.random() * .35)); }
+    let b1 = 0, b2 = 0, bl = 0, t1 = 0, t2 = 0, th = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1, e = press(i / n);
+      b1 += (w - b1) * kb; b2 += (b1 - b2) * kb; bl += (b2 - bl) * kl;                 // 포옥
+      t1 += (w - t1) * kt; t2 += (t1 - t2) * kt; th += (t2 - th) * kh;                 // 사박
+      d[i] = ((b2 - bl) * 1.4 + (t2 - th) * 1.35 * fine[i]) * e; }
+    let q = 0, m = 0; for (let i = 0; i < n; i++) q += d[i] * d[i]; q = .12 / Math.sqrt(q / n); for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i] * q)); q *= Math.min(1, .95 / m); for (let i = 0; i < n; i++) d[i] *= q; return b; });
 }
 function crunch(vol = 1, rate = 1) {
   const AC = g('AC'), master = g('master'); if (!AC || !master || !g('soundOn')) return false; if (!bufs) bufs = make(AC);

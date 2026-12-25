@@ -11,7 +11,7 @@
 const T = window.TREEDAY, U = window.__ui; if (!T || !U || !U.eval || !window.THREE) return;
 const g = n => { try { return U.eval(n); } catch (e) { return null; } };
 const scene = g('scene'), camera = g('camera'), M = g('M'), VY = g('VY'), WINT = g('WINT'), GAL = g('GAL'), MZ = g('MZ'), FISH = g('ICEFISH'), SUN = window.__sea && window.__sea.SUN, SNOWFALL = g('SNOWFALL');
-const isTouch = g('isTouch');
+const isTouch = g('isTouch'), GLINT = g('SNOWGLINT'), ISL = g('SNOW') && g('SNOW').isl;
 
 /* ---------- 한 해의 표 (월-일: 값) ---------- 사이 날은 부드럽게 이어져요
    snow 쌓인 눈 · fall 내리는 눈 · leaf 잎 · bloom 벚꽃 · bush 개나리·진달래 · red 단풍 · petal 꽃비 · drop 낙엽 · fire 반딧불이 · grass 풀밭 · green 나뭇잎 · cap 지붕·담장 위에 소복한 것 */
@@ -37,15 +37,15 @@ const YEAR = [
   ['12-12', { snow: 1, fall: 1, red: 0 }],
 ].map(([d, v]) => { const [m, dd] = d.split('-').map(Number); return { t: Date.UTC(2026, m - 1, dd) / 864e5 - Date.UTC(2026, 0, 1) / 864e5, v }; });
 { const keys = Object.keys(YEAR[0].v); let last = {}; YEAR.forEach(k => { last = Object.assign({}, last, k.v); k.v = last; }); YEAR.push({ t: 365, v: YEAR[0].v }); YEAR.keys = keys; }
-const cA = new THREE.Color(), cB = new THREE.Color(), COLK = { grass: 1, green: 1, cap: 1 };
+const cA = new THREE.Color(), cB = new THREE.Color(), COLK = { grass: 1, green: 1, cap: 1 }, tone = c => { c.r = Math.pow(c.r, 1.35); c.g = Math.pow(c.g, 1.35); c.b = Math.pow(c.b, 1.35); return c; };
 function yearAt(kst) {   // kst: 한국 벽시계를 UTC 로 읽는 Date
   const y = kst.getUTCFullYear(), feb29 = new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1; let d = (kst.getTime() - Date.UTC(y, 0, 1)) / 864e5; if (feb29 && d >= 59) d -= 1;
   let i = 0; while (i < YEAR.length - 2 && YEAR[i + 1].t <= d) i++; const a = YEAR[i], b = YEAR[i + 1], k = Math.min(1, Math.max(0, (d - a.t) / (b.t - a.t))), o = {};
-  YEAR.keys.forEach(n => { o[n] = COLK[n] ? cA.setHex(a.v[n]).convertSRGBToLinear().lerp(cB.setHex(b.v[n]).convertSRGBToLinear(), k).clone() : a.v[n] + (b.v[n] - a.v[n]) * k; }); return o;
+  YEAR.keys.forEach(n => { o[n] = COLK[n] ? tone(cA.setHex(a.v[n])).lerp(tone(cB.setHex(b.v[n])), k).clone() : a.v[n] + (b.v[n] - a.v[n]) * k; }); return o;
 }
 
 /* ---------- 셰이더에서 같이 쓰는 값 ---------- */
-const KEEP = [[WINT.c.x, WINT.c.z, WINT.r + 6], [WINT.a.x, WINT.a.z, WINT.ar + 5], [WINT.b.x, WINT.b.z, WINT.br + 5], [WINT.c.x + 8, WINT.c.z - 45, 34], [WINT.c.x + 8, WINT.c.z - 95, 34], [WINT.c.x - 62, WINT.c.z - 132, 40], [GAL.c.x, GAL.c.z + 4, 31], [FISH && FISH.c ? FISH.c.x : 1e6, FISH && FISH.c ? FISH.c.z : 1e6, 7.5]];
+const KEEP = [[WINT.c.x, WINT.c.z, WINT.r + 6], [WINT.a.x, WINT.a.z, WINT.ar + 5], [WINT.b.x, WINT.b.z, WINT.br + 5], [WINT.c.x + 8, WINT.c.z - 45, 34], [WINT.c.x + 8, WINT.c.z - 95, 34], [WINT.c.x - 62, WINT.c.z - 132, 40], [GAL.c.x, GAL.c.z + 4, 31], [ISL ? ISL.x : 1e6, ISL ? ISL.z : 1e6, 24], [FISH && FISH.c ? FISH.c.x : 1e6, FISH && FISH.c ? FISH.c.z : 1e6, 7.5]];
 const SU = { sSnow: { value: 1 }, sPetal: { value: 0 }, sDrop: { value: 0 }, sLeaf: { value: 0 }, sBloom: { value: 0 }, sBush: { value: 0 }, sRed: { value: 0 }, sGrass: { value: new THREE.Color() }, sGreen: { value: new THREE.Color() }, sCap: { value: new THREE.Color() },
   sKeep: { value: KEEP.map(k => new THREE.Vector3(...k)) } };
 const NOISE = `
@@ -75,17 +75,17 @@ function dress(mt, kind) {
   #ifdef S_SAND
   { float sx = 150. + 110. * smoothstep(-100., -150., vSW.z) + 7. * sin(vSW.z * .021) + 4. * sin(vSW.z * .053 + 1.); gr = mix(gr, vec3(.56, .44, .28) * (.92 + .16 * sN(vSW.xz * 2.)), smoothstep(-66., -46., vSW.x - sx + (sN(vSW.xz * .2) - .5) * 10.)); }
   #endif
-  vec2 cq = vSW.xz * 2.6, ci = floor(cq); float ch = sH(ci), dt = smoothstep(.2, .14, length(cq - ci - .3 - .4 * vec2(sH(ci + 7.), sH(ci + 3.)))) * far;
-  gr = mix(gr, vec3(.95, .62, .72), dt * step(ch, sPetal * .55)); gr = mix(gr, mix(vec3(.62, .13, .04), vec3(.85, .5, .06), sH(ci + 11.)), dt * step(ch, sDrop * .6));`,
+  vec2 cq = vSW.xz * 2.6, ci = floor(cq); float ch = sH(ci), dt = smoothstep(.02, -.02, length((cq - ci - .3 - .4 * vec2(sH(ci + 7.), sH(ci + 3.))) * vec2(1., .7 + .6 * sH(ci + 5.))) - .1 - .1 * sH(ci + 2.)) * smoothstep(48., 12., distance(cameraPosition, vSW));
+  gr = mix(gr, vec3(.92, .50, .62), dt * step(ch, sPetal * .4 * sN(vSW.xz * .3) * 1.6)); gr = mix(gr, mix(vec3(.62, .13, .04), vec3(.75, .4, .05), sH(ci + 11.)), dt * step(ch, sDrop * .5 * sN(vSW.xz * .3) * 1.6));`,
       cap: `float sS = sSnowAt(vSW); vec3 gr = sCap * (.8 + .4 * sN(vSW.xz * 2.3 + vSW.y));`,
       roof: `float sS = sSnowAt(vSW); vec3 gr = vec3(.12, .14, .17) * (.8 + .35 * step(.5, fract(vSW.y * 1.6)));`,
-      tex: `float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), wh = smoothstep(.16, .42, lo) * smoothstep(.55, .25, (hi - lo) / max(hi, .01)); float sS = 1. - wh * (1. - sSnowAt(vSW)); vec3 gr = sGrass * (.7 + hi * .6);`,
+      tex: `float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), wh = smoothstep(.07, .17, lo) * smoothstep(.55, .25, (hi - lo) / max(hi, .01)); float sS = 1. - wh * (1. - sSnowAt(vSW)); vec3 gr = sGrass * (.7 + hi * .6);`,
     }[kind];
     sh.fragmentShader = (mt.userData.sand ? '#define S_SAND\n' : '') + HEAD + '\nfloat sKs; vec3 sGr;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { ${body} sKs = sS; sGr = gr; diffuseColor.rgb = mix(gr, diffuseColor.rgb, sS); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance = mix(sGr * .13, totalEmissiveRadiance, sKs);`);
+  { ${body} sKs = sS; sGr = gr; diffuseColor.rgb = mix(gr, diffuseColor.rgb, sS); }`).replace('#include <lights_physical_fragment>', `totalEmissiveRadiance = mix(sGr * .2, totalEmissiveRadiance, sKs);
+#include <lights_physical_fragment>`);
     if (mt.userData.sand) { // 땅 그물: 창문 불빛(vGlow)은 풀밭에도 은은하게
-      sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance = mix(sGr * .13,', 'totalEmissiveRadiance = mix(sGr * .13 + vGlow * sGr * 2.,'); }
+      sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance = mix(sGr * .2,', 'totalEmissiveRadiance = mix(sGr * .2 + vGlow * sGr * 2.,'); }
   };
   mt.customProgramCacheKey = () => id + (mt.userData.sand ? 's' : ''); mt.needsUpdate = true;
 }
@@ -102,13 +102,13 @@ function leafTree(fine) {
   const R = rng(7), w = [], f = [], top = V(.02, .42, 0), sg = fine ? 6 : 3; w.push(stick(V(0, -.04, 0), top, .042, .028, fine ? 8 : 5)); w.push(stick(top, V(.0, .84, .02), .026, .006, sg));
   const N = fine ? 8 : 5; for (let i = 0; i < N; i++) { const a = i * 2.4 + .3, y0 = .34 + .34 * i / N, L = .3 - .13 * i / N, s = V(.015, y0, 0), e = V(Math.cos(a) * L, y0 + .17 + .08 * R(), Math.sin(a) * L); w.push(stick(s, e, .017, .006, sg));
     if (fine) for (let k = 0; k < 3; k++) { const u = .4 + .22 * k, m = s.clone().lerp(e, u), aa = a + (k % 2 ? .9 : -.9); w.push(stick(m, m.clone().add(V(Math.cos(aa) * .11, .09 + .04 * R(), Math.sin(aa) * .11)), .0065, .002, 3)); } }
-  if (fine) { [[0, .8, 0, .2], [.2, .64, .04, .19], [-.17, .66, .12, .19], [-.05, .63, -.2, .2], [.1, .7, -.12, .17], [.05, .56, .19, .16]].forEach(([x, y, z, r]) => f.push(puff(V(x, y, z), r, r * .84, 2, R))); }
+  if (fine) { [[0, .8, 0, .2], [.2, .64, .04, .19], [-.17, .66, .12, .19], [-.05, .63, -.2, .2], [.1, .7, -.12, .17], [.05, .56, .19, .16]].forEach(([x, y, z, r]) => f.push(puff(V(x, y, z), r, r * .84, isTouch ? 1 : 2, R))); }
   else [[0, .76, 0, .23], [.15, .6, .08, .2], [-.13, .61, -.07, .21]].forEach(([x, y, z, r]) => f.push(puff(V(x, y, z), r, r * .86, 1, R)));
   return [merge(w), merge(f)];
 }
 function pineTree(fine) {   // 우리나라 소나무: 붉은 줄기가 살짝 휘고, 잎이 층층이 납작한 구름 모양
   const R = rng(21), w = [], f = [], P = [V(0, -.04, 0), V(.05, .24, .01), V(-.02, .5, .03), V(.04, .74, -.01), V(.02, .9, 0)], sg = fine ? 8 : 5; for (let i = 0; i < 4; i++) w.push(stick(P[i], P[i + 1], .04 - i * .008, .032 - i * .008, sg));
-  const pads = [[.2, .48, .05, .19], [-.21, .56, -.04, .18], [.05, .64, -.17, .17], [.13, .74, .1, .16], [-.1, .8, .05, .15], [.03, .92, 0, .15]]; pads.forEach(([x, y, z, r], i) => { if (!fine && i === 2) return; w.push(stick(V(.02, y - .1, 0), V(x * .8, y - .02, z * .8), .013, .006, 3)); f.push(puff(V(x, y, z), r, r * .42, fine ? 2 : 1, R)); });
+  const pads = [[.2, .48, .05, .19], [-.21, .56, -.04, .18], [.05, .64, -.17, .17], [.13, .74, .1, .16], [-.1, .8, .05, .15], [.03, .92, 0, .15]]; pads.forEach(([x, y, z, r], i) => { if (!fine && i === 2) return; w.push(stick(V(.02, y - .1, 0), V(x * .8, y - .02, z * .8), .013, .006, 3)); f.push(puff(V(x, y, z), r, r * .42, fine && !isTouch ? 2 : 1, R)); });
   return [merge(w), merge(f)];
 }
 function bushGeo() { const R = rng(5), f = []; [[0, .42, 0, .5], [.42, .3, .1, .36], [-.38, .32, .14, .38], [.05, .3, -.38, .36]].forEach(([x, y, z, r]) => f.push(puff(V(x, y, z), r, r * .85, 1, R))); return merge(f); }
@@ -126,7 +126,7 @@ function leafMat(kind) {
   float lf = clamp(sLeaf * 1.3 - th, 0., 1.), bm = bl * clamp(sBloom * 1.3 - th, 0., 1.), am = max(lf, bm); if (am < .01) discard;
   float n = sN3(vO * 17. + vK.y * 31.), n2 = sN3(vO * 34. + 5.); if (n * .65 + n2 * .35 > .28 + am * .5) discard;       // 잎이 성글게 돋고 성글게 져요
   vec3 fc = vK.x < .42 ? vec3(.62, .16, .04) : vK.x < .64 ? vec3(.60, .035, .02) : vK.x < .82 ? vec3(.86, .50, .03) : vec3(.55, .22, .05);
-  vec3 c = mix(sGreen, fc, smoothstep(th, th + .5, sRed)); c = mix(c, mix(vec3(.93, .60, .70), vec3(1., .86, .90), n2), bm * (1. - lf * .55));`,
+  vec3 c = mix(sGreen, fc, smoothstep(th, th + .5, sRed)); c = mix(c, mix(vec3(.90, .42, .56), vec3(1., .74, .82), n2), bm * (1. - lf * .55)); c *= .72 + .56 * n;`,
       `float n = sN3(vO * 26. + vK.y * 31.), n2 = sN3(vO * 50.); if (n * .6 + n2 * .4 > .8) discard; vec3 c = mix(vec3(.055, .16, .07), vec3(.10, .25, .09), n2) * mix(1., 1.25, sLeaf);`,
       `float n = sN3(vO * 7. + vK.y * 31.), n2 = sN3(vO * 15.); float lf = max(max(sLeaf, sBush), sSnow); if (n * .6 + n2 * .4 > .4 + lf * .5) discard;
   vec3 fl = vK.x < .55 ? vec3(.98, .72, .03) : vec3(.86, .22, .48); vec3 c = mix(vec3(.24, .17, .10), sGreen * .9, sLeaf); c = mix(c, vec3(.50, .12, .04), sRed * .7 * step(.4, vK.y)); c = mix(c, fl, step(n2, sBush * .85) * step(.01, sBush));`][kind];
@@ -136,13 +136,16 @@ function leafMat(kind) {
   m.customProgramCacheKey = () => 'season-leaf' + kind; return m;
 }
 const root = new THREE.Group(); root.name = 'seasonTrees'; scene.add(root);
-const LM = [leafMat(0), leafMat(1), leafMat(2)], WM = [woodMat(0x3a2a20), woodMat(0x6e3a22)];
+const LM = [leafMat(0), leafMat(1), leafMat(2)], WM = [woodMat(0x6a4c38), woodMat(0x8a4a2c)];
 const GEO = { far: [leafTree(false), pineTree(false)], near: [leafTree(true), pineTree(true)], bush: bushGeo() };
 const dm = new THREE.Object3D(), RT = rng(1225);
-function forest(list, set) {   // list: {x,y,z,h,pine?}
+//   화면 밖 나무는 그리지 않게 자리마다 묶어요 (휴대폰이 가볍게)
+function fit(q, L) { const c = V(0, 0, 0); L.forEach(t => c.add(V(t.x, t.y, t.z))); c.multiplyScalar(1 / L.length); let r = 0; L.forEach(t => { r = Math.max(r, Math.hypot(t.x - c.x, t.y - c.y, t.z - c.z) + t.h * 1.4); }); q.boundingSphere = new THREE.Sphere(c, r); }
+function forest(all, set) { const cell = set === 'far' ? 420 : 140, by = new Map(); all.forEach(t => { const k = Math.round(t.x / cell) + ',' + Math.round(t.z / cell); if (!by.has(k)) by.set(k, []); by.get(k).push(t); }); by.forEach(l => grove(l, set)); }
+function grove(list, set) {   // list: {x,y,z,h,pine?}
   [0, 1].forEach(k => { const L = list.filter(t => (t.pine ? 1 : 0) === k); if (!L.length) return; const [wg, fg] = GEO[set][k].map(q => q.clone()), K = new Float32Array(L.length * 2); const a = new THREE.InstancedMesh(wg, WM[k], L.length), b = new THREE.InstancedMesh(fg, LM[k], L.length);
     L.forEach((t, i) => { dm.position.set(t.x, t.y, t.z); dm.rotation.set(0, RT() * 6.28, 0); const w = t.h * (.92 + RT() * .25); dm.scale.set(w, t.h, w); dm.updateMatrix(); a.setMatrixAt(i, dm.matrix); b.setMatrixAt(i, dm.matrix); K[i * 2] = t.sp != null ? t.sp : RT(); K[i * 2 + 1] = RT(); });
-    fg.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); a.frustumCulled = b.frustumCulled = false; root.add(a, b); });
+    fg.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); fit(wg, L); fit(fg, L); root.add(a, b); });
 }
 function bushes(L) { if (!L.length) return; const q = GEO.bush.clone(), K = new Float32Array(L.length * 2), b = new THREE.InstancedMesh(q, LM[2], L.length); L.forEach((t, i) => { dm.position.set(t.x, t.y, t.z); dm.rotation.set(0, RT() * 6.28, 0); dm.scale.setScalar(t.h); dm.updateMatrix(); b.setMatrixAt(i, dm.matrix); K[i * 2] = RT(); K[i * 2 + 1] = RT(); }); q.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 2)); b.frustumCulled = false; root.add(b); }
 
@@ -170,7 +173,7 @@ T.hook = it => { if (it.rep) { wait.push(it); if (!wt) wt = setTimeout(plantWait
 wait = T.list.filter(i => i.rep); plantWait();
 
 /* ---------- 눈밭 재질 찾아서 계절 입히기 ---------- */
-const FLOORC = [0xf1f5ff, 0xe8ecfa], snowFloor = M.snow.clone(); let gmesh = null;
+const FLOORC = [0xf1f5ff, 0xe8ecfa, 0xeef2ff], snowFloor = M.snowFloor; let gmesh = null;
 function dressAll() {
   const vil = new Set(); const vm = g('MODELS') && g('MODELS').village; if (vm && vm.scene) vm.scene.traverse(o => { if (o.isMesh) vil.add(o.material); });
   const fl = new THREE.Color(), isC = (mt, h) => mt.color && mt.color.equals(fl.setHex(h));
@@ -179,7 +182,7 @@ function dressAll() {
     if (done.has(mt) && mt !== M.snow) return;
     if (mt === M.snow) { const pr = q.parameters || {}; if (q.type === 'CylinderGeometry' && pr.radiusTop > 9 || q.type === 'BoxGeometry' && pr.width > 9 && pr.depth > 20 || q.type === 'SphereGeometry' && o.scale.x > 20) o.material = snowFloor; return; }
     if (q.type === 'PlaneGeometry' && q.parameters.width === 1600) { mt.userData.sand = true; gmesh = o; dress(mt, 'floor'); return; }
-    if (FLOORC.some(h => isC(mt, h)) && mt.roughness === 1 && !mt.transparent) dress(mt, 'floor'); else if (isC(mt, 0xfbf4ec) && o.isInstancedMesh) dress(mt, 'roof'); });
+    if (FLOORC.some(h => isC(mt, h)) && mt.roughness === 1 && !mt.transparent) dress(mt, mt.userData.cap ? 'cap' : 'floor'); else if (isC(mt, 0xfbf4ec) && o.isInstancedMesh) dress(mt, 'roof'); });
 }
 dress(M.snow, 'cap'); dress(snowFloor, 'floor'); dressAll(); let sweeps = 0;
 
@@ -198,16 +201,16 @@ void main(){ vec3 p = position; ${move} vec3 rel = mod(p - uCam + ${(box / 2).to
 const spin = `float a = uT * (1. + vS.x * 2.) + vS.y * 6.28, c = cos(a), s = sin(a); q = mat2(c, -s, s, c) * q; q.y /= .35 + .65 * abs(sin(uT * (1.3 + vS.y) + vS.x * 6.28)); `;
 const fallMove = v => `p.y -= uT * (${v} + aS.x * .7); p.x += sin(uT * .7 + aS.y * 6.28) * 1.8 + uT * .7; p.z += cos(uT * .5 + aS.x * 6.28) * 1.6;`;
 const nD = isTouch ? 500 : 1000;
-const petals = drift(nD, 60, spin + `float d = length(q * vec2(1.5, 1.)) + max(0., q.y - .3) * smoothstep(.12, 0., abs(q.x)) * 2.; if (d > .46 || vA < .02) discard; gl_FragColor = vec4(mix(vec3(1., .74, .82), vec3(1., .9, .94), vS.x) * .95, vA);`, THREE.NormalBlending, fallMove('.55'), .75);
+const petals = drift(nD, 60, spin + `float d = length(q * vec2(1.5, 1.)) + max(0., q.y - .3) * smoothstep(.12, 0., abs(q.x)) * 2.; if (d > .46 || vA < .02) discard; gl_FragColor = vec4(mix(vec3(1., .62, .74), vec3(1., .82, .88), vS.x) * .95, vA);`, THREE.NormalBlending, fallMove('.55'), .75);
 const leaves = drift(nD, 60, spin + `float d = length(q * vec2(1.7, 1.)); if (d > .47 || vA < .02) discard; vec3 k = vS.y < .4 ? vec3(.72, .13, .05) : vS.y < .75 ? vec3(.92, .60, .08) : vec3(.60, .30, .10); gl_FragColor = vec4(k * (abs(q.x) < .03 ? .7 : 1.), vA);`, THREE.NormalBlending, fallMove('.8'), 1.0);
 const flies = drift(isTouch ? 90 : 160, 44, `float d = length(q), b = pow(.5 + .5 * sin(uT * (1. + vS.x) + vS.y * 60.), 3.); gl_FragColor = vec4(vec3(1.1, 1.6, .4) * smoothstep(.5, 0., d) * b * vA, 1.);`, THREE.AdditiveBlending, `p.x += sin(uT * .35 + aS.y * 6.28) * 3.; p.y += sin(uT * .5 + aS.x * 6.28) * 1.5; p.z += cos(uT * .3 + aS.z * 6.28) * 3.;`, .8);
 
 /* ---------- 날짜대로 맞추기 ---------- */
-let S = null;
+let S = null; const S0 = () => T.on ? 1 : yearAt(T.kst()).snow;
 function apply() {
   const on = T.calc(); if (on !== T.on) { T.on = on; T.list.forEach(({ o }) => { o.visible = on; }); try { U.eval('heartsRehang()'); } catch (e) { console.error(e); } }
-  root.visible = !on; S = yearAt(T.kst()); if (on) { S.snow = 1; }   // 트리의 날엔 늘 하얀 눈밭
-  SU.sSnow.value = S.snow; SU.sPetal.value = S.petal; SU.sDrop.value = S.drop; SU.sLeaf.value = S.leaf; SU.sBloom.value = S.bloom; SU.sBush.value = S.bush; SU.sRed.value = S.red; SU.sGrass.value.copy(S.grass); SU.sGreen.value.copy(S.green); SU.sCap.value.copy(S.cap); if (SNOWFALL) SNOWFALL.value = S.fall;
+  window.__seaPath && window.__seaPath.forEach(m => { m.visible = S0() > .05; m.material.opacity = Math.min(1, S0() * 1.3); }); root.visible = !on; S = yearAt(T.kst()); if (on) { S.snow = 1; }   // 트리의 날엔 늘 하얀 눈밭
+  SU.sSnow.value = S.snow; SU.sPetal.value = S.petal; SU.sDrop.value = S.drop; SU.sLeaf.value = S.leaf; SU.sBloom.value = S.bloom; SU.sBush.value = S.bush; SU.sRed.value = S.red; SU.sGrass.value.copy(S.grass); SU.sGreen.value.copy(S.green); SU.sCap.value.copy(S.cap); if (SNOWFALL) { SNOWFALL.value = S.fall; GLINT.value = .25 + .75 * S.snow; }
   petals.u.uK.value = S.petal; petals.o.visible = S.petal > .01; leaves.u.uK.value = S.drop; leaves.o.visible = S.drop > .01;
 }
 apply(); let tk = 0;

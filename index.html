@@ -1225,7 +1225,7 @@ const TREEDAY = window.TREEDAY = (() => {
     tag(o, rep) { o.userData.treeDay = true; o.visible = T.on; const it = { o, rep }; T.list.push(it); if (T.hook) T.hook(it); return o; } };
   T.on = calc(); return T;
 })();
-const SNOWFALL = { value: 1 };   // 눈 내리는 양 (계절)
+const SNOWGLINT = { value: 1 }, SNOWFALL = { value: 1 };   // 눈 내리는 양 (계절)
 
 const timeUniforms = [];
 const tickers = [];   // per-frame animation callbacks (t, dt)
@@ -1309,6 +1309,8 @@ const M = {
   lamp: new THREE.MeshStandardMaterial({ color: 0xffd79a, emissive: 0xffb04a, emissiveIntensity: 3.2 }),
   rock: new THREE.MeshStandardMaterial({ color: 0x3a2a26, roughness: 1, flatShading: true }),
 };
+
+M.snowFloor = M.snow.clone();   // 넓은 눈밭 바닥 (seasons.js 가 봄·여름·가을엔 풀밭으로)
 
 /* ---------- 헬퍼 ---------- */
 function add(parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
@@ -1438,7 +1440,7 @@ function makeSnow(count, box, size, color, twinkle) {
   const g = new THREE.BufferGeometry(); const p = new Float32Array(count * 3), s = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) { p[i * 3] = Math.random() * box; p[i * 3 + 1] = Math.random() * box; p[i * 3 + 2] = Math.random() * box; s[i * 3] = Math.random(); s[i * 3 + 1] = Math.random(); s[i * 3 + 2] = Math.random(); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(s, 3));
-  const u = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: box }, uSize: { value: size * PR }, uColor: { value: new THREE.Color().setRGB(...color) }, uDensity: { value: 1 }, uTw: { value: twinkle ? 1 : 0 }, uSeason: twinkle ? { value: 1 } : SNOWFALL, uShift: BUS_SNOW.shift, uNear: BUS_SNOW.near };
+  const u = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uBox: { value: box }, uSize: { value: size * PR }, uColor: { value: new THREE.Color().setRGB(...color) }, uDensity: { value: 1 }, uTw: { value: twinkle ? 1 : 0 }, uSeason: twinkle ? SNOWGLINT : SNOWFALL, uShift: BUS_SNOW.shift, uNear: BUS_SNOW.near };
   const m = new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, blending: twinkle ? THREE.AdditiveBlending : THREE.NormalBlending,
     vertexShader: `uniform float uTime, uBox, uSize, uDensity, uNear, uSeason; uniform vec3 uCam, uShift; attribute vec3 aSeed; varying float vA; varying float vS;
@@ -1600,7 +1602,7 @@ const inVil = (x, z, pad = 0) => Math.abs(x - VIL.c.x) < VIL.s * .5 + pad && Mat
   [caps, lightPoints(deco, 'mixed', 1.1), lightPoints(decoStar, [2.8, 2.2, 1.0], 2.2)].forEach(x => scene.add(TREEDAY.tag(x)));
   // 마을 한가운데 거대한 크리스마스트리 (썰매가 주위를 한 바퀴 돌아요)
   {
-    const tx = 30, tz = -420, ty = yAt(tx, tz) - .5; const g = new THREE.Group(); g.position.set(tx, ty, tz); scene.add(g); TREEDAY.tag(g, { k: 'big', h: 30 });
+    const tx = 30, tz = -420, ty = yAt(tx, tz) - .5; const g = new THREE.Group(); g.position.set(tx, ty, tz); scene.add(g); TREEDAY.tag(g, { k: 'big', h: 40 });
     const tm = new THREE.MeshStandardMaterial({ color: 0x1d4a2c, roughness: .85, emissive: 0x06210f, emissiveIntensity: .7, flatShading: true });
     add(g, new THREE.CylinderGeometry(1.2, 1.6, 4, 10), M.woodDark, 0, 2, 0);
     [[11, 12, 3], [9, 11, 10], [7, 10, 16.5], [5, 9, 22.5], [3, 7, 28]].forEach(([r, hh, y]) => { add(g, new THREE.ConeGeometry(r, hh, 12), tm, 0, y + hh / 2 - 2, 0); add(g, new THREE.ConeGeometry(r * .55, hh * .35, 12), capMat, 0, y + hh - 2.6, 0); });
@@ -3254,6 +3256,8 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'gallery', px: 'sculpt', ic: '⛄', nm: '눈조각', full: '눈조각 체험장', c1: '#e6f4ff', c2: '#5c9ad2' },
 ];
 function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'bus' && window.busExit) busExit('space'); if (P.mode === 'ride') endRide(true); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
+PXI.plaza = { p: { k: '#6a3a22', r: '#ff6f8f', w: '#fff3d6', y: '#ffd400' }, r: ['............', '....rrrr....', '..kkkkkkkk..', '.krrkrrkrrk.', '.k.w.yy.w.k.', '.k..rrrr..k.', '.k.w....w.k.', '.k..yyyy..k.', '.k........k.', '.k........k.', 'kkkkkkkkkkkk', '............'] };   // 트리가 없는 날의 광장 (소원 고리)
+if (!TREEDAY.on) { SPACES[0].px = 'plaza'; SPACES[0].ic = '💗'; }
 SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = sp.px ? `<span class="ic px" aria-hidden="true"></span><span class="nm">${sp.nm}</span>` : `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; if (sp.px) b.querySelector('.ic').style.setProperty('--pxi', pxUrl(sp.px)); b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
 [['#rideBtn', 'coaster'], ['#nftBtn', 'frame'], ['#menuBtn', 'gear'], ['#chatBtn', 'chat'], ['#fsBtn', 'full']].forEach(([q, k]) => pxLabel($(q), k));
 function dockTick(zone) { const d = $('#spaceDock'); const show = P.mode === 'walk'; if (d.hidden === show) d.hidden = !show; if (!show) return; d.querySelectorAll('.space').forEach(b => b.classList.toggle('here', b.dataset.go === zone)); }
@@ -6366,12 +6370,12 @@ function xPlace(k, h, x, y, z, ry = 0, parent = scene, after) {
 const PROP_BLK = [];   // 부딪히는 둥근 기둥 { x, z, r, y }
 // v6.1 둥근 물건(테이블·의자 등)에 막히면 가장자리를 따라 미끄러지는 자리
 function propSlide(x, z, y) {
-  for (const b of PROP_BLK) { if (!(y > b.y - 1 && y < b.y + 4)) continue; const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d >= b.r) continue;
+  for (const b of PROP_BLK) { if (b.treeDay && !TREEDAY.on) continue; if (!(y > b.y - 1 && y < b.y + 4)) continue; const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d >= b.r) continue;
     if (d < 1e-4) return null; const k = (b.r + .02) / d; return [b.x + dx * k, b.z + dz * k]; }
   return null;
 }
 function propBlocked(x, z, y) {
-  for (const b of PROP_BLK) if (y > b.y - 1 && y < b.y + 4 && Math.hypot(x - b.x, z - b.z) < b.r) return true;
+  for (const b of PROP_BLK) if (!(b.treeDay && !TREEDAY.on) && y > b.y - 1 && y < b.y + 4 && Math.hypot(x - b.x, z - b.z) < b.r) return true;
   return busBlocked(x, z, y);
 }
 const RR = (a, b) => a + (b - a) * Math.random();
@@ -8020,7 +8024,7 @@ SPAWNS.bear = () => teleport(BEAR.spawn, BEAR.yaw0, () => { if (!BEARZ.hi) { BEA
 window.__bear = { BEARZ, BEAR, bearHop, bearLieDown, bearPat, bearH, bearLocal, bearWorld, BEAR_SURF };
 tickers.push((t, dt) => {
   const Z = BEARZ, near = camera.position.distanceTo(BEAR.c) < 110;
-  bearSnow.pts.visible = near; bearSnow.u.uT.value = t; bearSnow.u.uS.value = P.mode === 'lie' && Z.lie ? .75 : 1;
+  bearSnow.pts.visible = near && SNOWFALL.value > .05; bearSnow.u.uT.value = t; bearSnow.u.uS.value = P.mode === 'lie' && Z.lie ? .75 : 1;
   if (Z.ff) Z.ff.visible = near;
   // v8 배 위에 누워 있으면 효과음은 스르르 잠들고 배경음악만 (일어나면 다시 켜져요)
   { const want = seatOn && seatOn.bear ? 0 : 1; if (Z.fxK !== want) { Z.fxK += (want - Z.fxK) * Math.min(1, dt * 3); if (Math.abs(Z.fxK - want) < .01) Z.fxK = want; } if (master && (Z.fxK < 1 || Z.fxWas < 1)) master.gain.value = .5 * volume * Z.fxK; Z.fxWas = Z.fxK; }
@@ -10595,6 +10599,14 @@ function toyRingCut(mt) { mt.onBeforeCompile = sh => {
         if (/^V_ring/.test(m.name)) { m.material = m.material.clone(); toyRingCut(m.material); }
         if (/^V_doll/.test(m.name)) m.visible = false; });   // v6.1 줄지어 서 있기만 하던 인형들은 빼고, 아래 공방에서 일하는 인형들로
       TOYG.add(gv.scene); TOYV.ready = true;
+      // 🎄 한 덩어리로 합쳐진 모델에서 트리(가운데 큰 것 + 둘레 숲) 삼각형만 떼어, 트리의 날에만 보이게
+      gv.scene.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(gv.scene.matrixWorld).invert(), mm = new THREE.Matrix4(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), cut = [];
+      gv.scene.traverse(m => { if (m.isMesh && /^V_env/.test(m.name)) cut.push(m); });
+      cut.forEach(m => { const ix = m.geometry.index, p = m.geometry.attributes.position; if (!ix) return; mm.multiplyMatrices(inv, m.matrixWorld); const A = [], B = [], pine = /Pine|Light|Snow/.test(m.name);
+        for (let i = 0; i < ix.count; i += 3) { const q = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, q[k])); a.add(b).add(c).multiplyScalar(1 / 3).applyMatrix4(mm);
+          const t = a.y > .02 && Math.hypot(a.x, a.z + .7) < 2.3 && !/Walnut/.test(m.name) && (pine || a.y > .5) || pine && a.y > .34 && a.z < -3.5 && Math.hypot(a.x, a.z) > 9.4; (t ? B : A).push(...q); }
+        if (!B.length) return; const g2 = new THREE.BufferGeometry(); Object.keys(m.geometry.attributes).forEach(k => g2.setAttribute(k, m.geometry.attributes[k])); g2.setIndex(B); m.geometry.setIndex(A);
+        const t = new THREE.Mesh(g2, m.material); t.position.copy(m.position); t.quaternion.copy(m.quaternion); t.scale.copy(m.scale); m.parent.add(TREEDAY.tag(t)); });
     }, undefined, e => console.warn('목각인형 마을을 불러오지 못했어요', e));
     // v6.1 🪵 목각인형 공방: 인형들이 철길 옆에서 크리스마스 장난감을 만들어요
     //  망치질(기차) · 톱질(나무판) · 둘이 나무판 나르기 · 호두까기 인형 색칠 · 선물 포장 · 흔들목마 시험 · 블록 쌓기
@@ -11399,14 +11411,14 @@ function seaWalkTick() {   // 눈길 옆으로 벗어나면 부드럽게 길 안
     for (let i = 0; i < N; i++) for (let k = 0; k < C; k++) { const a = i * (C + 1) + k, b = a + 1, c = a + C + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const tx = canvasTex(64, 256, c => { const l = c.createLinearGradient(0, 0, 64, 0); l.addColorStop(0, 'rgba(120,150,205,0)'); l.addColorStop(.3, 'rgba(120,150,205,.42)'); l.addColorStop(.7, 'rgba(120,150,205,.42)'); l.addColorStop(1, 'rgba(120,150,205,0)'); c.fillStyle = l; c.fillRect(0, 0, 64, 256); c.globalCompositeOperation = 'destination-out'; const e = c.createLinearGradient(0, 0, 0, 256); e.addColorStop(0, '#000'); e.addColorStop(.05, 'rgba(0,0,0,0)'); e.addColorStop(.95, 'rgba(0,0,0,0)'); e.addColorStop(1, '#000'); c.fillStyle = e; c.fillRect(0, 0, 64, 256); });
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; g0.add(m); }
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.renderOrder = 1; g0.add(m); window.__seaPath = [m]; }
   // 발자국: 한 줄은 미술관으로, 한 줄은 바다로
   { const fg = new THREE.PlaneGeometry(.34, .56); fg.rotateX(-Math.PI / 2);
     const tx = canvasTex(64, 96, c => { c.clearRect(0, 0, 64, 96); c.fillStyle = 'rgba(70,95,150,.75)'; c.beginPath(); c.ellipse(32, 32, 21, 28, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(32, 78, 15, 15, 0, 0, 7); c.fill(); });
     const pr = []; for (let d = 1; d < L - 1; d += .85) [-1, 1].forEach(row => pr.push([d + (row > 0 ? .4 : 0), row]));
     const m = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), pr.length), o = new THREE.Object3D(), up = V3(0, 1, 0), nn = V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
     pr.forEach(([d, row], i) => { const f = fr[Math.min(N, Math.round(d))], pt = q.getPointAt(Math.min(1, d / L)), side = row * .62 + ((i >> 1) % 2 ? .17 : -.17), x = pt.x + f.nx * side, z = pt.z + f.nz * side, e = .4;
-      nn.set(yOf(x - e, z) - yOf(x + e, z), 2 * e, yOf(x, z - e) - yOf(x, z + e)).normalize(); qa.setFromUnitVectors(up, nn); qb.setFromAxisAngle(up, f.yaw + (row > 0 ? 0 : Math.PI)); o.quaternion.copy(qa).multiply(qb); o.position.set(x, yOf(x, z) + .05, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+      nn.set(yOf(x - e, z) - yOf(x + e, z), 2 * e, yOf(x, z - e) - yOf(x, z + e)).normalize(); qa.setFromUnitVectors(up, nn); qb.setFromAxisAngle(up, f.yaw + (row > 0 ? 0 : Math.PI)); o.quaternion.copy(qa).multiply(qb); o.position.set(x, yOf(x, z) + .05, z); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); window.__seaPath.push(m);
     m.frustumCulled = false; m.renderOrder = 2; g0.add(m); }
   // 길 양옆 작은 불빛
   { const l = []; for (let i = 2; i < N; i += 4) [-1, 1].forEach(s => { const f = fr[i], x = f.p.x + f.nx * 2.6 * s, z = f.p.z + f.nz * 2.6 * s; if (Math.abs(z - BZ) < 4) return; l.push(V3(x, yOf(x, z) + .3, z)); }); g0.add(lightPoints(l, 'warm', .8)); }

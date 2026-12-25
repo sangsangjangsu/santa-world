@@ -1,8 +1,7 @@
-// 👣 눈 위 발자국 · 뽀드득 소리 (2026-12-25)
-//   눈 바닥에서 걸으면 발자국이 번갈아 찍히고(약 40초 뒤 서서히 사라져요), 내 걸음마다 뽀드득 소리가 나요.
-//   - 나무 바닥·얼음·미술관 안·솜사탕·피자·하트곰 배 위에서는 찍히지도, 소리 나지도 않아요 (snowAt).
+// 👣 눈 위 발자국 (2026-12-25)
+//   눈 바닥에서 걸으면 발자국이 번갈아 찍히고(약 40초 뒤 서서히 사라져요). 눈 밟는 소리는 사용자 요청으로 뺐어요.
+//   - 나무 바닥·얼음·미술관 안·솜사탕·피자·하트곰 배 위에서는 찍히지 않아요 (snowAt).
 //   - 발자국은 모두 한 덩어리(InstancedMesh, 260개)로 그리고 오래된 것부터 다시 써서 휴대폰에서도 가벼워요.
-//   - 소리는 처음 걸을 때 한 번 받아 두고 8가지 중에 골라 틀어요. 소리 끄기·크기 설정(master)을 그대로 따라요.
 (function () {
 'use strict';
 const U = window.__ui; if (!U || !U.eval || !window.THREE) return;
@@ -46,13 +45,13 @@ const tex = (() => { const w = 92, h = 132, d = new Uint8Array(w * h * 4), H = n
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; })();
 const geo = new THREE.PlaneGeometry(FW, FH); geo.rotateX(Math.PI / 2); geo.rotateZ(Math.PI);   // 발끝 = +z, 앞면 = 위 (u 는 -x 쪽으로 자라요)
 const born = new THREE.InstancedBufferAttribute(new Float32Array(N).fill(-1e4), 1); born.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aBorn', born);
-const mat = new THREE.ShaderMaterial({ uniforms: { uT, map: { value: tex } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, toneMapped: false,
+const mat = new THREE.ShaderMaterial({ uniforms: { uT, map: { value: tex }, uDir: { value: 1 }, uFar: { value: new THREE.Vector2(16, 38) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-  vertexShader: `attribute float aBorn; uniform float uT; varying float vK; varying vec2 vUv, vX, vZ;
+  vertexShader: `attribute float aBorn; uniform float uT, uDir; uniform vec2 uFar; varying float vK; varying vec2 vUv, vX, vZ;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-void main() { vUv = uv; float age = uT - aBorn; vX = -instanceMatrix[0].xz; vZ = instanceMatrix[2].xz;   // 텍스처 u·v 방향이 땅에서 어느 쪽인지
-  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.); vK = age > ${LIFE}. || age < 0. ? 0. : (1. - smoothstep(${LIFE * .45}, ${LIFE}., age)) * (1. - smoothstep(16., 38., -mv.z));
+void main() { vUv = uv; float age = uT - aBorn; vX = -uDir * instanceMatrix[0].xz; vZ = uDir * instanceMatrix[2].xz;   // 텍스처 u·v 방향이 땅에서 어느 쪽인지
+  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.); vK = age > ${LIFE}. || age < 0. ? 0. : (1. - smoothstep(${LIFE * .45}, ${LIFE}., age)) * (1. - smoothstep(uFar.x, uFar.y, -mv.z));
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }`,
@@ -78,29 +77,6 @@ function stamp(s, x, z, y, yaw, side) {
   im.setMatrixAt(head, o.matrix); born.array[head] = uT.value; head = (head + 1) % N; im.instanceMatrix.needsUpdate = born.needsUpdate = true; return true;
 }
 
-/* ---------- 뽀드득 소리 ---------- */
-//   audio/snow-steps.wav = 0.42초짜리 걸음 8개를 이어 붙인 것. 실제 눈 밟는 녹음(Kenney, CC0)을 둥글게 다듬고, 고운 눈이 눌리는 '뽀·드·득'을 매끈하게 겹쳤어요
-const STEP = { src: 'audio/snow-steps.wav', len: .42, n: 8 };
-let buf = null, loading = false, bufs = null, last = 0, li = -1;
-function load(AC) { if (buf || loading) return; loading = true;
-  fetch(STEP.src).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(ab => new Promise((ok, no) => AC.decodeAudioData(ab, ok, no))).then(b => { buf = b; }).catch(e => { console.warn('눈 밟는 소리', e); setTimeout(() => { loading = false; }, 20000); }); }
-function make(AC) {   // 손가락으로 눈을 쓸 때: 걸음 소리와 달리 아주 낮고 고운 '사르륵'
-  const sr = AC.sampleRate, k = hz => 1 - Math.exp(-2 * Math.PI * hz / sr); return Array.from({ length: 4 }, () => {
-    const n = Math.floor(sr * .3), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0), kb = k(620 + Math.random() * 160), kl = k(220); let b1 = 0, b2 = 0, b3 = 0, bl = 0, q = 0;
-    for (let i = 0; i < n; i++) { b1 += (Math.random() * 2 - 1 - b1) * kb; b2 += (b1 - b2) * kb; b3 += (b2 - b3) * kb; bl += (b3 - bl) * kl; d[i] = (b3 - bl) * Math.pow(Math.sin(Math.PI * i / n), 2); q += d[i] * d[i]; }
-    q = .1 / Math.sqrt(q / n); for (let i = 0; i < n; i++) d[i] *= q; return b; });
-}
-function out(AC, master, b, vol, rate, off, dur) { const s = AC.createBufferSource(), a = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; a.gain.value = vol; s.connect(a).connect(master); if (dur) s.start(0, off, dur); else s.start(); return true; }
-function crunch(vol = 1) {
-  const AC = g('AC'), master = g('master'); if (!AC || !master || !g('soundOn')) return false; if (!buf) { load(AC); return false; }
-  let i = Math.floor(Math.random() * STEP.n); if (i === li) i = (i + 1) % STEP.n; li = i;
-  return out(AC, master, buf, .24 * vol * (.8 + Math.random() * .3), .93 + Math.random() * .14, i * STEP.len, STEP.len);
-}
-function brush(vol = 1) {
-  const AC = g('AC'), master = g('master'); if (!AC || !master || !g('soundOn')) return false; if (!bufs) bufs = make(AC);
-  return out(AC, master, bufs[Math.floor(Math.random() * bufs.length)], .2 * vol, .9 + Math.random() * .25);
-}
-
 /* ---------- 걷는 이들 따라가기 ---------- */
 const W = new Map(); let steps = 0;
 function walk(key, x, y, z, s0, stride, me) {
@@ -109,14 +85,17 @@ function walk(key, x, y, z, s0, stride, me) {
   w.d += d; if (w.d < stride) return; w.d %= stride;
   const s = s0 || groundAt(x, z, y + .3).surf; if (!s) return; const top = s.kind === 'fn' ? y : (s.top != null ? s.top + (s.kind === 'disc' ? s.c.y : 0) : s.c.y); if (Math.abs(top - y) > .6 && s.kind !== 'obox') return;
   w.side = -w.side; const ok = stamp(s, x, z, s.kind === 'obox' ? y : top, Math.atan2(dx, dz), w.side);
-  if (ok && me) { steps++; const n = performance.now(); if (n - last > 250) { last = n; crunch(); } }
+  if (ok && me) steps++;
 }
 g('tickers').push((t, dt) => { try {
-  uT.value = t; if (!buf && !loading && g('AC') && g('soundOn')) load(g('AC')); const cp = camera.position, ride = g('MOUNT');
+  uT.value = t; const cp = camera.position, ride = g('MOUNT');
   if (P.mode === 'walk' && P.onGround && !(ride && ride.on) && !g('wishOpen')) walk('me', P.pos.x, P.pos.y, P.pos.z, P.surf, 1.15, true); else W.delete('me');
   COMP.forEach((c, i) => { const p = c.a.position; if (c.a.visible && c.mode !== 'seat' && p.distanceToSquared(cp) < 1600) walk('c' + i, p.x, p.y, p.z, null, .95); else W.delete('c' + i); });
   if (peers) peers.forEach((e, id) => { const p = e.a.position; if (e.walk && e.a.visible && p.distanceToSquared(cp) < 1600) walk('p' + id, p.x, p.y, p.z, null, 1.15); else W.delete('p' + id); });
   if (W.size > 60) W.clear();
 } catch (e) { console.error('발자국', e); } });
-window.__snowSteps = { snowAt, crunch, brush, make, im, born, mat, get steps() { return steps; }, get buf() { return buf; } };
+// 바다 눈길에 늘 찍혀 있는 발자국도 같은 모양·같은 푸른빛으로 (그쪽 그림은 발끝이 -z)
+{ const m = (window.__seaPath || [])[1]; if (m && m.isInstancedMesh) { const a = new THREE.PlaneGeometry(FW, FH); a.rotateX(-Math.PI / 2); a.setAttribute('aBorn', new THREE.InstancedBufferAttribute(new Float32Array(m.count), 1));
+  const k = mat.clone(); k.uniforms = { uT: { value: 1 }, map: { value: tex }, uDir: { value: -1 }, uFar: { value: new THREE.Vector2(35, 90) } }; m.geometry.dispose(); m.material.dispose(); m.geometry = a; m.material = k; } }
+window.__snowSteps = { snowAt, im, born, mat, get steps() { return steps; } };
 })();

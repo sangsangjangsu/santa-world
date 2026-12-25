@@ -2,7 +2,7 @@
 //   바닷가 눈밭에 손가락으로 쓴 것처럼 파인 글씨를 남겨요. 사랑하는 사람에게!
 //   1) 쓰기: 눈꽃바다에서 '눈에 글씨 쓰기' 버튼(PC 는 Q) → 눈밭 위를 손가락·마우스로 바로 그으면 눈이 파여요 (INK)
 //      '글자로 쓰기'를 누르면 창에서 타자로 적을 수도 있어요
-//   2) 보기: 글씨가 한 획씩 파이고, 밤에는 홈 속이 촛불처럼 은은하게 빛나요
+//   2) 보기: 글씨가 한 획씩 파이고, 색은 발자국(snow-steps.js)과 똑같이 하얀 눈에 옅은 푸른빛이에요
 //   3) 보내기: 사진으로 저장하거나 링크(?snow=…)로 보내요. 링크를 열면 바닷가에서 같은 글씨가 다시 써져요
 //   같은 광장 친구에게는 room chat { sl: … } 로 보여 줘요 (끄고 쓸 수 있어요). 내 글씨는 이 기기에 2개까지 저장돼요.
 (function () {
@@ -93,7 +93,7 @@ function grain() {
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const fx = x / s, fy = y / s, i = fx | 0, j = fy | 0; let u = fx - i, v = fy - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = j * gw + i; out[y * CW + x] += k * lerp(lerp(gr[a], gr[a + 1], u), lerp(gr[a + gw], gr[a + gw + 1], u), v); } });
   const fine = new Float32Array(CW * CH); for (let i = 0; i < fine.length; i++) fine[i] = rnd(); return GRAIN = { soft: out, fine };
 }
-const PADB = 28;
+const PADB = 28, TINT = [.76, .865, 1.015];   // 발자국과 같은 푸른빛
 function carve(S, bx0, by0, bx1, by1) {   // 그림의 한 네모만 다시 파요: 홈 바닥은 푸른 그늘, 가장자리에는 밀려 올라온 눈 둔덕·부스러기
   const X0 = clamp(Math.floor(bx0) - PADB, 0, CW) & ~1, Y0 = clamp(Math.floor(by0) - PADB, 0, CH) & ~1, X1 = clamp(Math.ceil(bx1) + PADB, 0, CW), Y1 = clamp(Math.ceil(by1) + PADB, 0, CH); if (X1 - X0 < 4 || Y1 - Y0 < 4) return;
   const ax0 = Math.max(0, X0 - PADB), ay0 = Math.max(0, Y0 - PADB), w = Math.min(CW, X1 + PADB) - ax0, h = Math.min(CH, Y1 + PADB) - ay0, N = w * h, G = grain();
@@ -101,27 +101,23 @@ function carve(S, bx0, by0, bx1, by1) {   // 그림의 한 네모만 다시 파�
   const near = blur(m, 3, w, h), wide = blur(m, 11, w, h), hgt = new Float32Array(N);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, wd = wide[i], nr = near[i]; if (wd < .003) continue; const k = (y + ay0) * CW + x + ax0, sf = G.soft[k], fn = G.fine[k], rim = Math.max(0, wd - nr * .55);
     hgt[i] = rim * (.75 + sf * 1.7) + (fn > .93 ? rim * .55 : 0) - nr * (1.35 + sf * .5) + (fn - .5) * .07 * Math.min(1, wd * 5); }
+  // 색을 칠하지 않고 아래 눈빛에 곱할 값을 적어요 (128 = 그대로). 발자국 셰이더와 같은 푸른빛·명암
   const iw = X1 - X0, ih = Y1 - Y0, im = S.c.createImageData(iw, ih), o = im.data;
-  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) { const qx = x + X0 - ax0, qy = y + Y0 - ay0; if (qx < 1 || qy < 1 || qx > w - 2 || qy > h - 2) continue; const i = qy * w + qx, wd = wide[i]; if (wd < .004) continue;
-    const lit = ((hgt[i + 1] - hgt[i - 1]) * .8 + (hgt[i + w] - hgt[i - w])) * -4.2;       // 왼쪽 위에서 비치는 빛
-    const deep = near[i], sh = clamp(-lit, 0, 1), hi = clamp(lit, 0, 1), sf = G.soft[(y + Y0) * CW + x + X0], j = (y * iw + x) * 4;
-    let r = lerp(248, 78 + sf * 26, deep), gg = lerp(250, 104 + sf * 26, deep), b = lerp(255, 172 + sf * 20, deep);
-    r = lerp(r, 40, sh * .85); gg = lerp(gg, 60, sh * .85); b = lerp(b, 122, sh * .85); r = lerp(r, 255, hi * .75); gg = lerp(gg, 255, hi * .75); b = lerp(b, 255, hi * .75);
-    o[j] = r; o[j + 1] = gg; o[j + 2] = b; o[j + 3] = 255 * clamp(Math.max(deep * .97, sh * .85, hi * .85, wd * .7), 0, 1); }
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) { const qx = x + X0 - ax0, qy = y + Y0 - ay0, i = qy * w + qx, j = (y * iw + x) * 4; o[j] = o[j + 1] = o[j + 2] = 128; o[j + 3] = 255;
+    if (qx < 1 || qy < 1 || qx > w - 2 || qy > h - 2 || wide[i] < .004) continue;
+    const lit = ((hgt[i + 1] - hgt[i - 1]) * .8 + (hgt[i + w] - hgt[i - w])) * -4.2, sh = clamp(lit * .24, -.2, .15), deep = near[i], gr = (G.soft[(y + Y0) * CW + x + X0] - .5) * .07 * Math.min(1, wide[i] * 4) + Math.max(0, wide[i] - deep) * .08;
+    o[j] = 128 * (lerp(1, TINT[0], deep) + sh + gr); o[j + 1] = 128 * (lerp(1, TINT[1], deep) + sh * .94 + gr); o[j + 2] = 128 * (lerp(1, TINT[2], deep) + sh * .82 + gr); }
   S.c.putImageData(im, X0, Y0);
-  const gw = iw >> 1, gh = ih >> 1, gi = S.gc.createImageData(gw, gh);
-  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const v = near[(y * 2 + Y0 - ay0) * w + x * 2 + X0 - ax0], i = (y * gw + x) * 4; gi.data[i] = 255 * v; gi.data[i + 1] = 168 * v * v; gi.data[i + 2] = 84 * v * v; gi.data[i + 3] = 255; }
-  S.gc.putImageData(gi, X0 >> 1, Y0 >> 1);
 }
 function sheet(mask) {
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, a = mk(CW, CH), b = mk(CW / 2, CH / 2);
-  const S = { mc: mask.getContext('2d', { willReadFrequently: true }), c: a.getContext('2d'), gc: b.getContext('2d') }; S.gc.fillStyle = '#000'; S.gc.fillRect(0, 0, CW, CH); return S;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, a = mk(CW, CH);
+  const S = { mc: mask.getContext('2d', { willReadFrequently: true }), c: a.getContext('2d') }; S.c.fillStyle = 'rgb(128,128,128)'; S.c.fillRect(0, 0, CW, CH); return S;
 }
 function bake(L) {
   const { c: mc, rows } = drawMask(L), px = mc.getContext('2d').getImageData(0, 0, CW, CH).data; let any = false; for (let i = 3; i < px.length; i += 4) if (px[i] > 127) { any = true; break; }
   if (!any && !L.ink) return null; const S = sheet(mc); if (any) carve(S, 0, 0, CW, CH);
-  const tex = k => { const t = new THREE.CanvasTexture(k); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (L.ink) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; };
-  return { map: tex(S.c.canvas), glow: tex(S.gc.canvas), rows, S };
+  const tex = k => { const t = new THREE.CanvasTexture(k); t.anisotropy = 8; if (L.ink) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; };
+  return { map: tex(S.c.canvas), rows, S };
 }
 
 /* ---------- 눈밭에 놓기 ---------- */
@@ -131,15 +127,26 @@ function build(L) {
   if (L.mesh || L.bad) return; if (L.d && L.rev < 1) { L.ink = true; L.play = [0, 0]; }   // 손글씨는 쓴 순서 그대로 다시 써져요
   const b = bake(L); if (!b) { L.bad = true; return; }
   const u = L.u = { uRev: { value: L.ink ? 1 : L.rev }, uN: { value: Math.min(MAXR, b.rows.length) }, uRow: { value: Array.from({ length: MAXR }, (_, i) => new THREE.Vector2(...(b.rows[i] || [CH, CH]).map(y => y / CH))) } };
-  const mat = new THREE.MeshStandardMaterial({ map: b.map, emissiveMap: b.glow, emissive: 0xffffff, emissiveIntensity: 0, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
-    sh.fragmentShader = `uniform float uRev, uN; uniform vec2 uRow[${MAXR}];\n` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      { float v = 1.0 - vUv.y, at = uN; for (int i = 0; i < ${MAXR}; i++) if (float(i) < uN && v >= uRow[i].x && v < uRow[i].y) { at = float(i) + vUv.x; break; }
-        if (v < uRow[0].x) at = vUv.x; diffuseColor.a *= 1.0 - smoothstep(uRev * (uN + 0.06) - 0.06, uRev * (uN + 0.06), at); }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 0.86 + 0.14 * sin(vUv.x * 9.0 + vUv.y * 5.0);'); };
+  u.map = { value: b.map };   // ×2 곱하기 블렌딩: 낮·밤·노을 눈빛을 그대로 따라가요
+  const mat = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, toneMapped: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: `varying vec2 vUv; varying float vK;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vK = 1. - smoothstep(45., 100., -mv.z); gl_Position = projectionMatrix * mv;
+  #include <logdepthbuf_vertex>
+}`,
+    fragmentShader: `uniform sampler2D map; uniform float uRev, uN; uniform vec2 uRow[${MAXR}]; varying vec2 vUv; varying float vK;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+void main() {
+  #include <logdepthbuf_fragment>
+  float v = 1. - vUv.y, at = uN; for (int i = 0; i < ${MAXR}; i++) if (float(i) < uN && v >= uRow[i].x && v < uRow[i].y) { at = float(i) + vUv.x; break; }
+  if (v < uRow[0].x) at = vUv.x; float k = vK * (1. - smoothstep(uRev * (uN + .06) - .06, uRev * (uN + .06), at));
+  gl_FragColor = vec4(mix(vec3(.5), texture2D(map, vUv).rgb * (127.5 / 128.), k), 1.); }` });
   L.rows = b.rows; if (L.ink) L.S = b.S; L.mesh = new THREE.Mesh(patchGeo(L.slot), mat); L.mesh.renderOrder = -.5; scene.add(L.mesh);
 }
-function undress(L) { if (!L.mesh) return; scene.remove(L.mesh); L.mesh.geometry.dispose(); L.mesh.material.map.dispose(); L.mesh.material.emissiveMap.dispose(); L.mesh.material.dispose(); L.mesh = L.S = null; }
+function undress(L) { if (!L.mesh) return; scene.remove(L.mesh); L.mesh.geometry.dispose(); L.u.map.value.dispose(); L.mesh.material.dispose(); L.mesh = L.S = null; }
 function drop(L) { const i = LETTERS.indexOf(L); if (i >= 0) LETTERS.splice(i, 1); if (L.slot && L.slot.L === L) L.slot.L = null; undress(L); }
 function place(L, want, nearZ) {   // 원하는 자리 → 빈 자리(가까운 곳) → 견본 → 가장 오래된 친구 글씨
   const ref = nearZ != null ? nearZ : SLOTS[want] ? SLOTS[want].z : BZ - 19, by = f => SLOTS.filter(f).sort((a, b) => Math.abs(a.z - ref) - Math.abs(b.z - ref))[0];
@@ -250,7 +257,7 @@ const INK = { L: null, cur: null, n: 0 };
 const ink = document.createElement('div'); ink.id = 'slInk'; ink.hidden = true;
 ink.innerHTML = `<div class="tip">👆 ${isTouch ? '손가락으로' : '마우스로'} 눈 위에 바로 써 보세요<label class="sh"><input type="checkbox" id="inShare" checked> 친구들에게도 보여 주기</label></div>
 <div class="row"><button type="button" class="btn" id="inX">✕</button><button type="button" class="btn" id="inText">✍️ 글자로</button><button type="button" class="btn" id="inUndo">↩ 한 획</button><button type="button" class="btn primary" id="inOk">❄ 다 썼어요</button></div>`; document.body.appendChild(ink);
-const upload = L => { L.mesh.material.map.needsUpdate = L.mesh.material.emissiveMap.needsUpdate = true; };
+const upload = L => { L.u.map.value.needsUpdate = true; };
 const addInk = (L, st, from, end) => { L.S.mc.fillStyle = '#fff'; const b = inkStroke(L.S.mc, st, from, end); if (b[2] > b[0]) { carve(L.S, b[0], b[1], b[2], b[3]); upload(L); } };
 function inkOpen() {
   if (P.mode !== 'walk' || VIEW.L || INK.L) return; const L = { id: Math.random().toString(36).slice(2, 10), t: '', x: '', n: '', d: [], ink: true, mine: true, draft: true, rev: 1 };
@@ -261,8 +268,7 @@ function inkCancel() { const L = INK.L; if (!L) return; inkClose(); viewEnd(); d
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function snowPt(e, L) { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(L.mesh)[0]; if (!h) return null;
   const x = (h.uv.x * CW - 40) / 720, y = ((1 - h.uv.y) * CH - 32) / 576; if (x < -.03 || x > 1.03 || y < -.03 || y > 1.03) return null; return { q: [Math.round(clamp(x, 0, 1) * 255), Math.round(clamp(y, 0, 1) * 255)], p: h.point }; }
-let scr = 0;
-const scratch = (p, n) => { const t = performance.now(); if (t - scr > 95) { scr = t; const K = window.__snowSteps; if (K) K.brush(.5); } if (Math.random() < .5 * n) { vel.set((Math.random() - .5) * 1.3, .7 + Math.random(), (Math.random() - .5) * 1.3); tmp.copy(p); tmp.y += .1; call('emitDust', tmp.clone(), vel.clone(), .7, .12); } };
+const scratch = (p, n) => { if (Math.random() < .5 * n) { vel.set((Math.random() - .5) * 1.3, .7 + Math.random(), (Math.random() - .5) * 1.3); tmp.copy(p); tmp.y += .1; call('emitDust', tmp.clone(), vel.clone(), .7, .12); } };
 function inkStart(e, h) { const L = INK.L; if (INK.n >= MAX_PTS) { toast('눈밭이 가득 찼어요! 다 썼으면 ❄ 다 썼어요를 눌러요'); return; } const st = h.q.slice(); L.d.push(st); INK.n++; INK.cur = { id: e.pointerId, st }; addInk(L, st, 0, false); scratch(h.p, 1); }
 function inkEnd() { const c = INK.cur; if (!c || !INK.L) return; INK.cur = null; if (c.st.length > 2) addInk(INK.L, c.st, 1e9, true); }
 ink.addEventListener('pointerdown', e => { if (e.target !== ink || !INK.L || INK.cur) return; e.preventDefault(); const h = snowPt(e, INK.L); if (!h) return; try { ink.setPointerCapture(e.pointerId); } catch (er) {} inkStart(e, h); });
@@ -309,28 +315,28 @@ $('slBye').onclick = viewEnd;
 $('slSend').onclick = async () => {
   const L = VIEW.L; if (!L) return; const base = /(^|\.)(itch\.(zone|io)|hwcdn\.net)$/.test(location.hostname) ? 'https://santa-world.vercel.app/' : location.origin + location.pathname, url = `${base}?snow=${toCode(L)}`;
   const msg = '💌 눈 내린 바닷가에 너에게 편지를 썼어. 링크를 열고 들어와 봐!';
-  if (navigator.share && isTouch) { try { await navigator.share({ title: '산타월드 눈편지', text: msg, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (navigator.share && isTouch) { try { await navigator.share({ title: '다이노걸의 산타월드 눈편지', text: msg, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(msg + '\n' + url); toast('💌 링크를 복사했어요! 사랑하는 사람에게 붙여 넣어 보내요'); } catch (e) { window.prompt('이 링크를 복사해서 보내요', url); }
 };
 $('slShot').onclick = () => {
   const comp = g('composer'), rd = g('renderer'); if (!comp || !VIEW.L) return; comp.render();
   const src = rd.domElement, c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
   const s = Math.min(c.width, c.height) / 720; x.strokeStyle = '#fff4e0'; x.lineWidth = 14 * s; x.strokeRect(7 * s, 7 * s, c.width - 14 * s, c.height - 14 * s);
-  const d = new Date(); x.textAlign = 'center'; x.font = `700 ${Math.round(30 * s)}px ${FONT}`; x.lineWidth = 6 * s; x.lineJoin = 'round'; x.strokeStyle = 'rgba(30,40,80,.75)'; x.fillStyle = '#fff'; const cap = `산타월드 눈꽃바다 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; x.strokeText(cap, c.width / 2, c.height - 36 * s); x.fillText(cap, c.width / 2, c.height - 36 * s);
+  const d = new Date(); x.textAlign = 'center'; x.font = `700 ${Math.round(30 * s)}px ${FONT}`; x.lineWidth = 6 * s; x.lineJoin = 'round'; x.strokeStyle = 'rgba(30,40,80,.75)'; x.fillStyle = '#fff'; const cap = `다이노걸의 산타월드 눈꽃바다 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; x.strokeText(cap, c.width / 2, c.height - 36 * s); x.fillText(cap, c.width / 2, c.height - 36 * s);
   c.toBlob(async b => { if (!b) return; const f = new File([b], 'santaworld-snow-letter.png', { type: 'image/png' });
-    if (isTouch) try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: '산타월드 눈편지' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (isTouch) try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: '다이노걸의 산타월드 눈편지' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('📸 사진을 저장했어요'); }, 'image/png');
 };
 
 /* ---------- 매 프레임 ---------- */
 const nearSea = () => { const p = camera.position; return p.x > 20 && Math.abs(p.z - BZ) < 190; };
-const tmp = V3(), vel = V3(); let slow = 0, sndT = 0;
+const tmp = V3(), vel = V3(); let slow = 0;
 const dust = (L, dt) => { if (Math.random() < dt * 26) { front(L, L.rev, tmp); tmp.y += .15; vel.set((Math.random() - .5) * 1.6, 1 + Math.random() * 1.2, (Math.random() - .5) * 1.6); call('emitDust', tmp.clone(), vel.clone(), 1, .22); } };
 function tick(t, dt) {
   slow -= dt; if (slow <= 0) { slow = .5; roomTick(); if (nearSea() && dlg.hidden) { const L = LETTERS.find(q => !q.mesh && !q.bad); if (L) fonts(L).then(() => { if (LETTERS.includes(L)) build(L); }); } }
-  const night = 1 - clamp(SEA_.SUN.day, 0, 1), far = !nearSea();
+  const far = !nearSea();
   LETTERS.forEach(L => { if (L.auto && L.mesh) { L.rev = Math.min(1, L.rev + dt / (L.d ? clamp(L.d.length * .45, 3.5, 9) : 1.2 + L.rows.length * 1.1)); replay(L); dust(L, dt); if (L.rev >= 1) L.auto = false; }
-    if (!L.mesh) return; L.u.uRev.value = L.ink ? 1 : L.rev; L.mesh.visible = !far; L.mesh.material.emissiveIntensity = night * (.13 + .03 * Math.sin(t * 2.1 + L.slot.z)); });
+    if (!L.mesh) return; L.u.uRev.value = L.ink ? 1 : L.rev; L.mesh.visible = !far; });
   const here = P.mode === 'walk' && P.onGround && P.surf === SEA_.BEACH_SURF && dlg.hidden && !VIEW.L && !INK.L && !g('wishOpen'); if (btn.hidden === here) btn.hidden = !here;
   const L = VIEW.L; if (!L) return;
   const O = window.__camO; if (O) { const k = Math.min(1, dt * 2.6); O.p.lerp(VIEW.cam.p, k); O.t.lerp(VIEW.cam.t, k); }
@@ -339,7 +345,6 @@ function tick(t, dt) {
   if (!VIEW.write) return;
   L.rev = Math.min(1, L.rev + dt / (L.d ? clamp(L.d.length * .45, 3.5, 9) : 1.4 + L.rows.length * 1.3)); replay(L); dust(L, dt);
   front(L, L.rev, tmp); P.pos.set(tmp.x - 1.5, 0, tmp.z); P.pos.y = groundY(P.pos.x, P.pos.z); P.facing = Math.PI / 4;   // 글씨를 따라 옆으로 걸어요
-  sndT -= dt; if (sndT <= 0 && L.rev < 1) { sndT = .17; if (window.__snowSteps) window.__snowSteps.brush(.55); }
   if (L.rev >= 1) { VIEW.write = false; bar.hidden = false; cheer(L); }
 }
 function cheer(L) { stand(L); call('avPlay', player, 'Wave', .15); P.animLock = 1.6; P.animName = 'Wave'; call('sfx', 'portal'); if (L.mine) reward(); }

@@ -4430,7 +4430,7 @@ function frame(now) {
   camVec.copy(camera.position); snowSystems.forEach(u => u.uCam.value.copy(camVec));
   timeUniforms.forEach(u => u.value = t);
   tickers.forEach(fn => fn(t, dt));
-  updateCharacters(dt, t); eatArm(); if (window.__bingsu) window.__bingsu.arm(); spaArm(); patArm(); poseArm(dt); updateRoll(dt);
+  updateCharacters(dt, t); hubHugArms(); eatArm(); if (window.__bingsu) window.__bingsu.arm(); spaArm(); patArm(); poseArm(dt); updateRoll(dt);
   if (P.mode === 'selfie' && Math.random() < dt * 14) emitDust(BOOTH.frameW.clone().addScaledVector(BOOTH.fwd, R(1.2, 3.5)).add(new THREE.Vector3(R(-3, 3), R(-1, 3), 0)), new THREE.Vector3(0, -.25, 0), 2.4, .3);
   const inW = camera.position.distanceTo(WATER.c) < WATER.r - .5 ? 1 : 0; waterK += (inW - waterK) * Math.min(1, dt * 4);
   scene.fog.color.copy(fogBase).lerp(fogWater, waterK); scene.fog.density = .0031 + waterK * .016; waterEl.style.opacity = (waterK * .5).toFixed(2);
@@ -7757,26 +7757,28 @@ const BEARZ = { L: 23, K: 23 / 17, fxK: 1, yaw: 0, tilt: .06, patT: 0, fid: 0, f
 // v8 🌬 보드라운 털: 곰 몸을 얇은 껍질 여러 겹으로 감싸고, 겹마다 털 단면만 남겨요 (한 번에 그리기 · 조명 계산 없음 → 휴대폰도 가볍게)
 //   길이 FUR.len(m) · 겹 수 FUR.max (가까울수록 많이, 화면이 느려지면 스스로 줄여요) · 바람은 껍질 끝일수록 많이 흔들려요
 const FUR = { len: isTouch ? .44 : .52, lift: .2, max: isTouch ? 12 : 18, cap: 99, tile: 3.6, fps: 1 / 50, chk: 0, mesh: null, U: null };
-const furTex = () => { const S = 256, h = new Float32Array(S * S), rnd = mulberry32(77), d = new Uint8Array(S * S * 4);
+let furTexC = null;
+const furTex = () => { if (furTexC) return furTexC; const S = 256, h = new Float32Array(S * S), rnd = mulberry32(77), d = new Uint8Array(S * S * 4);
   for (let i = 0; i < 6200; i++) { const x = rnd() * S, y = rnd() * S, top = .45 + rnd() * .55, r = 1.7 + rnd() * 1.3;   // 털 한 올 = 가운데가 높은 작은 점 (끝으로 갈수록 가늘어져요)
     for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const X = Math.floor(x) + a, Y = Math.floor(y) + b, q = Math.hypot(X + .5 - x, Y + .5 - y) / r; if (q >= 1) continue; const k = ((Y + S) % S) * S + (X + S) % S; h[k] = Math.max(h[k], top * (1 - q * q)); } }
   const w = Math.PI * 2 / S;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = y * S + x; d[k * 4] = h[k] * 255;
     const c = .5 + .2 * Math.sin(x * w * 3 + 2 * Math.sin(y * w * 2)) + .18 * Math.sin(y * w * 4 + 1.7 * Math.sin(x * w * 3 + 1)) + .12 * Math.sin((x * 5 + y * 3) * w); d[k * 4 + 1] = Math.max(0, Math.min(1, c)) * 255; d[k * 4 + 3] = 255; }   // 초록 = 뭉실뭉실한 털 뭉치 결
-  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
-function bearFur(o, parent) {
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return furTexC = t; };
+// F = 털 설정(FUR · 광장 곰은 HB.fur) · mat = 그 곰의 몸 재질
+function bearFur(o, parent, F = FUR, mat = BEARZ.mat, key0 = 'bearFur') {
   if (!renderer.capabilities.isWebGL2) return;
-  o.traverse(m => { if (!m.isMesh || FUR.mesh) return; const g0 = m.geometry, pa = g0.attributes.position, ix = g0.index, n = pa.count;
+  o.traverse(m => { if (!m.isMesh || F.mesh) return; const g0 = m.geometry, pa = g0.attributes.position, ix = g0.index, n = pa.count;
     // 이음매에서 털이 벌어지지 않게 같은 자리 점끼리 방향을 합쳐요
     const key = new Map(), id = new Uint32Array(n), acc = []; const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
     for (let i = 0; i < n; i++) { const k = pa.getX(i).toFixed(4) + ',' + pa.getY(i).toFixed(4) + ',' + pa.getZ(i).toFixed(4); if (!key.has(k)) { key.set(k, acc.length); acc.push(new THREE.Vector3()); } id[i] = key.get(k); }
     const cnt = ix ? ix.count : n; for (let i = 0; i < cnt; i += 3) { const q = [0, 1, 2].map(k => ix ? ix.getX(i + k) : i + k); q.forEach((k, j) => v[j].fromBufferAttribute(pa, k)); e1.subVectors(v[1], v[0]); e2.subVectors(v[2], v[0]); e1.cross(e2); q.forEach(k => acc[id[k]].add(e1)); }
     acc.forEach(a => a.normalize()); const nr = new Float32Array(n * 3); for (let i = 0; i < n; i++) acc[id[i]].toArray(nr, i * 3);
     const g = new THREE.InstancedBufferGeometry(); g.index = ix; g.setAttribute('position', pa); g.setAttribute('uv', g0.attributes.uv); g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
-    g.setAttribute('aSh', new THREE.InstancedBufferAttribute(Float32Array.from({ length: FUR.max }, (_, i) => i + 1), 1)); g.instanceCount = FUR.max; g.boundingSphere = g0.boundingSphere || (g0.computeBoundingSphere(), g0.boundingSphere);
+    g.setAttribute('aSh', new THREE.InstancedBufferAttribute(Float32Array.from({ length: F.max }, (_, i) => i + 1), 1)); g.instanceCount = F.max; g.boundingSphere = g0.boundingSphere || (g0.computeBoundingSphere(), g0.boundingSphere);
     m.updateWorldMatrix(true, false); const sc = m.getWorldScale(new THREE.Vector3()).x;   // 모델 단위 → m
-    const U = FUR.U = { uFur: { value: furTex() }, uN: { value: FUR.max }, uLen: { value: FUR.len / sc }, uTile: { value: sc / FUR.tile }, uWind: { value: 0 }, uGust: { value: 0 }, uGlow: { value: 0 } };
-    const mt = new THREE.MeshBasicMaterial({ map: BEARZ.mat.map, transparent: true }), rig = BEARZ.mat.onBeforeCompile;
+    const U = F.U = { uFur: { value: furTex() }, uN: { value: F.max }, uLen: { value: F.len / sc }, uTile: { value: sc / F.tile }, uWind: { value: 0 }, uGust: { value: 0 }, uGlow: { value: 0 } };
+    const mt = new THREE.MeshBasicMaterial({ map: mat.map, transparent: true }), rig = mat.onBeforeCompile;
     mt.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '').replace('#include <begin_vertex>', '#include <beginnormal_vertex>\n#include <begin_vertex>');
       rig(sh); Object.assign(sh.uniforms, U);   // 숨쉬기 · 꼼지락 · 포옹은 몸과 똑같이 움직여요
@@ -7795,15 +7797,15 @@ function bearFur(o, parent) {
           float fa = smoothstep(vSh * .92 - .1, vSh * .92 + .12, hr);
           if (fa < .06) discard;
           #include <map_fragment>
-          if (dot(texture2D(map, vUv, 2.5).rgb, vec3(.3, .55, .15)) < .2) discard;   // 눈 · 코 · 입은 털에 가리지 않게
+          if (dot(texture2D(map, vUv, ${(F.bias || 2.5).toFixed(1)}).rgb, vec3(.3, .55, .15)) < .2) discard;   // 눈 · 코 · 입은 털에 가리지 않게
           vec3 wn = normalize(vWn); float up = wn.y * .5 + .5;
           vec3 li = mix(vec3(.40, .44, .60), vec3(.90, .92, 1.0), smoothstep(.15, .95, up)) + vec3(.10, .045, .07) * max(0., wn.z);
           diffuseColor.rgb *= li * mix(.66, 1.06, vSh) * (.86 + .26 * cl); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, .92, 1.0), uGlow);
           diffuseColor.a *= fa * (1.0 - .35 * vSh);`);
     };
-    mt.customProgramCacheKey = () => 'bearFur'; const f = new THREE.Mesh(g, mt); f.renderOrder = -1;
+    mt.customProgramCacheKey = () => key0; const f = new THREE.Mesh(g, mt); f.renderOrder = -1;
     // 몸과 같은 자리 · 같은 크기 (o 안에 넣지 않아요: 높이 재기 · 오로라 곰이 o 를 그대로 써요)
-    parent.updateWorldMatrix(true, false); f.matrixAutoUpdate = false; f.matrix.copy(parent.matrixWorld).invert().multiply(m.matrixWorld); parent.add(f); FUR.mesh = f; });
+    parent.updateWorldMatrix(true, false); f.matrixAutoUpdate = false; f.matrix.copy(parent.matrixWorld).invert().multiply(m.matrixWorld); parent.add(f); F.mesh = f; });
 }
 function bearFurTick(t, dt, near) {
   const f = FUR.mesh; if (!f) return; f.visible = near; if (!near) return; const U = FUR.U;
@@ -7933,6 +7935,7 @@ void bearHugTh(vec3 tq, out float sx, out float th) { sx = sign(tq.x - .5); floa
         for (let k = 0; k < pa.count; k++) { v3.fromBufferAttribute(pa, k); const ty = (v3.y - U.uMin.value.y) / U.uSz.value.y, tx = (v3.x - U.uMin.value.x) / U.uSz.value.x; if (ty < .62 || ty > .86 || Math.abs(tx - .5) > .12) continue; if (v3.z > best) { best = v3.z; BEARZ.noseW = m.localToWorld(v3.clone()); } } }); }
     bearFur(o, b);
     BEARZ.ready = true;
+    hubBearBuild(src);
   });
 }
 // Zzz · 하트 글자 그림
@@ -7968,7 +7971,7 @@ const bearSnow = (() => {
 // 화면: 쓰다듬기 버튼 · 누웠을 때 포근한 가장자리
 const bearPatBtn = document.createElement('button'); bearPatBtn.id = 'bearPat'; bearPatBtn.className = 'btn'; bearPatBtn.hidden = true; document.body.appendChild(bearPatBtn);
 // v8 하트곰 곁 버튼 세 개는 작은 네모 타일로 나란히: [쓰담쓰담] [눕기 · 올라가기 · 일어나기] [꿀단지]
-const BEAR_ACT = { bearUp: ['up', '올라가기'], bearLie: ['bed', '눕기'] };
+const BEAR_ACT = { hubHug: ['pat', '꼭 안기'], bearUp: ['up', '올라가기'], bearLie: ['bed', '눕기'] };
 function bearTile(el, px, nm, key = '', cnt = '', aria = nm) {
   const sig = px + nm + cnt; if (el.dataset.tile === sig && el.classList.contains('bearTile')) return; el.dataset.tile = sig; el.classList.remove('pxBtn'); el.classList.add('bearTile'); el.style.setProperty('--pxi', pxUrl(px)); el.setAttribute('aria-label', aria);
   el.innerHTML = `<i class="pi" aria-hidden="true"></i><b>${nm}</b>${key && !isTouch ? `<kbd>${key}</kbd>` : ''}${cnt ? `<em>${cnt}</em>` : ''}`;
@@ -8091,6 +8094,80 @@ tickers.push((t, dt) => {
   // 쓰다듬기 버튼: 곰 곁 · 배 위 · 누워 있을 때
   const show = (P.mode === 'walk' && bearNear()) || (seatOn && seatOn.bear); if (bearPatBtn.hidden === !!show) bearPatBtn.hidden = !show;
   if (show) bearTile(bearPatBtn, 'pat', '쓰담쓰담', 'Q', '', '하트곰 쓰다듬기');
+});
+
+// =====================================================================
+// 🤗 광장의 순둥하트곰: 다가가면 두 팔로 꼬옥 안아 줘요 (숲에 누워 있는 큰 곰과는 다른, 서 있는 곰)
+//   · 가까이(HB.r) 가면 저절로 한 번 · 멀어졌다 다시 오면 또 · 곁에서 E(버튼 '꼭 안기')로 몇 번이든 · 움직이면 놓아 줘요
+// =====================================================================
+const HB = { c: new THREE.Vector3(-6.5, HUB_TOP, 8.5), h: 3.7, r: 3.3, dur: 5.4, front: 1.5, g: null, U: null, k: 0, open: 0, hug: null, armed: true, n: 0, fidT: 5, fid: 0, hid: [],
+  fur: { bias: 1, len: .19, max: isTouch ? 8 : 14, tile: 1.25, mesh: null, U: null } };
+function hubBearBuild(src) {
+  const g = new THREE.Group(); g.position.copy(HB.c); g.rotation.y = Math.atan2(0 - HB.c.x, 16 - HB.c.z); scene.add(g); HB.g = g;
+  const b = new THREE.Group(); g.add(b); HB.b = b; const o = src.clone(true); o.scale.setScalar(HB.h / src.userData.h); b.add(o);
+  const U = HB.U = { uBr: { value: 0 }, uFid: { value: 0 }, uHug: { value: 0 }, uT: { value: 0 }, uMin: BEARZ.U.uMin, uSz: BEARZ.U.uSz };
+  // 몸 재질: 숲 곰과 같은 눈빛 털 · 팔은 앞으로 길게 뻗어 등을 감싸는 포옹으로 바꿔요
+  const mt = BEARZ.mat.clone(), rig = BEARZ.mat.onBeforeCompile; mt.emissive.setRGB(.93, .96, 1); mt.emissiveIntensity = .3;
+  mt.onBeforeCompile = sh => { rig(sh); Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('smoothstep(.14, .27, tq.y)', 'smoothstep(.2, .34, tq.y)').replace('th = w * (1.9 + .7 * smoothstep(.34, .5, ax));', 'th = w * (1.45 + 1.05 * smoothstep(.3, .48, ax));')
+      .replace('float lx = abs(tq.x - .5) - .28,', 'float lx0 = abs(tq.x - .5) - .28, lx = lx0 * (1.0 + th * .5),').replace('sx * (nx - lx) * uSz.x', 'sx * (nx - lx0) * uSz.x')
+      .replace('transformed.y -= wg * (tq.y - .44) * uSz.y * .3;', 'transformed.y -= wg * ((tq.y - .4) * .35 - .015) * uSz.y;'); };
+  mt.customProgramCacheKey = () => 'hubBear'; o.traverse(m => { if (m.isMesh) m.material = mt; });
+  g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+  const bb = new THREE.Box3(), v = new THREE.Vector3(); o.traverse(m => { if (!m.isMesh) return; const pa = m.geometry.attributes.position; for (let i = 0; i < pa.count; i++) bb.expandByPoint(m.localToWorld(v.fromBufferAttribute(pa, i)).applyMatrix4(inv)); });
+  o.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); HB.front = (bb.max.z - bb.min.z) / 2 + .3; g.updateMatrixWorld(true);
+  bearFur(o, b, HB.fur, mt, 'hubBearFur');
+  const sh = add(g, new THREE.CircleGeometry(1.75, 32), new THREE.MeshBasicMaterial({ color: 0x5a3a4a, transparent: true, opacity: .28, depthWrite: false }), 0, .02, 0); sh.rotation.x = -Math.PI / 2;
+  const gl = add(g, new THREE.PlaneGeometry(7.5, 7.5), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff9cc8, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .03, 0); gl.rotation.x = -Math.PI / 2; HB.gl = gl;
+  const tag = makeNameTag('순둥하트곰', '다가오면 꼬옥 안아 줄게요', 3); tag.position.set(0, HB.h + .7, 0); g.add(tag); HB.tag = tag;
+  PROP_BLK.push({ x: HB.c.x, z: HB.c.z, r: 1.3, y: HUB_TOP });
+}
+function hubHugStart() {
+  if (!HB.g || HB.hug || P.mode !== 'walk' || MOUNT.on) return; let dx = P.pos.x - HB.c.x, dz = P.pos.z - HB.c.z; if (Math.hypot(dx, dz) < .1) { dx = Math.sin(HB.g.rotation.y); dz = Math.cos(HB.g.rotation.y); }
+  const a = Math.atan2(dx, dz), side = Math.sin(camYaw - a) >= 0 ? 1 : -1; HB.hug = { t: 0, a, cam: a + side * 1.05, said: false, tick: 0 }; HB.armed = false; HB.n++;
+  P.mode = 'bhug'; P.vy = 0; P.onGround = true; avPlay(player, 'Idle', .2); $('#act').hidden = true; if (typeof snowDrop === 'function') snowDrop();
+}
+function hubHugEnd() { if (!HB.hug) return; const a = HB.hug.a; HB.hug = null; if (P.mode !== 'bhug') return; P.mode = 'walk'; P.vy = 0; P.pos.set(HB.c.x + Math.sin(a) * (HB.front + .35), HUB_TOP, HB.c.z + Math.cos(a) * (HB.front + .35)); P.onGround = true; }
+// 나도 두 팔로 곰을 꼭 (애니메이션 뒤에 팔을 곰 쪽으로)
+function hubHugArms() {
+  if (P.mode !== 'bhug' || !HB.hug || !player) return; const k = Math.min(1, HB.k * 1.2); if (k < .05) return; player.updateMatrixWorld(true);
+  poseArm1('upperArm.L', 'hand.L', [.62, 1.2, 1], k); poseArm1('upperArm.R', 'hand.R', [-.62, 1.2, 1], k);
+}
+const HUG_TALK = ['꼬옥… 와 줘서 고마워 💗', '토닥토닥… 오늘도 수고했어', '포근하지? 조금만 더 이렇게 있자…', '너를 안으니까 나도 따뜻해졌어 💗', '언제든지 와. 꼭 안아 줄게!'];
+ACT_EXTRA.hubHug = '하트곰 꼭 안기'; ACT_FN.hubHug = hubHugStart;
+ACT_PROBES.push(() => HB.g && P.mode === 'walk' && P.onGround && !MOUNT.on && Math.abs(P.pos.y - HUB_TOP) < .6 && Math.hypot(P.pos.x - HB.c.x, P.pos.z - HB.c.z) < HB.r + .7 ? 'hubHug' : null);
+window.__hubBear = HB;
+tickers.push((t, dt) => {
+  if (!HB.g) return; if (!HB.hug && HB.hid.length) HB.hid.splice(0).forEach(a => { a.visible = true; });
+  const cd = camera.position.distanceTo(HB.c), near = cd < 90; HB.g.visible = near; if (!near && !HB.hug) return;
+  const dx = P.pos.x - HB.c.x, dz = P.pos.z - HB.c.z, d = Math.hypot(dx, dz), here = Math.abs(P.pos.y - HUB_TOP) < 1.2;
+  if (HB.hug && P.mode !== 'bhug') HB.hug = null;   // 다른 곳으로 바로 이동했을 때
+  if (P.mode === 'bhug' && !HB.hug) P.mode = 'walk';
+  if (d > HB.r + 2.2) HB.armed = true;
+  if (!HB.hug && HB.armed && here && d < HB.r && P.mode === 'walk' && P.onGround && !MOUNT.on && !wishOpen && !roll) hubHugStart();
+  const G = HB.hug, br = Math.sin(t * 1.5);
+  // 몸 돌리기: 가까이 오면 바라봐요
+  if (G || here && d < 13) { let df = (G ? G.a : Math.atan2(dx, dz)) - HB.g.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); HB.g.rotation.y += df * Math.min(1, dt * (G ? 8 : 2.6)); }
+  if (G) {
+    G.t += dt; const kk = Math.min(1, G.t / .55), e = kk * kk * (3 - 2 * kk), up = Math.sin(Math.min(1, Math.max(0, (G.t - .7) / .8)) * Math.PI / 2) * .22 * Math.min(1, Math.max(0, HB.dur - G.t) * 2);
+    const tx = HB.c.x + Math.sin(G.a) * HB.front, tz = HB.c.z + Math.cos(G.a) * HB.front, f = Math.min(1, dt * 9); P.pos.x += (tx - P.pos.x) * f; P.pos.z += (tz - P.pos.z) * f; P.pos.y = HUB_TOP + up * e; P.facing = G.a + Math.PI;
+    let cy = G.cam - camYaw; cy = Math.atan2(Math.sin(cy), Math.cos(cy)); const cf = Math.min(1, dt * 2.6) * (G.t < 2 ? 1 : 0); camYaw += cy * cf; camPitch += (.2 - camPitch) * cf; camDist += (6.6 - camDist) * cf;
+    if (!G.said && G.t > .8) { G.said = true; bearSay(HUG_TALK[(HB.n - 1) % HUG_TALK.length], 4); if (soundOn && AC) [0, 2, 4, 7].forEach((n, i) => bell(NOTES[n], AC.currentTime + i * .13, .07, 1.8)); }
+    G.tick -= dt; if (G.t > .8 && G.tick <= 0 && G.t < HB.dur - .6) { G.tick = .42; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, fog: false })); sp.position.set(HB.c.x + Math.sin(G.a) * .9 + R(-1.5, 1.5), HUB_TOP + R(2.2, 3.4), HB.c.z + Math.cos(G.a) * .9 + R(-1.5, 1.5)); sp.scale.setScalar(R(.3, .6)); scene.add(sp); hearts.push({ sp, v: new THREE.Vector3(R(-.3, .3), R(.7, 1.3), R(-.3, .3)), life: 2.2 }); }
+    const move = Math.abs(joyX) + Math.abs(joyY) > .35 || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some(k => keys[k]); if (!move) G.free = true;
+    if (G.t > HB.dur || G.free && move && G.t > .9) hubHugEnd();
+  }
+  const on = HB.hug ? 1 : 0; HB.k += (on - HB.k) * Math.min(1, dt * (on ? 3.4 : 4)); const wel = !HB.hug && here && d < 9 ? .2 + .1 * Math.sin(t * 3) : 0; HB.open += (wel - HB.open) * Math.min(1, dt * 3);
+  // 안을 땐 앞으로 살짝 숙이고 좌우로 살랑살랑 · 평소엔 천천히 흔들흔들
+  HB.b.rotation.x = HB.k * .1; HB.b.rotation.z = Math.sin(t * (HB.hug ? 2.1 : 1.1)) * (.018 + HB.k * .03); HB.b.scale.set(1 + br * .004, 1 + br * .008, 1);
+  HB.fidT -= dt; if (HB.fidT <= 0) { HB.fidT = R(4, 8); HB.fid = 1; } HB.fid = Math.max(0, HB.fid - dt / 1.4);
+  const U = HB.U; U.uT.value = t; U.uBr.value = br * .5 + .5; U.uFid.value = Math.sin(HB.fid * Math.PI) * .5 * (1 - HB.k); U.uHug.value = Math.max(HB.k * (1 + br * .03), HB.open); HB.tag.visible = !HB.hug; HB.gl.material.opacity = .26 + HB.k * .25 + br * .03;
+  const F = HB.fur; if (F.mesh) { const V = F.U; V.uGust.value = .5 + .3 * Math.sin(t * .5); V.uWind.value += dt * .95; V.uGlow.value = HB.k * .5; F.mesh.visible = cd < 55; const n = Math.max(4, Math.min(FUR.cap, Math.round(F.max * (cd < 11 ? 1 : cd < 24 ? .7 : .45)))); if (F.mesh.geometry.instanceCount !== n) { F.mesh.geometry.instanceCount = n; V.uN.value = n; } }
+  // 안겨 있는 동안 카메라 바로 앞을 가리는 친구는 잠깐 숨겨요 (끝나면 다시 보여요)
+  HB.hid.splice(0).forEach(a => { a.visible = true; });
+  if (HB.hug) [npcs, COMP].forEach(L => L.forEach(n => { const p = n.a.position; if (n.a.visible && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 4.2 && Math.abs(p.y - HUB_TOP) < 1.5) { n.a.visible = false; HB.hid.push(n.a); } }));
+  // 돌아다니는 친구들이 곰을 뚫고 지나가지 않게
+  if (here || cd < 40) [npcs, COMP].forEach(L => L.forEach(n => { const p = n.a.position; if (Math.abs(p.y - HUB_TOP) > 1.5) return; const ex = p.x - HB.c.x, ez = p.z - HB.c.z, l = Math.hypot(ex, ez), lim = HB.hug ? 5 : 1.75; if (l < lim && l > .01) { const m = Math.min(lim - l, dt * (HB.hug ? 9 : 5)); p.x += ex / l * m; p.z += ez / l * m; } }));
 });
 
 

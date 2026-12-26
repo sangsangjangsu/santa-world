@@ -4329,7 +4329,7 @@ function updateCamera(dt) {
     $('#vignette').style.opacity = vig.toFixed(2);
     return;
   }
-  if (P.mode === 'sit' && window.__dinoHome && window.__dinoHome.cam(dt)) return;   // 다이노걸의 집 벽난로 불멍
+  if (window.__dinoHome && window.__dinoHome.cam(dt)) return;   // 다이노걸의 집: 벽난로 불멍 · 집 안에서 걷기
   if (P.mode === 'lie') { const head = P.pos.clone().add(new THREE.Vector3(0, .9, 0)).addScaledVector(new THREE.Vector3(Math.sin(P.facing), 0, Math.cos(P.facing)), -1.1); const pch = Math.max(.25, Math.min(1.5, camPitch)), yw = camYaw + Math.PI;
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
   if (P.mode === 'bus' && BUS.inside) { busInsideCam(dt); return; }   // v8.7 busTick 이 frame() 에서 먼저 버스를 옮겨 놓아요

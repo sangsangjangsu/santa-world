@@ -345,7 +345,7 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 </div>
 <div id="menu" hidden>
   <label class="toggle">반짝임 줄이기 <input type="checkbox" id="lowGlow"></label>
-  <div id="appVer" style="font-size:12px;color:var(--muted)">다이노걸의 산타월드 버전 v10.4</div>
+  <div id="appVer" style="font-size:12px;color:var(--muted)">다이노걸의 산타월드 버전 v11.4</div>
   <label class="toggle">🌅 내 시간대 하늘 (해가 뜨고 져요) <input type="checkbox" id="realSky" checked></label>
   <label class="toggle">편안한 라이드 (속도 낮춤, 가장자리 어둡게) <input type="checkbox" id="comfort"></label>
   <label class="toggle" hidden>소리 (배경음악, 효과음) <input type="checkbox" id="sound"></label>
@@ -4333,7 +4333,7 @@ function updateCamera(dt) {
     $('#vignette').style.opacity = vig.toFixed(2);
     return;
   }
-  if (P.mode === 'sit' && window.__dinoHome && window.__dinoHome.cam(dt)) return;   // 다이노걸의 집 벽난로 불멍
+  if (window.__dinoHome && window.__dinoHome.cam(dt)) return;   // 다이노걸의 집: 벽난로 불멍 · 집 안에서 걷기
   if (P.mode === 'lie') { const head = P.pos.clone().add(new THREE.Vector3(0, .9, 0)).addScaledVector(new THREE.Vector3(Math.sin(P.facing), 0, Math.cos(P.facing)), -1.1); const pch = Math.max(.25, Math.min(1.5, camPitch)), yw = camYaw + Math.PI;
     camera.position.lerp(head, Math.min(1, dt * 4)); camera.lookAt(head.clone().add(new THREE.Vector3(Math.sin(yw) * Math.cos(pch), Math.sin(pch), Math.cos(yw) * Math.cos(pch)))); return; }
   if (P.mode === 'bus' && BUS.inside) { busInsideCam(dt); return; }   // v8.7 busTick 이 frame() 에서 먼저 버스를 옮겨 놓아요

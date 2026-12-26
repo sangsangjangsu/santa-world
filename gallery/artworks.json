@@ -1,15 +1,205 @@
 {
- "_안내": "작품 목록입니다. 그림 파일은 gallery/art/ 폴더에 넣고 아래에 한 덩어리씩 추가하세요. id는 겹치지 않게, image는 그림 파일 경로, price는 판매 가격(ETH, 비워 두면 '판매 준비 중'). hall이 '눈꽃'이면 눈꽃전시장만, '드로잉'이면 눈꽃낙서 전시장(지금은 낙서 도화지로 바뀌어 액자 없음), 비우면 두 곳 모두. '입구'면 눈꽃낙서 전시장 입구 앞 큰 그림(1점). 전시장마다 액자는 최대 19개. 영상 작품은 video에 mp4 경로를 넣으면 액자에서 소리 없이 반복 재생돼요(image는 대표 사진).",
+ "_안내": "작품 목록입니다. 그림 파일은 gallery/art/ 폴더에 넣고 아래에 한 덩어리씩 추가하세요. id는 겹치지 않게, image는 그림 파일 경로, price는 판매 가격(ETH, 비워 두면 '판매 준비 중'). hall이 '눈꽃'이면 눈꽃전시장만, '드로잉'이면 눈꽃낙서 전시장(지금은 낙서 도화지로 바뀌어 액자 없음), 비우면 두 곳 모두. '보관'이면 지금은 걸지 않고 목록에만 남겨 둬요(지난 전시). '입구'면 눈꽃낙서 전시장 입구 앞 큰 그림(1점). 전시장마다 액자는 최대 19개. 영상 작품은 video에 mp4 경로를 넣으면 액자에서 소리 없이 반복 재생돼요(image는 대표 사진).",
  "title": "hsj 딸기 고양이 디지털 드로잉",
  "artist": "hsj",
  "artworks": [
+  {
+   "id": 1300,
+   "title": "너와 있으면 모든 별이 포근해",
+   "desc": "다이노걸 뮤직비디오 〈Tiny Infinity〉 스틸컷 · Every star looks soft with you",
+   "image": "gallery/art/dinogirl-mv-every-star.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · Tiny Infinity",
+   "mark": "🎬"
+  },
+  {
+   "id": 1301,
+   "title": "비눗방울 은하수를 지나",
+   "desc": "다이노걸 뮤직비디오 〈Tiny Infinity〉 스틸컷 · Through a bubble galaxy",
+   "image": "gallery/art/dinogirl-mv-bubble-galaxy.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · Tiny Infinity",
+   "mark": "🎬"
+  },
+  {
+   "id": 1302,
+   "title": "넌 나의 작은 무한대",
+   "desc": "다이노걸 뮤직비디오 〈Tiny Infinity〉 스틸컷 · You're my tiny infinity",
+   "image": "gallery/art/dinogirl-mv-tiny-infinity.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · Tiny Infinity",
+   "mark": "🎬"
+  },
+  {
+   "id": 1303,
+   "title": "산타할아버지는 모르신대",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 눈을 꼭 감고 부르는 다이노걸, 양옆에는 루돌프와 산타 할아버지",
+   "image": "gallery/art/dinogirl-mv-santa-doesnt-know.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1304,
+   "title": "누가 착한 앤지 나쁜 앤지",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 시치미 뚝 떼고 있는 루돌프",
+   "image": "gallery/art/dinogirl-mv-who-is-good.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1305,
+   "title": "네온빛 푸른 솜사탕 구름",
+   "desc": "다이노걸 뮤직비디오 〈Tiny Infinity〉 스틸컷 · Candy clouds in neon blue",
+   "image": "gallery/art/dinogirl-mv-candy-clouds.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · Tiny Infinity",
+   "mark": "🎬"
+  },
+  {
+   "id": 1306,
+   "title": "내 곁엔 아기 공룡",
+   "desc": "다이노걸 뮤직비디오 〈Tiny Infinity〉 스틸컷 · Baby dino by my side",
+   "image": "gallery/art/dinogirl-mv-baby-dino.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · Tiny Infinity",
+   "mark": "🎬"
+  },
+  {
+   "id": 1307,
+   "title": "은빛 머리, 졸린 하늘",
+   "desc": "다이노걸 뮤직비디오 〈Tiny Infinity〉 스틸컷 · Silver hair, a sleepy sky",
+   "image": "gallery/art/dinogirl-mv-silver-hair.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · Tiny Infinity",
+   "mark": "🎬"
+  },
+  {
+   "id": 1308,
+   "title": "모두 모두 착한 아이",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 산타월드 친구들이 모두 무대에 올라왔어요",
+   "image": "gallery/art/dinogirl-mv-all-good-kids.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1309,
+   "title": "우는 아이 마음 아신대",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 모닥냥과 눈사람, 그리고 산타 할아버지",
+   "image": "gallery/art/dinogirl-mv-knows-your-heart.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1310,
+   "title": "우는 아이에겐 선물 더 많이",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 많이 운 날에는 선물도 더 많이",
+   "image": "gallery/art/dinogirl-mv-more-gifts.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1311,
+   "title": "울어도 괜찮아",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 이번 전시의 이름이 된 노랫말이에요",
+   "image": "gallery/art/dinogirl-mv-okay-to-cry.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1312,
+   "title": "웃어도 괜찮아",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 이번 전시의 이름이 된 노랫말이에요",
+   "image": "gallery/art/dinogirl-mv-okay-to-smile.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1313,
+   "title": "웃는 것도 좋구",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 모닥냥이 빙그레 웃는 순간",
+   "image": "gallery/art/dinogirl-mv-laughing-is-good.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1314,
+   "title": "우는 건 좋은 거지",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 손을 번쩍 들고 부르는 다이노걸",
+   "image": "gallery/art/dinogirl-mv-crying-is-good.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1315,
+   "title": "메리 메리 크리스마스",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 다 같이 부르는 마지막 후렴",
+   "image": "gallery/art/dinogirl-mv-merry-christmas.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1316,
+   "title": "울어도 괜찮아, 하트곰",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 순둥하트곰이 응원봉을 흔들어 주었어요",
+   "image": "gallery/art/dinogirl-mv-heart-bear.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1317,
+   "title": "오늘밤엔 모두에게 선물을",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 산타 할아버지와 아기 공룡",
+   "image": "gallery/art/dinogirl-mv-gifts-for-all.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
+  {
+   "id": 1318,
+   "title": "나쁜 아이는 없어요",
+   "desc": "다이노걸 뮤직비디오 〈산타할아버지는 모르신대〉 스틸컷 · 무대 위에도 객석에도, 나쁜 아이는 한 명도 없어요",
+   "image": "gallery/art/dinogirl-mv-no-bad-kids.jpg",
+   "price": "",
+   "hall": "눈꽃",
+   "artist": "다이노걸 · 산타할아버지는 모르신대",
+   "mark": "🎬"
+  },
   {
    "id": 1100,
    "title": "눈꽃 한옥의 딸기 젤리 고양이",
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-01.jpg",
    "price": "",
-   "hall": "눈꽃"
+   "hall": "보관"
   },
   {
    "id": 1101,
@@ -17,7 +207,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-02.jpg",
    "price": "",
-   "hall": "눈꽃"
+   "hall": "보관"
   },
   {
    "id": 1102,
@@ -25,7 +215,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-03.jpg",
    "price": "",
-   "hall": "눈꽃"
+   "hall": "보관"
   },
   {
    "id": 1103,
@@ -33,7 +223,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-04.jpg",
    "price": "",
-   "hall": "눈꽃"
+   "hall": "보관"
   },
   {
    "id": 1104,
@@ -41,7 +231,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-05.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1105,
@@ -49,7 +239,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-06.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1106,
@@ -57,7 +247,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-07.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1107,
@@ -65,7 +255,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-08.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1108,
@@ -73,7 +263,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-09.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1109,
@@ -81,7 +271,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-10.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1110,
@@ -89,7 +279,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-11.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1111,
@@ -97,7 +287,7 @@
    "desc": "hsj 의 딸기 젤리 고양이가 딸기 나라를 신나게 뛰어다니는 움직이는 그림이에요. 캐릭터 시트 대신 걸린 영상 작품.",
    "image": "gallery/art/strawberry-bg-video.jpg",
    "price": "",
-   "hall": "",
+   "hall": "보관",
    "video": "video/strawberry-bg.mp4"
   },
   {
@@ -106,7 +296,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-13.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1114,
@@ -114,7 +304,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-15.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1115,
@@ -122,7 +312,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-16.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1116,
@@ -130,7 +320,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-17.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1117,
@@ -138,7 +328,7 @@
    "desc": "hsj 의 딸기 고양이 디지털 드로잉",
    "image": "gallery/art/strawberry-cat-18.jpg",
    "price": "",
-   "hall": ""
+   "hall": "보관"
   },
   {
    "id": 1119,

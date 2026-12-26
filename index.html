@@ -5898,7 +5898,7 @@ function galPlaqueTex(a) {
   return canvasTex(512, 160, g => { g.fillStyle = '#fbf3e2'; rr(g, 4, 4, 504, 152, 18); g.fill(); g.strokeStyle = '#c99a45'; g.lineWidth = 6; g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#4a2a14'; g.font = '40px Jua, "Gowun Dodum", sans-serif';
     let t = String(a.title || '무제'); while (g.measureText(t).width > 470 && t.length > 2) t = t.slice(0, -2) + '…'; g.fillText(t, 256, 56);
-    g.font = '30px "Gowun Dodum", Jua, sans-serif'; g.fillStyle = '#9a6a2a'; g.fillText(window.NFT_ON && a.price ? `💎 ${a.price} ${a.currency || ''}`.trim() : '🖌 ' + (a.artist || GALLERY.artist || 'hsj'), 256, 112); });
+    g.font = '30px "Gowun Dodum", Jua, sans-serif'; g.fillStyle = '#9a6a2a'; g.fillText(window.NFT_ON && a.price ? `💎 ${a.price} ${a.currency || ''}`.trim() : (a.mark || '🖌') + ' ' + (a.artist || GALLERY.artist || 'hsj'), 256, 112, 470); });
 }
 const galFrameM = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: .7, roughness: .3, emissive: 0x6a4208, emissiveIntensity: .55 });
 const galGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { const r = g.createRadialGradient(128, 110, 10, 128, 128, 128); r.addColorStop(0, 'rgba(255,225,160,.55)'); r.addColorStop(1, 'rgba(255,225,160,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
@@ -5938,15 +5938,14 @@ function galHang(art, slot, root = galRoot, frameM = galFrameM, glowM = galGlowM
 }
 async function galLoad() {
   let data = null; try { const r = await fetch('gallery/artworks.json', { cache: 'no-cache' }); if (r.ok) data = await r.json(); } catch (e) { console.warn('작품 목록을 못 불러왔어요', e); }
-  const list = (data && Array.isArray(data.artworks) ? data.artworks : []).filter(a => a && a.image).map((a, i) => ({ id: Number.isFinite(+a.id) ? +a.id : 1000 + i, title: String(a.title || '무제').slice(0, 40), desc: String(a.desc || '').slice(0, 300), image: String(a.image), price: a.price != null ? String(a.price) : '', currency: a.currency ? String(a.currency) : '', artist: String(a.artist || (data && data.artist) || 'hsj'), hall: String(a.hall || ''), video: a.video ? String(a.video) : '' }));
+  const list = (data && Array.isArray(data.artworks) ? data.artworks : []).filter(a => a && a.image).map((a, i) => ({ id: Number.isFinite(+a.id) ? +a.id : 1000 + i, title: String(a.title || '무제').slice(0, 40), desc: String(a.desc || '').slice(0, 300), image: String(a.image), price: a.price != null ? String(a.price) : '', currency: a.currency ? String(a.currency) : '', artist: String(a.artist || (data && data.artist) || 'hsj'), hall: String(a.hall || ''), mark: String(a.mark || '🖌'), video: a.video ? String(a.video) : '' }));
   GALLERY.artist = data && data.artist; GALLERY.artworks = list;
-  if (list.length > galSlots.length) console.warn(`전시장 액자는 ${galSlots.length}개라 ${list.length - galSlots.length}점은 걸리지 않았어요`);
   list.forEach(a => { if (window.SantaNFT && SantaNFT.register) try { SantaNFT.register({ id: a.id, kind: 'drawing', title: a.title, desc: a.desc, image: a.image, price: a.price }); } catch (e) { console.warn(e); } });
   // hall 이 '눈꽃'이면 눈꽃전시장에만, '드로잉'이면 드로잉 전시장에만, 비워 두면 두 곳 모두에 걸려요
   // (v2.3) 드로잉 전시장은 '눈꽃낙서 전시장'(누구나 낙서하는 하얀 도화지)으로 바뀌어 액자를 걸지 않아요. hall '입구' 는 그 입구 앞 큰 그림 1점
-  const isSnow = a => /눈꽃|snow/i.test(a.hall), isWood = a => /드로잉|wood|draw/i.test(a.hall), isGate = a => /입구|gate/i.test(a.hall);
+  const isSnow = a => /눈꽃|snow/i.test(a.hall), isWood = a => /드로잉|wood|draw/i.test(a.hall), isGate = a => /입구|gate/i.test(a.hall), isKept = a => /보관/.test(a.hall);   // '보관' = 지난 전시 작품 (목록에만 남기고 안 걸어요)
   const gate = list.find(isGate); if (gate && GAL.gate) galHang(gate, GAL.gate);
-  list.filter(a => !isWood(a) && !isGate(a)).slice(0, sgSlots.length).forEach((a, i) => galHang(a, sgSlots[i], sgRoot, sgFrameM, sgGlowM));
+  list.filter(a => !isWood(a) && !isGate(a) && !isKept(a)).slice(0, sgSlots.length).forEach((a, i) => galHang(a, sgSlots[i], sgRoot, sgFrameM, sgGlowM));
 }
 SPAWNS.gallery = () => teleport(GAL.spawn, GAL.yaw);
 // 다가가면 "작품 크게 보기" 버튼, 누르면 큰 그림 + 소장하기
@@ -5970,7 +5969,7 @@ let galNear = null, galCur = null;
 async function galOpen(it) {
   const a = it.art; galCur = it; const gv = $('#galVid'); $('#galImg').hidden = !!a.video; gv.hidden = !a.video;
   if (a.video) { if (gv.getAttribute('src') !== a.video) gv.src = a.video; gv.muted = true; gv.play().catch(() => {}); } else gv.pause();
-  $('#galImg').src = a.image; $('#galImg').alt = a.title; $('#galT').textContent = a.title; $('#galA').textContent = '🖌 ' + a.artist; $('#galD').textContent = a.desc;
+  $('#galImg').src = a.image; $('#galImg').alt = a.title; $('#galT').textContent = a.title; $('#galA').textContent = a.mark + ' ' + a.artist; $('#galD').textContent = a.desc;
   $('#galP').textContent = a.price ? `가격 ${a.price} ${a.currency}`.trim() : '판매 준비 중이에요'; $('#galOwn').hidden = true; if (!window.NFT_ON) { $('#galBuy').hidden = true; $('#galP').hidden = true; } galDlg.hidden = false; galBtn.hidden = true;
   if (window.SantaNFT && SantaNFT.owns) try { const own = await SantaNFT.owns(a.id); if (galCur === it) { $('#galOwn').hidden = !own; $('#galBuy').hidden = !!own; } } catch (e) {}
 }
@@ -6306,6 +6305,7 @@ tickers.push((t, dt) => {
 // ❄ 눈꽃전시장 — 눈과 눈꽃으로 지은 두 번째 전시장. 작품은 드로잉 전시장과 같은 gallery/artworks.json,
 //   액자 앞에서 크게 보기 → 💎 NFT로 소장하기 (window.SantaNFT)
 // =====================================================================
+const SG_SHOW = { title: '울어도 괜찮아, 웃어도 괜찮아', sub: '다이노걸 뮤직비디오 스틸컷전', poster: 'gallery/art/dinogirl-mv-poster.jpg' };   // 이번 전시 (이름은 뮤비 노랫말). 그림은 gallery/artworks.json
 const SGW = [];
 function sgBlocked(x, z, y) {
   if (y > SG.c.y + SG.H || y < SG.c.y - 3 || sgD(x, z) > 2) return false;
@@ -6341,7 +6341,7 @@ const sgGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { co
   [-1, 1].forEach(s => add(sgRoot, new THREE.CylinderGeometry(.5, .6, Hh - 1.2, 14), iceM, C.x + s * (door / 2 + .4), cy + (Hh - 1.2) / 2, C.z + hz + .2));
   const flakes = [];
   [[0, Hh + 3.2, hz + .4, 4.2], [-hx + 2, Hh + 2.2, hz + .2, 2.6], [hx - 2, Hh + 2.2, hz + .2, 2.6], [-hx * .5, Hh + 1.9, hz + .2, 2], [hx * .5, Hh + 1.9, hz + .2, 2], [-hx + 2, Hh + 2.2, -hz, 2.6], [hx - 2, Hh + 2.2, -hz, 2.6], [0, Hh + 2.4, -hz, 3.2]].forEach(([x, y, z, s]) => { const f = add(sgRoot, new THREE.PlaneGeometry(s, s), mzFlakeMat, C.x + x, cy + y, C.z + z); f.userData.spin = R(.15, .4); flakes.push(f); });
-  const lb = makeLabel('❄ 눈꽃미술관', '이번주 전시 · 딸기젤리고양이 작가 그림전시', 14); lb.position.set(C.x, cy + Hh + 6.4, C.z + hz + 1); sgRoot.add(lb); SG.label = lb;
+  const lb = makeLabel('❄ 눈꽃미술관', `이번 전시 · ${SG_SHOW.title}`, 14); lb.position.set(C.x, cy + Hh + 6.4, C.z + hz + 1); sgRoot.add(lb); SG.label = lb;
   // 지붕 대신 눈꽃 줄전구
   const beams = []; for (let k = -2; k <= 2; k++) for (let i = 0; i < 30; i++) { const u = i / 29; beams.push(new THREE.Vector3(C.x - hx + u * hx * 2, cy + Hh + .3 - Math.sin(u * Math.PI) * 1.4 - Math.sin(u * Math.PI * 6) * .15, C.z + k * hz * .42)); }
   sgRoot.add(lightPoints(beams, 'icy', 1.0));
@@ -6359,7 +6359,7 @@ const sgGlowM = new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, g => { co
     // 전시장 마당 밖으로 떨어지지 않게
     if (P.mode === 'walk' && P.surf && P.surf.zone === 'snowgal' && !(P.pos.z > SG.c.z + SG.hz + 2 && SEAWALK.near(P.pos.x, P.pos.z).d < SEAWALK.r - .4)) { const lx = SG.hx + 7.5, lz0 = SG.c.z - SG.hz - 3.5, lz1 = SG.c.z + SG.hz + 15.5; P.pos.x = Math.min(SG.c.x + lx, Math.max(SG.c.x - lx, P.pos.x)); P.pos.z = Math.min(lz1, Math.max(lz0, P.pos.z)); } });
 }
-SPAWNS.snowgal = () => teleport(SG.spawn, SG.yaw, () => { if (!sgRoot.userData.hi) { sgRoot.userData.hi = 1; setTimeout(() => say('눈꽃미술관에 온 걸 환영한단다! 이번주는 딸기젤리고양이 작가의 그림 전시야. 그림 앞에 다가가 크게 보렴!', 6), 600); } });
+SPAWNS.snowgal = () => teleport(SG.spawn, SG.yaw, () => { if (!sgRoot.userData.hi) { sgRoot.userData.hi = 1; setTimeout(() => say('눈꽃미술관에 온 걸 환영한단다! 이번 전시는 다이노걸 뮤직비디오 스틸컷전, 「' + SG_SHOW.title + '」란다. 그림 앞에 다가가 크게 보렴!', 6), 600); } });
 window.__spa = { SPA, SG, SPA_POOLS, spaPoolAt, spaSit, spaPray, loveOpenDlg, sgSlots, PRAY };
 galLoad();
 // =====================================================================
@@ -7059,16 +7059,16 @@ const STRAWCAT = { g: null, hop: 0 };
     const W = 768, H = 1024; const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff6f9'); bg.addColorStop(1, '#ffe0ea'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#ff6f98'; g.lineWidth = 14; g.strokeRect(14, 14, W - 28, H - 28); g.strokeStyle = '#ffd0de'; g.lineWidth = 4; g.strokeRect(36, 36, W - 72, H - 72);
     g.textAlign = 'center'; g.fillStyle = '#ff4f80'; g.font = 'bold 54px "Noto Sans KR", sans-serif'; g.fillText('❄ 눈꽃미술관 ❄', W / 2, 112);
-    g.fillStyle = '#fff'; rr(g, W / 2 - 150, 140, 300, 66, 33); g.fill(); g.fillStyle = '#e0306a'; g.font = 'bold 40px "Noto Sans KR", sans-serif'; g.fillText('이번주 전시', W / 2, 187);
+    g.fillStyle = '#fff'; rr(g, W / 2 - 150, 140, 300, 66, 33); g.fill(); g.fillStyle = '#e0306a'; g.font = 'bold 40px "Noto Sans KR", sans-serif'; g.fillText('이번 전시', W / 2, 187);
     if (img) { const iw = 560, ih = 480, s = Math.max(iw / img.width, ih / img.height), sw = iw / s, sh = ih / s; g.save(); rr(g, (W - iw) / 2, 236, iw, ih, 26); g.clip(); g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, (W - iw) / 2, 236, iw, ih); g.restore(); }
-    else { g.fillStyle = '#ffc2d4'; rr(g, (W - 560) / 2, 236, 560, 480, 26); g.fill(); g.fillStyle = '#fff'; g.font = '160px sans-serif'; g.fillText('🍓', W / 2, 540); }
-    g.fillStyle = '#5a2a3a'; g.font = 'bold 60px "Noto Sans KR", sans-serif'; g.fillText('딸기젤리고양이 작가', W / 2, 810);
-    g.font = 'bold 66px "Noto Sans KR", sans-serif'; g.fillStyle = '#ff4f80'; g.fillText('그림전시', W / 2, 892);
-    g.fillStyle = '#9a6a78'; g.font = '32px "Noto Sans KR", sans-serif'; g.fillText('그림 앞에 다가가면 크게 볼 수 있어요', W / 2, 960);
+    else { g.fillStyle = '#ffc2d4'; rr(g, (W - 560) / 2, 236, 560, 480, 26); g.fill(); g.fillStyle = '#fff'; g.font = '160px sans-serif'; g.fillText('🎬', W / 2, 540); }
+    g.fillStyle = '#5a2a3a'; g.font = 'bold 40px "Noto Sans KR", sans-serif'; g.fillText(SG_SHOW.sub, W / 2, 782);
+    g.font = 'bold 62px "Noto Sans KR", sans-serif'; g.fillStyle = '#d3124f'; SG_SHOW.title.split(', ').forEach((l, i, a) => g.fillText(l + (i < a.length - 1 ? ',' : ''), W / 2, 856 + i * 70));
+    g.fillStyle = '#9a6a78'; g.font = '28px "Noto Sans KR", sans-serif'; g.fillText('그림 앞에 다가가면 크게 볼 수 있어요', W / 2, 972);
   }
   const board = add(easel, new THREE.PlaneGeometry(2.4, 3.2), new THREE.MeshStandardMaterial({ map: tex, roughness: .7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .45 }), 0, 2.8, .14);
   board.rotation.x = -.08; SG.poster = board;
-  const im = new Image(); im.onload = () => { const g = tex.userData.canvas.getContext('2d'); posterDraw(g, im); tex.needsUpdate = true; }; im.src = 'gallery/art/strawberry-cat-01.jpg';
+  const im = new Image(); im.onload = () => { const g = tex.userData.canvas.getContext('2d'); posterDraw(g, im); tex.needsUpdate = true; }; im.src = SG_SHOW.poster;
   PROP_BLK.push({ x: easel.position.x, z: easel.position.z, r: 1.4, y: cy });
 }
 let actionIgloo = null;
@@ -7076,7 +7076,7 @@ const inCinema = () => (P.surf && P.surf.cin) || cinD(P.pos.x, P.pos.z) < CIN.r 
 ACT_PROBES.push(() => { actionIgloo = null; if (!(P.onGround && P.surf && P.surf.zone === 'camp') || inCinema()) return null; let bd = 3.2; for (const c of IGLOO_SEATS) { const d = Math.hypot(P.pos.x - c.door.x, P.pos.z - c.door.z); if (d < bd) { bd = d; actionIgloo = c; } } return actionIgloo ? 'igloo' : null; });
 ACT_EXTRA.catHi = '🍓 딸기고양이에게 인사하기';
 ACT_FN.catHi = () => { STRAWCAT.hop = 1.2; heartBurst(STRAWCAT.p.clone().add(new THREE.Vector3(0, 4.5, 0))); sfx('gift'); avPlay(player, 'Wave'); P.animLock = 1.4; P.animName = 'Wave';
-  say(pick(['냐옹~ 딸기젤리고양이 그림전에 온 걸 환영해!', '안에 들어가면 내 그림이 잔뜩 걸려 있다냥!', '마음에 드는 그림 앞에서 꼭 크게 봐 줘냥~']), 4, '딸기고양이'); };
+  say(pick(['냐옹~ 다이노걸 뮤비 스틸컷전에 온 걸 환영해!', '안에 들어가면 나도 무대에 선 장면이 걸려 있다냥!', '울어도 괜찮아, 웃어도 괜찮다냥~', '마음에 드는 장면 앞에서 꼭 크게 봐 줘냥~']), 4, '딸기고양이'); };
 ACT_PROBES.push(() => STRAWCAT.p && P.onGround && P.surf && P.surf.zone === 'snowgal' && Math.hypot(P.pos.x - STRAWCAT.p.x, P.pos.z - STRAWCAT.p.z) < 3.9 ? 'catHi' : null);
 
 // ---------- 🚏 눈꽃버스 정류장 + 🚌 하늘 나는 눈꽃버스 ----------
@@ -7206,7 +7206,7 @@ const BUS_SIGHTS = [
   [0, () => MZ.c, 60, '눈꽃 미로 위를 날아가요~ 출구가 보이나요?'],
   [0, () => SPA.c, 55, '하트 모양 노천탕, 눈꽃하트탕이에요. 따끈따끈~'],
   [0, () => GAL.c, 45, '눈조각 체험장 위를 지나가요.'],
-  [0, () => busStop('snowgal').park, 60, '곧 눈꽃미술관 정류장이에요! 이번주 전시는 딸기젤리고양이 작가 그림전시예요.'],
+  [0, () => busStop('snowgal').park, 60, '곧 눈꽃미술관 정류장이에요! 이번 전시는 다이노걸 뮤비 스틸컷전 「' + SG_SHOW.title + '」예요.'],
   [1, () => new THREE.Vector3(0, 10, 0), 70, TREEDAY.on ? '산타월드 광장 하늘을 한 바퀴~ 커다란 트리가 보이죠?' : '산타월드 광장 하늘을 한 바퀴~ 소원 고리에 걸린 하트가 보이죠?'],
   [1, () => busStop('camp').park, 75, '곧 별빛 캠핑장 정류장이에요. 내릴 준비~'],
 ];
@@ -10144,7 +10144,7 @@ const ROAM_DEF = [
   { k: 'bear', nm: '순둥하트곰 숲', lines: ['쉿~ 하트곰이 코 자요 🐻‍❄️', '하트곰 배 위에 누우면 폭신폭신해요', '살금살금… 깨우지 말아요 💗'], act: 'idle' },
   { k: 'winter', nm: '겨울 놀이터', lines: ['썰매 타러 왔어요! 슈웅~ 🛷', '누가 더 빨리 내려가나 내기해요!', '눈밭에서 데굴데굴 구르고 싶다~'], act: 'sing' },
   { k: 'home', nm: '다이노걸의 집', lines: ['우리 집에 놀러 왔어요? 어서 와요~ 🏡', '벽난로 앞이 제일 따뜻해요 🔥', '아기 공룡은 집에서 코~ 자는 중이에요 💤'], act: 'talk' },
-  { k: 'snowgal', nm: '눈꽃미술관', lines: ['그림 구경 왔어요 🖼 이 그림 제일 좋아!', '나도 그림 그려서 전시하고 싶다~', '쉿, 미술관에서는 사뿐사뿐 🦖'], act: 'idle' },
+  { k: 'snowgal', nm: '눈꽃미술관', lines: ['내 뮤직비디오가 미술관에 걸렸어요 🖼 두근두근!', '울어도 괜찮아, 웃어도 괜찮아~ 🎵', '쉿, 미술관에서는 사뿐사뿐 🦖'], act: 'idle' },
 ];
 function roamSpots() {   // 바로 가기 자리를 한 번 받아 와요 (순간이동은 하지 않고 자리만 기록)
   if (ROAM.spots && (ROAM.spots.some(x => x.k === 'home') || !window.__dinoHome)) return ROAM.spots; const out = [];

@@ -1,8 +1,8 @@
 // 🦕 다이노걸의 집 (2026-12-25)
 //   광장 서남쪽(공룡소녀 무대 옆)에 붙은 작은 눈마당 + 아기 공룡 얼굴을 한 민트색 집.
 //   - 안: 벽난로(불멍) · 폭신한 소파와 방석 두 개 · 다이노걸 침대 · 알껍데기 속 아기 공룡 잠자리 · 간식 테이블 · 책장 · 트리
-//   - 앉으면 카메라가 벽난로와 내 뒷모습을 같이 비춰요. '장작 넣기'를 누르면 불이 활활 커져요. 침대에 누우면 지붕이 열려 별이 보여요.
-//   - 들어가면 지붕과 카메라 쪽 벽이 비켜 줘요 (WALL). 모닥불 소리는 벽난로에 가까울수록 커요.
+//   - 앉으면 카메라가 벽난로와 내 뒷모습을 같이 비춰요. '장작 넣기'를 누르면 불이 활활 커져요. 침대에 누우면 천장의 야광 별이 보여요.
+//   - 들어가면 둥근 나무 천장(WALL.ceil)과 벽 네 면이 그대로 있고, 카메라가 방 안에 머물러요 (cam·clampIn). 하늘은 안 보여요. 모닥불 소리는 벽난로에 가까울수록 커요.
 //   - 좌표: 마당 로컬 +z = 광장 쪽(현관). 집 안 좌표는 집 가운데 기준(I).
 //   - 다른 코드에서: window.__dinoHome { spots(다이노걸이 들를 자리), petHome()(아기 공룡이 집에서 자는 중), near(), inside, seat(i) }
 //   - 미리 보기: 주소 뒤 ?dinohome
@@ -74,7 +74,7 @@ X.surfaces.push(FLOOR);
 }
 
 /* ---------- 집: 벽 · 지붕 · 공룡 얼굴 ---------- */
-const WALL = {}; ['back', 'left', 'right', 'front', 'roof'].forEach(k => { WALL[k] = new THREE.Group(); house.add(WALL[k]); });
+const WALL = {}; ['back', 'left', 'right', 'front', 'roof', 'ceil'].forEach(k => { WALL[k] = new THREE.Group(); house.add(WALL[k]); });
 const inner = new THREE.Group(); house.add(inner);           // 집 안 물건 (멀면 안 그려요)
 const paper = canvasTex(256, 256, c => { c.fillStyle = '#ffe9e4'; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(255,206,214,.55)'; for (let x = 0; x < 256; x += 64) c.fillRect(x, 0, 32, 256);
   const foot = (x, y, r, col) => { c.save(); c.translate(x, y); c.rotate(r); c.fillStyle = col; c.beginPath(); c.ellipse(0, 5, 11, 9, 0, 0, 7); c.fill(); [-9, 0, 9].forEach(d => { c.beginPath(); c.ellipse(d, -9 + Math.abs(d) * .4, 4.5, 7, d * .03, 0, 7); c.fill(); }); c.restore(); };
@@ -82,7 +82,7 @@ const paper = canvasTex(256, 256, c => { c.fillStyle = '#ffe9e4'; c.fillRect(0, 
 paper.wrapS = paper.wrapT = THREE.RepeatWrapping;
 const plank = canvasTex(256, 256, c => { for (let i = 0; i < 6; i++) { c.fillStyle = ['#d8a06c', '#cf9561', '#e0ab78', '#d29a66', '#dba573', '#c98f5c'][i]; c.fillRect(i * 43, 0, 43, 256); c.fillStyle = 'rgba(90,45,18,.4)'; c.fillRect(i * 43, 0, 2, 256); c.fillRect(i * 43, (i * 97) % 256, 43, 2); c.strokeStyle = 'rgba(120,66,30,.16)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(i * 43 + 7 + k * 9, 0); c.bezierCurveTo(i * 43 + 12 + k * 9, 90, i * 43 + 3 + k * 9, 170, i * 43 + 8 + k * 9, 256); c.stroke(); } } });
 plank.wrapS = plank.wrapT = THREE.RepeatWrapping; plank.repeat.set(3, 2.4);
-const floorM = new THREE.MeshStandardMaterial({ map: plank, color: 0xe8b890, roughness: .7, emissive: 0xffb070, emissiveMap: plank, emissiveIntensity: .1 });
+const floorM = new THREE.MeshStandardMaterial({ map: plank, color: 0xdcb89a, roughness: .7, emissive: 0xffb070, emissiveMap: plank, emissiveIntensity: .1 });
 const paperM = (w, h) => { const t = paper.clone(); t.needsUpdate = true; t.repeat.set(w / 2.2, h / 2.2); return new THREE.MeshStandardMaterial({ map: t, color: 0xf0c4a8, roughness: .95, emissive: 0xffa070, emissiveMap: t, emissiveIntensity: .16 }); };
 const outM = soft(0xb9ecd9, .2), GLOWW = new THREE.MeshBasicMaterial({ color: 0xffcf8a });
 {
@@ -126,6 +126,31 @@ const outM = soft(0xb9ecd9, .2), GLOWW = new THREE.MeshBasicMaterial({ color: 0x
   const wb = (x1, z1, x2, z2) => { const n = Math.max(1, Math.round(Math.hypot(x2 - x1, z2 - z1) / .6)); for (let i = 0; i <= n; i++) block(house, x1 + (x2 - x1) * i / n, z1 + (z2 - z1) * i / n, .42); };
   wb(-HW, -HD, HW, -HD); wb(-HW, -HD, -HW, HD); wb(HW, -HD, HW, HD); wb(-HW, HD, -1.35, HD); wb(1.35, HD, HW, HD);
 }
+/* ---------- 둥근 나무 천장 (집 안에서 하늘이 안 보이게) ---------- */
+const CA = HW - .05, CH = 2.45, CY = FL + WH - .06;           // 천장 반폭 · 가운데 높이 · 시작 높이
+const ceilY = x => CY + CH * Math.sqrt(Math.max(0, 1 - (x / CA) ** 2));
+{
+  const C = WALL.ceil, arc = (a, b, n = 40) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n * PI; o.push([Math.cos(t) * a, Math.sin(t) * b]); } return o; };
+  const pl = plank.clone(); pl.needsUpdate = true; pl.repeat.set(4, 1.6);
+  { const ar = arc(CA, CH), ps = [], uv = [], ix = []; ar.forEach(([x, y], i) => [-1, 1].forEach((k, j) => { ps.push(x, CY + y, k * (HD - .05)); uv.push(i / 40, j); if (i < 40 && !j) { const q = i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    add(C, g, new THREE.MeshStandardMaterial({ map: pl, color: 0xdcc8b4, roughness: .85, side: THREE.DoubleSide, emissive: 0xffd0a0, emissiveMap: pl, emissiveIntensity: .16 })); }
+  // 벽 위 반달 모양 (앞·뒤)
+  { const sh = new THREE.Shape(); arc(CA, CH).forEach(([x, y], i) => sh[i ? 'lineTo' : 'moveTo'](x, y)); sh.closePath(); const g = new THREE.ShapeGeometry(sh, 4), m = paperM(2.2, 2.2); m.map.repeat.set(1 / 2.2, 1 / 2.2); [-1, 1].forEach(k => { const q = add(k > 0 ? WALL.front : C, g, m, 0, CY, k * (HD - .156)); if (k > 0) q.rotation.y = PI; }); }
+  // 들보 · 가장자리 몰딩
+  const beam = mat(0xa47c5c, { emissive: 0x4a3020, emissiveIntensity: .35 }), F = WALL.front;   // 앞벽 쪽 것들은 앞벽과 같이 숨겨요
+  [-HD + .3, -1.55, 1.45, HD - .3].forEach(z => add(z > 3 ? F : C, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc(CA - .06, CH - .06, 20).map(([x, y]) => V(x, CY + y, z))), 40, .13, 8), beam));
+  add(C, new THREE.BoxGeometry(.3, .2, HD * 2 - .3), beam, 0, CY + CH - .08, 0); [-1, 1].forEach(k => { add(C, new THREE.BoxGeometry(.16, .16, HD * 2 - .3), beam, k * (HW - .22), CY + .02, 0); add(k > 0 ? F : C, new THREE.BoxGeometry(HW * 2 - .4, .16, .12), beam, 0, CY + .02, k * (HD - .2)); });
+  // 들보를 따라 늘어진 꼬마전구
+  [-1.55, 1.45].forEach(z => { const o = []; arc(CA - .3, CH - .32, 30).forEach(([x, y], i) => o.push(V(x, CY + y - Math.abs(Math.sin(i / 30 * PI * 5)) * .14, z))); C.add(lightPoints(o, 'warm', .24)); });
+  // 공룡 알 등 (가운데) — 껍데기 아래로 따뜻한 불빛
+  { const y = CY + CH - .18, g = G(C, 0, y, 1.45); add(g, new THREE.CylinderGeometry(.018, .018, .7, 6), M.gold, 0, -.35, 0); const eg = add(g, new THREE.SphereGeometry(.42, 22, 12, 0, PI * 2, 0, PI * .56), new THREE.MeshStandardMaterial({ color: 0xffe9cf, roughness: .8, side: THREE.DoubleSide, emissive: 0xffb070, emissiveIntensity: .45 }), 0, -1.12, 0); eg.scale.y = 1.2; ball(g, .17, new THREE.MeshBasicMaterial({ color: 0xffdf9c }), 0, -1.2, 0); [[.3, -.98, .24], [-.32, -1.06, .18], [.02, -.86, .34], [-.1, -1.0, -.4]].forEach(([x, yy, z]) => ball(g, .075, PINK, x, yy, z, 1, 1, .6)); }
+  // 침대 위 천장: 은은한 야광 별과 초승달
+  { const gm = new THREE.MeshBasicMaterial({ color: 0xffdc6a, side: THREE.DoubleSide }), st = r => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5 + PI / 2, q = i % 2 ? r * .48 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } s.closePath(); return new THREE.ShapeGeometry(s); };
+    const mo = new THREE.Shape(); for (let i = 0; i <= 24; i++) { const a = .75 + i / 24 * (PI * 2 - 1.5); mo[i ? 'lineTo' : 'moveTo'](Math.cos(a) * .36, Math.sin(a) * .36); } { const y = Math.sin(.75) * .36, x = Math.cos(.75) * .36, b = Math.atan2(y, x - .14), q = Math.hypot(y, x - .14); for (let i = 1; i < 20; i++) { const a = -b - i / 20 * (PI * 2 - b * 2); mo.lineTo(.14 + Math.cos(a) * q, Math.sin(a) * q); } }   // 초승달
+    const stick = (g, x, z, rz) => { const q = add(C, g, gm, x, ceilY(x), z), n = V(-x / CA ** 2, -(ceilY(x) - CY) / CH ** 2, 0).normalize(); q.quaternion.setFromUnitVectors(V(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), rz)); q.position.addScaledVector(n, .04); };
+    stick(new THREE.ShapeGeometry(mo, 16), -3.5, -.55, .6); [[-4.3, -.2, .13], [-4.6, -1.1, .17], [-3.9, .5, .16], [-3.1, .1, .12], [-2.7, -.8, .18], [-4.75, .3, .11], [-3.3, .95, .14], [-2.3, .5, .13], [-1.9, -.4, .16], [-4.2, 1.0, .12], [-2.6, -2.2, .15], [-3.8, -2.0, .12], [-1.4, -2.3, .12], [-1.2, .9, .11]].forEach(([x, z, r], i) => stick(st(r), x, z, i)); }
+}
 function GLOWS() { return GLOWS.m || (GLOWS.m = new THREE.MeshBasicMaterial({ color: 0xffffff })); }
 
 /* ---------- 벽난로 (불멍) ---------- */
@@ -138,14 +163,14 @@ const FIRE = { p: V(0, .62, -HD + .62), flare: 0, fl: [], logs: null }; let fire
   add(g, new THREE.ExtrudeGeometry(sh, { depth: .85, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 20 }), sm, 0, 0, .05);
   add(g, new THREE.PlaneGeometry(2.2, 1.7), new THREE.MeshBasicMaterial({ color: 0x2c0f07 }), 0, .85, .1); add(g, new THREE.BoxGeometry(1.95, .06, .8), mat(0x2a1814, { roughness: 1 }), 0, .16, .5);
   { const arch = []; for (let i = 0; i <= 8; i++) { const a = PI * i / 8, q = add(g, rbox(.34, .3, .14, .06), i % 2 ? PINK : CREAM, Math.cos(a) * 1.12, .85 + Math.sin(a) * .9, .98); q.rotation.z = a - PI / 2; arch.push(q); } }
-  add(g, rbox(3.7, .2, 1.2, .08), WOOD, 0, 2.1, .52); add(g, new THREE.BoxGeometry(2.2, 1, .6), sm, 0, 2.6, .3);
+  add(g, rbox(3.7, .2, 1.2, .08), WOOD, 0, 2.1, .52); add(g, new THREE.BoxGeometry(2.2, CH + 1.25, .6), sm, 0, 2.1 + (CH + 1.25) / 2, .3);
   add(g, rbox(3.5, .12, .7, .05), sm, 0, .03, 1.2);                                                                   // 난로 앞 돌판
   FIRE.logs = G(g, 0, .2, .52); [[-.3, .1, .1, .12], [.3, .1, -.05, -.16], [0, .3, .04, .06]].forEach(([x, y, z, r]) => { const l = add(FIRE.logs, new THREE.CylinderGeometry(.11, .12, 1.15, 10), M.woodDark, x * .5, y, z); l.rotation.set(0, r * 2, PI / 2 + r); [-1, 1].forEach(s => { const e = add(l, new THREE.CircleGeometry(.1, 12), WOOD, 0, s * .578, 0); e.rotation.x = -s * PI / 2; }); });
   coals = new THREE.MeshStandardMaterial({ color: 0x3a1408, emissive: 0xff4a10, emissiveIntensity: 1.6, roughness: 1 }); for (let i = 0; i < 16; i++) ball(FIRE.logs, RV(.06, .11), coals, RV(-.65, .65), .03, RV(-.18, .3), 1.2, .7, 1);
   [[0, 1.25, 1.35, .02, 1], [-.36, .85, .95, .12, 1.3], [.36, .95, 1.05, .1, .85], [.1, .8, .85, .22, 1.7], [-.14, .6, .65, .28, 2.1]].forEach(([x, w, hh, z, sp]) => { const f = add(g, new THREE.PlaneGeometry(w, hh).translate(0, hh / 2, 0), X.flameMat, x, .22, .5 + z); f.renderOrder = 3; FIRE.fl.push({ f, sp, x }); });
   fireGlow = add(g, new THREE.PlaneGeometry(4.4, 3.6), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff8a3a, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .8, 1.05);
   fireGlow.userData.fl = add(g, new THREE.PlaneGeometry(6.4, 6), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff7a30, transparent: true, opacity: .1, depthWrite: false, blending: THREE.AdditiveBlending }), 0, .06, 2.5); fireGlow.userData.fl.rotation.x = -PI / 2;
-  fireLight = new THREE.PointLight(0xff9a48, 0, 16, 1.3); fireLight.position.copy(I(0, 2.1, -HD + 2.9)); scene.add(fireLight);
+  fireLight = new THREE.PointLight(0xffb27a, 0, 16, 1.3); fireLight.position.copy(I(0, 2.1, -HD + 2.9)); scene.add(fireLight);
   // 선반: 촛불 · 작은 액자 · 양말
   [[-1.55, .3], [-1.32, .2], [1.52, .26]].forEach(([x, hh]) => { add(g, new THREE.CylinderGeometry(.075, .075, hh, 12), CREAM, x, 2.2 + hh / 2, .7); ball(g, .045, M.lamp, x, 2.25 + hh, .7, .8, 1.5, .8); });
   [[-1.15, PINKD], [-.4, MINTD], [.4, PINKD], [1.15, MINTD]].forEach(([x, m], i) => { const s = G(g, x, 1.98, 1.14); s.rotation.z = (i % 2 ? 1 : -1) * .05; add(s, rbox(.2, .36, .1, .05), m, 0, -.2, 0); add(s, rbox(.3, .16, .1, .05), m, .05, -.4, 0); add(s, rbox(.26, .11, .14, .05), WHITE, 0, -.02, 0); });
@@ -302,22 +327,34 @@ X.ACT_PROBES.unshift(() => { if (!P.onGround || P.surf !== FLOOR) return null;
   if (petHome() && Math.hypot(v.x - NEST.x, v.z - NEST.z) < 2.3) return 'dhPet'; if (Math.abs(v.x) < 1.6 && v.z < -HD + 2.6) return 'dhLog'; return null; });
 const portrait = () => innerWidth < innerHeight;
 function sat(c) {   // sitDown() 이 불러요
-  if (c.kind === 'lie') { X.yaw = c.ry + PI; X.pitch = 1.12; X.say('포근한 다이노걸 침대란다. 누우면 지붕이 스르르 열려서 별이 보이지. 푹 쉬렴!', 5); return; }
+  if (c.kind === 'lie') { X.yaw = c.ry + PI; X.pitch = .95; X.say('포근한 다이노걸 침대란다. 천장에 붙인 야광 별을 세다 보면 스르르 잠이 올 거야. 푹 쉬렴!', 5); return; }
   X.yaw = RY + c.side * (portrait() ? .22 : .42); X.pitch = .27; X.dist = portrait() ? 6.6 : 5.6; X.say('타닥타닥… 벽난로 앞에서 불멍하며 푹 쉬어 가렴. 장작을 넣으면 불이 활활 커진단다.', 5); }
 const piv = V(0, 0, 0), want = V(0, 0, 0);
-function cam(dt) { const c = X.seatOn; if (!c || c.dhome == null || c.kind !== 'sit') return false;   // 불멍 카메라: 내 뒷모습과 벽난로 사이를 바라봐요
-  piv.copy(P.pos); piv.y += 1; piv.lerp(FIRE.w, .55); piv.y = HUB_TOP + 1.25; const p = Math.max(.05, Math.min(1.3, X.pitch)); want.set(Math.sin(X.yaw) * Math.cos(p), Math.sin(p), Math.cos(X.yaw) * Math.cos(p)).multiplyScalar(X.dist).add(piv); camera.position.lerp(want, Math.min(1, dt * 6)); camera.lookAt(piv); return true; }
+const cl = V(0, 0, 0), PAD = .42;
+function clampIn(w) {   // 카메라를 방 안에 머물게 해요. 벽난로 쪽을 똑바로 볼 때만 현관 뒤로 조금 물러날 수 있고(그땐 앞벽이 비켜요), 그래도 방 안만 보이게 좌우를 좁혀요
+  const back = (portrait() ? 2.4 + PAD : 1.1 + PAD) * Math.max(0, Math.min(1, (Math.cos(X.yaw - RY) - .86) / .12)); house.worldToLocal(cl.copy(w)); cl.z = Math.max(-HD + 1.55, Math.min(HD - PAD + back, cl.z)); const o = Math.max(0, cl.z - HD + PAD), mx = Math.max(.6, HW - PAD - o * (portrait() ? 1.2 : 2)); cl.x = Math.max(-mx, Math.min(mx, cl.x)); cl.y = Math.max(FL + .5, Math.min(ceilY(cl.x) - .45 - o * .45, cl.y)); return w.copy(house.localToWorld(cl)); }
+let snap = false;
+function cam(dt) { const c = X.seatOn;
+  if (P.mode === 'sit' && c && c.dhome != null) {   // 불멍 카메라: 내 뒷모습과 벽난로 사이를 바라봐요
+    piv.copy(P.pos); piv.y += 1; piv.lerp(FIRE.w, .55); piv.y = HUB_TOP + 1.25; const p = Math.max(.05, Math.min(1.3, X.pitch)); want.set(Math.sin(X.yaw) * Math.cos(p), Math.sin(p), Math.cos(X.yaw) * Math.cos(p)).multiplyScalar(X.dist).add(piv); clampIn(want); camera.position.lerp(want, Math.min(1, dt * 6)); clampIn(camera.position); camera.lookAt(piv); return true; }
+  if (P.mode !== 'walk' || !inside) { snap = true; return false; }   // 집 안 걷기: 바라보는 곳을 방 가운데로 살짝 당기고, 벽에 가까우면 높이도 낮춰요
+  house.worldToLocal(piv.copy(P.pos)); piv.x *= .72; piv.z = piv.z * .72 - .45; piv.y += 1.35; house.localToWorld(piv);
+  const p = Math.max(.05, Math.min(1.3, X.pitch)), py = piv.y; want.set(Math.sin(X.yaw) * Math.cos(p), Math.sin(p), Math.cos(X.yaw) * Math.cos(p)).multiplyScalar(X.dist).add(piv); clampIn(want);
+  want.y = Math.min(want.y, py + 1 + Math.hypot(want.x - piv.x, want.z - piv.z) * Math.max(.35, Math.tan(p)));
+  if (snap) camera.position.copy(want); else camera.position.lerp(want, Math.min(1, dt * 8)); snap = false; clampIn(camera.position); camera.lookAt(piv); return true; }
 X.SPAWNS.dinohome = () => X.teleport(W(0, 0, 9.4), RY, () => { P.facing = RY + PI; X.pitch = .16; X.dist = 9; });
 
 /* ---------- 매 프레임 ---------- */
-const tmp = V(0, 0, 0), Z3 = ['x', 'y', 'z']; let hi = false, fireI = 0;
+const tmp = V(0, 0, 0), Z3 = ['x', 'y', 'z']; let hi = false, fireI = 0; const FOV = camera.fov;
 X.tickers.push((t, dt) => {
   near = Math.hypot(P.pos.x - HC.x, P.pos.z - HC.z) + Math.abs(P.pos.y - HUB_TOP) * .5; if (P.mode === 'ride' || P.mode === 'bus' || P.mode === 'intro') near = 1e9;
   const cd = camera.position.distanceTo(root.position); root.visible = cd < 230; if (cd < 70 && P.mode !== 'intro') loadDeco();
   inside = P.mode !== 'intro' && near < 20 && Math.abs(P.pos.y - HUB_TOP) < 4 && inBox(P.pos.x, P.pos.z, -.1);
   const cv = house.worldToLocal(tmp.copy(camera.position)); inner.visible = inside || cd < 34;
-  WALL.roof.visible = !inside; WALL.front.visible = !(inside && cv.z > HD - .5); WALL.back.visible = !(inside && cv.z < -HD + .5); WALL.left.visible = !(inside && cv.x < -HW + .5); WALL.right.visible = !(inside && cv.x > HW - .5);
-  if (inside && !was && P.mode === 'walk') { X.dist = portrait() ? 11 : 7.6; X.pitch = portrait() ? .5 : .42; if (!hi) { hi = true; X.say('여기가 다이노걸의 집이란다! 벽난로 앞에 앉아 불멍하며 쉬어 가렴. 아기 공룡이 자고 있으니 살금살금~', 6); } } else if (!inside && was && P.mode === 'walk') { X.dist = 9.5; X.pitch = .3; }
+  // 안에서는 천장과 벽이 늘 그대로. 막 밖으로 나와서 카메라가 아직 집 속에 있을 때만 앞을 비켜 줘요
+  const inCam = !inside && Math.abs(cv.x) < HW + .6 && Math.abs(cv.z) < HD + .7 && cv.y < 7.2 && cv.y > -1; WALL.roof.visible = !inside && !inCam; WALL.front.visible = !inCam && !(inside && cv.z > HD - PAD + .06); WALL.ceil.visible = inner.visible && !inCam;
+  const fv = inside ? portrait() ? 80 : 66 : FOV; if (Math.abs(camera.fov - fv) > .05) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 6); if (Math.abs(camera.fov - fv) <= .05) camera.fov = fv; camera.updateProjectionMatrix(); }   // 방이 한눈에 들어오게 조금 넓게
+  if (inside && !was && P.mode === 'walk') { X.dist = 7; X.pitch = .3; if (!hi) { hi = true; X.say('여기가 다이노걸의 집이란다! 벽난로 앞에 앉아 불멍하며 쉬어 가렴. 아기 공룡이 자고 있으니 살금살금~', 6); } } else if (!inside && was && P.mode === 'walk') { X.dist = 9.5; X.pitch = .3; }
   was = inside; const so = X.seatOn; btn.hidden = !(so && so.dhome != null && so.kind === 'sit');
   fireSound(dt); FIRE.flare = Math.max(0, FIRE.flare - dt * .16);
   const wantI = cd < 60 ? 1.5 + FIRE.flare * .8 : 0; fireI += (wantI - fireI) * Math.min(1, dt * 3); const fk = 1 + Math.sin(t * 8.3) * .06 + Math.sin(t * 13.7 + 1) * .05 + Math.sin(t * 3.1) * .04; fireLight.intensity = fireI * fk;

@@ -10379,7 +10379,7 @@ function showNow(now) { const L = [{ kind: 'eve', s0: liveStartMs(now) }, { kind
   return { live: L.find(x => x.el >= 0 && x.el < x.dur - 3), next: L.filter(x => x.el < 0).sort((a, b) => a.s0 - b.s0)[0], last: L.filter(x => x.el >= x.dur - 3).sort((a, b) => b.s0 - a.s0)[0] }; }
 const showLabel = (kind, x) => x && x.daily ? '매일 밤 7시 공룡소녀 공연' : kind === 'enc' ? '12/25 낮 12:25 앵콜 공연' : '12/24 밤 10시 라이브';
 function liveStart(offset, preview, kind = 'eve') {
-  if (P.mode === 'intro') return; LV.on = true; LV.preview = !!preview; LV.kind = kind; LV.mp3cOn = false; if (kind === 'enc') friendsMake(); LV.t0 = performance.now() / 1000 - offset; LV.said = {}; LV.st = [{ done: 0 }, { done: 0 }, { done: 0 }]; LV.mp3On = false;
+  if (P.mode === 'intro') return; LV.on = true; LV.preview = !!preview; LV.watch = false; LV.kind = kind; LV.mp3cOn = false; if (kind === 'enc') friendsMake(); LV.t0 = performance.now() / 1000 - offset; LV.said = {}; LV.st = [{ done: 0 }, { done: 0 }, { done: 0 }]; LV.mp3On = false;
   if (PF.on) perfEnd('🦖 공룡소녀 라이브가 시작돼서 무대를 비워 줬어요');
   crowdOn(); ensureBus(); chip.classList.add('live');
   if (offset < 3) toast(kind === 'enc' ? '🦖 공룡소녀 앵콜 공연이 시작돼요! 🎄🎤' : '🦖 공룡소녀 라이브가 시작돼요! 🎤');
@@ -10515,7 +10515,7 @@ function annTick(dt) {
   const now = Date.now(), SH = showNow(now), cur = SH.live || SH.next || SH.last, s0 = cur.s0, el = cur.el, K = cur.kind, NM = cur.daily ? '공룡소녀 밤 7시 공연' : cur.reh ? '공룡소녀 앵콜 리허설' : K === 'enc' ? '공룡소녀 앵콜 공연' : '공룡소녀 라이브';
   if (!LV.on && SH.live && P.mode !== 'intro') liveStart(el, false, K);
   let txt = '', show = true;
-  if (LV.on) txt = LV.preview ? '🦖 공룡소녀 라이브 (미리 보기)' : SH.live && SH.live.reh ? '🦖 공룡소녀 앵콜 리허설 중! 보러 가기' : SH.live && SH.live.daily ? '🦖 공룡소녀 밤 7시 공연 중! 보러 가기' : LV.kind === 'enc' ? '🦖 공룡소녀 앵콜 공연 중! 보러 가기' : '🦖 공룡소녀 라이브 중! 보러 가기';
+  if (LV.on) txt = LV.watch ? '🎟 다이노걸 공연 관람 중! 두 곡 라이브 🎤' : LV.preview ? '🦖 공룡소녀 라이브 (미리 보기)' : SH.live && SH.live.reh ? '🦖 공룡소녀 앵콜 리허설 중! 보러 가기' : SH.live && SH.live.daily ? '🦖 공룡소녀 밤 7시 공연 중! 보러 가기' : LV.kind === 'enc' ? '🦖 공룡소녀 앵콜 공연 중! 보러 가기' : '🦖 공룡소녀 라이브 중! 보러 가기';
   else if (el < -86400 * 40) show = false;
   else if (el < 0) { const m = Math.ceil(-el / 60), kd = new Date(now + KST), sd = new Date(s0 + KST), dday = Math.round((Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate()) - Date.UTC(kd.getUTCFullYear(), kd.getUTCMonth(), kd.getUTCDate())) / 864e5);
     txt = m <= 60 ? (m <= 1 ? `🦖 ${NM} ${Math.ceil(-el)}초 전!` : `🦖 ${NM}까지 ${m}분`) : dday === 0 ? `🦖 오늘 ${localT(s0, K).replace(/^\d+\. \d+\. /, '')} ${NM}!` : cur.daily ? `🦖 내일 밤 7시 공룡소녀 공연!` : cur.reh ? `🦖 0시 30분 공룡소녀 앵콜 리허설` : K === 'enc' ? `🦖 내일 낮 12:25 공룡소녀 앵콜 공연!` : `🦖 12/24 밤 10시 공룡소녀 라이브 · D-${dday}`;
@@ -10626,7 +10626,7 @@ tickers.push((t, dt) => {
         else st = { eq: .15, bg: .75, logo: true, face: .95, lines: ['', '', (() => { const nx = showNow(Date.now()).next; return nx ? (nx.kind === 'enc' ? '12/25 낮 12:25 · 공룡소녀 앵콜 공연 🎄' : '12/24 밤 10시 · Dino Girl 크리스마스 이브 라이브') : 'Dino Girl 라이브 무대 · 누구나 공연해요 🎤'; })()], _old: ['🦖 공룡소녀 LIVE', '12월 24일 크리스마스 이브 밤 10시', el < 0 && dday > 0 ? `D-${dday} · 꼭 놀러 와요!` : el < 0 ? '오늘 밤! 무대 앞으로 모여요' : '무대에 올라와 공연해 보세요 🎤'], dino: false }; }
       ledDraw(t, st || { lines: ['🦖'] }); }
     // 처음 오면 안내
-    const here = P.surf === FLOOR_SURF || P.surf === STAGE_SURF; if (here && wasAway && !LV.on && P.mode === 'walk') { wasAway = false; { const nx = showNow(Date.now()).next; say(`여기는 공룡소녀 라이브 무대란다! ${nx ? (nx.kind === 'enc' ? '12월 25일 낮 12시 25분에 친구들이랑 다 같이 앵콜 공연을 해.' : '12월 24일 밤 10시에 공룡소녀가 노래해.') : ''} 평소엔 무대 가운데 별 자리에서 너도 공연할 수 있단다!`, 6.5); } }
+    const here = P.surf === FLOOR_SURF || P.surf === STAGE_SURF; if (here && wasAway && !LV.on && P.mode === 'walk') { wasAway = false; { const nx = showNow(Date.now()).next; say(`여기는 공룡소녀 라이브 무대란다! 매일 밤 7시에 다이노걸이 친구들이랑 노래해. 보고 싶을 땐 아래 '🎟 다이노걸 공연 관람'을 누르면 바로 두 곡을 들려준단다. 무대 가운데 별 자리에선 너도 공연할 수 있어!`, 7); } }
   } catch (e) { console.error('공룡소녀 무대', e); LV.on = false; }
 });
 // 무대 옆면은 벽처럼: 바닥에서 무대 안으로 걸어 들어가지 않게
@@ -10634,6 +10634,9 @@ tickers.push(() => { if (P.mode !== 'walk' || P.pos.y > TOPY - .5 || P.pos.y < H
   const k = Math.sqrt((Math.max(dx, 0) / (AX + .45)) ** 2 + (dz / (BZ + .45)) ** 2); if (k < 1 && dx > -1.2) { if (dx < 0) { P.pos.x = BX - 1.2; return; } P.pos.x = BX + dx / k; P.pos.z = CZ + dz / k; } });
 ACT_EXTRA.stage = '🎤 무대에서 공연하기'; ACT_FN.stage = perfStart;
 ACT_PROBES.push(() => { if (PF.on || LV.on || P.mode !== 'walk' || !P.onGround) return null; return Math.hypot(P.pos.x - MIC.x, P.pos.z - MIC.z) < 2.6 && Math.abs(P.pos.y - TOPY) < .6 ? 'stage' : null; });
+// 🎟 무대 가까이 오면 '다이노걸 공연 관람' 버튼: 누르면 바로 두 곡(Tiny Infinity → 산타할아버지는 모르신대) 라이브를 친구들과 이어서 보여 줘요
+ACT_EXTRA.watch = '🎟 다이노걸 공연 관람'; ACT_FN.watch = () => { if (LV.on || PF.on) return; toast('🎟 다이노걸 공연이 시작돼요! 두 곡 이어서 라이브로 🎤🎄'); liveStart(0, true, 'enc'); LV.watch = true; };
+ACT_PROBES.push(() => { if (PF.on || LV.on || P.mode !== 'walk') return null; const d = Math.hypot(P.pos.x - MIC.x, P.pos.z - MIC.z); return d < 18 && d > 2.6 && P.pos.y > HUB_TOP - 1 && P.pos.y < TOPY + 2 ? 'watch' : null; });
 SPAWNS.stage = () => teleport(new THREE.Vector3(BX + AX + 7, HUB_TOP, CZ + 1.5), Math.PI / 2);
 window.dinoLive = (offset = 0, kind = 'eve') => liveStart(offset, true, kind);
 window.dinoEncore = (offset = 0) => liveStart(offset, true, 'enc');

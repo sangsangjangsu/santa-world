@@ -1910,12 +1910,12 @@ const surfaces = [];  // 착지 가능한 면
   const lampGeo = new THREE.CylinderGeometry(.1, .14, 4.2, 8), lampHead = new THREE.SphereGeometry(.35, 14, 10);
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * Math.PI * 2 + .26; const x = Math.cos(a) * 21.5, z = Math.sin(a) * 21.5;
-    if (Math.abs(x) < 7 && z < -14 || i === 4) continue;   // 4번은 다이노걸의 집 가는 길이라 비워요
+    if (Math.abs(x) < 7 && z < -14 || i === 4 || i > 9) continue;   // 4번은 다이노걸의 집 가는 길, 10·11번은 회전목마 자리라 비워요
     add(hub, lampGeo, M.black, x, 2.1, z); add(hub, lampHead, M.lamp, x, 4.4, z);
     const wr = add(hub, new THREE.TorusGeometry(.4, .14, 8, 20), M.pine, x, 3.6, z); wr.rotation.y = a;
   }
   // 작은 선물 더미 & 벤치 대신 눈더미
-  for (let i = 0; i < 6; i++) { const a = R(0, 6.28), r = R(8, 19); const mound = add(hub, new THREE.SphereGeometry(R(1.2, 2.2), 14, 10), M.snow, Math.cos(a) * r, 0, Math.sin(a) * r, 1, .35, 1); if (Math.abs(mound.position.x) < 6 && mound.position.z < 0) mound.visible = false; }
+  for (let i = 0; i < 6; i++) { const a = R(0, 6.28), r = R(8, 19); const mound = add(hub, new THREE.SphereGeometry(R(1.2, 2.2), 14, 10), M.snow, Math.cos(a) * r, 0, Math.sin(a) * r, 1, .35, 1); if (Math.abs(mound.position.x) < 6 && mound.position.z < 0 || Math.hypot(mound.position.x - 12, mound.position.z + 8.6) < 9) mound.visible = false; /* 회전목마(carousel.js) 자리도 비워요 */ }
 
   // HUB 포털
   const portal = makeWreath(6.6, 1.15, [0xff9a2a, 0xa3161f, 0xffe2a0]);
@@ -2676,6 +2676,7 @@ function blockedByBox(x, z, y) {
 }
 function zoneOf(pos) {
   if (window.__bom) { const z = window.__bom.zone(); if (z) return z; }   // 사계절 정거장 · 봄봄월드
+  if (window.__mgr) { const z = window.__mgr.zone(); if (z) return z; }   // 반짝 회전목마
   if (P.surf && P.surf.kite) return 'kite';
   if (P.surf && P.surf.deck) return 'deck';
   if (P.surf && P.surf.stage) return 'stage';
@@ -2699,7 +2700,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { season: '🚂 사계절 정거장', bom: '🌸 봄봄월드', deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { mgr: '🎠 반짝 회전목마', season: '🚂 사계절 정거장', bom: '🌸 봄봄월드', deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -3251,6 +3252,7 @@ function pxLabel(el, key, text) { if (!el) return; el.style.setProperty('--pxi',
 PXI.glassheart = { p: { ...PXI.heart.p, k: '#ff6fa8', p: '#c9efff', P: '#8fd0f2', l: '#ffffff' }, r: PXI.heart.r };   // 유리 하트 데크
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
   { go: 'hub', px: 'tree', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
+  { go: 'mgr', px: 'carousel', ic: '🎠', nm: '회전목마', full: '반짝 회전목마', c1: '#ffe9d2', c2: '#e8708f' },
   { go: 'season', px: 'bom', ic: '🌸', nm: '봄봄월드', full: '사계절 정거장 · 봄봄월드 가는 열차', c1: '#ffe0ec', c2: '#e8749c' },
   { go: 'sea', px: 'wave', ic: '🌊', nm: '눈꽃바다', full: '눈꽃바다 · 해돋이', c1: '#d6f1ff', c2: '#2f7fc8' },
   { go: 'deck', px: 'glassheart', ic: '💗', nm: '하트 데크', full: '유리 하트 데크 · 바다 전망대', c1: '#d8f3ff', c2: '#e889b0' },
@@ -3272,6 +3274,7 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'gallery', px: 'sculpt', ic: '⛄', nm: '눈조각', full: '눈조각 체험장', c1: '#e6f4ff', c2: '#5c9ad2' },
 ];
 function goSpace(key) { if (!SPAWNS[key]) return; if (P.mode === 'bus' && window.busExit) busExit('space'); if (P.mode === 'ride') endRide(true); if (P.mode === 'train' && window.__bom) window.__bom.abort(); if (seatOn) standUp(); if (P.mode === 'intro') $('#intro').hidden = true; P.mode = 'walk'; SPAWNS[key](); $('#menu').hidden = true; canvas.focus(); }
+PXI.carousel = { p: { k: '#8a3a4c', r: '#ff7f9f', w: '#fff3d6', y: '#ffc93a', b: '#e09a52' }, r: ['.....yy.....', '....krrk....', '..kkrwwrkk..', '.krrwwwwrrk.', 'krwwrrrrwwrk', 'kykykykykyyk', '..y......y..', '..y.bb.b.y..', '..ybbbbb.y..', '..y.b..b.y..', 'kkkkkkkkkkkk', '.yryryryryr.'] };   // 반짝 회전목마
 PXI.plaza = { p: { k: '#6a3a22', r: '#ff6f8f', w: '#fff3d6', y: '#ffd400' }, r: ['............', '....rrrr....', '..kkkkkkkk..', '.krrkrrkrrk.', '.k.w.yy.w.k.', '.k..rrrr..k.', '.k.w....w.k.', '.k..yyyy..k.', '.k........k.', '.k........k.', 'kkkkkkkkkkkk', '............'] };   // 트리가 없는 날의 광장 (소원 고리)
 if (!TREEDAY.on) { SPACES[0].px = 'plaza'; SPACES[0].ic = '💗'; }
 SPACES.forEach((sp, i) => { const b = document.createElement('button'); b.className = 'space'; b.dataset.go = sp.go; b.title = (sp.full || sp.nm) + '(으)로 바로 가기'; b.setAttribute('aria-label', (sp.full || sp.nm) + ' 바로 가기'); b.style.setProperty('--c1', sp.c1); b.style.setProperty('--c2', sp.c2); b.style.setProperty('--d', (i * .7) + 's'); b.innerHTML = sp.px ? `<span class="ic px" aria-hidden="true"></span><span class="nm">${sp.nm}</span>` : `<span class="ic" aria-hidden="true">${sp.ic}</span><span class="nm">${sp.nm}</span>`; if (sp.px) b.querySelector('.ic').style.setProperty('--pxi', pxUrl(sp.px)); b.addEventListener('click', () => goSpace(sp.go)); $('#spaceList').appendChild(b); });
@@ -3285,7 +3288,7 @@ let comfort = false; $('#comfort').addEventListener('change', e => { comfort = e
 /* ---------- 배경음악 (구역별 자동 전환) ---------- */
 // v6.8 home 입장·광장(영어 '산타할아버지는 모르신대') · calm 캠핑장·상영관·미술관 · melody 하트곰 숲·하트탕 (가사 없는 멜로디)
 const BGM = { home: 'audio/home_santa_en.mp3', calm: 'audio/calm_campfire.mp3', melody: 'audio/calm_melody.mp3', ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3', toy: 'audio/toy_village_carol.mp3' };
-const BGM_NAMES = { bom: "비발디 사계 '봄' · 오르골", bomq: '덜컹덜컹 긴 터널', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
+const BGM_NAMES = { mgr: '회전목마 왈츠 · 오르골 캐롤', bom: "비발디 사계 '봄' · 오르골", bomq: '덜컹덜컹 긴 터널', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
 // v4.0 눈꽃버스 안 음악: 업로드한 '메리크리스마스'(여자 목소리 캐롤)에서 노래하는 부분만 이어서 반복해요 (초)
 const BUS_SEG = [3.6, 26.2];
 const tracks = {}; let musicOn = false, musicShown = '', musicDuck = 1, volume = .7;
@@ -3296,7 +3299,7 @@ function unlockMusic() { Object.entries(tracks).forEach(([k, tr]) => { tr.a.volu
 function merSong() { const tr = tracks.mermaid; if (!tr) return; try { tr.a.currentTime = 0; } catch (e) {} if (musicOn) { tr.v = Math.max(tr.v, .3); tr.a.play().catch(() => {}); } }
 function musicTick(dt) {
   let want = 'home';
-  const bomM = window.__bom && window.__bom.music();   // 사계절 열차 터널 · 봄봄월드
+  const bomM = window.__bom && window.__bom.music() || window.__mgr && window.__mgr.music();   // 사계절 열차 터널 · 봄봄월드
   if (bomM) want = bomM;
   else if (P.mode === 'bus') want = 'bus';
   else if (P.mode === 'ride' && TOYV.music) want = 'toy';   // v4.9 목각인형 마을을 지날 땐 따뜻한 캐롤
@@ -4141,11 +4144,11 @@ function peerAvatar(pr) {
   if (!e) { const a = makeAvatar(COATS[Math.abs(ps.cs | 0) % COATS.length]); scene.add(a); const tag = makeNameTag(String(ps.nm || '친구').slice(0, 10), '', 2.8); tag.position.set(0, 2.2, 0); a.add(tag); e = { a, tag, to: new THREE.Vector3(), ry: 0, nm: '' }; peers.set(pr.peer, e); }
   const nm = String(ps.nm || '친구').slice(0, 10); if (nm !== e.nm) { e.nm = nm; e.tag.userData.title = nm; drawLabel(e.tag); }
   if (typeof ps.x === 'number') { e.to.set(ps.x, ps.y, ps.z); e.ry = +ps.ry || 0; if (!e.placed) { e.a.position.copy(e.to); e.placed = true; } }
-  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 15 ? ps.cf | 0 : -1; e.bs = typeof ps.bs === 'string' && ps.bs.length < 90 ? ps.bs : ''; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; e.dh = typeof ps.dh === 'number' && ps.dh >= 0 && ps.dh < 5 && ps.md !== 'walk' ? ps.dh | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0 || e.dh >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; { const ok = window.__note && window.__note.okText, w = typeof ps.kw === 'string' ? [...ps.kw.replace(/\s+/g, ' ').trim()].slice(0, 24).join('') : ''; e.kw = e.kt && w && (!ok || ok(w)) ? w : ''; } return e;
+  e.walk = ps.md === 'walk'; e.fs = ps.md === 'sit' && typeof ps.fs === 'number' && ps.fs >= 0 && ps.fs < 10 ? ps.fs | 0 : -1; e.ig = ps.md === 'sit' && typeof ps.ig === 'number' && ps.ig >= 0 && ps.ig < 12 ? ps.ig | 0 : -1; e.cf = ps.md === 'sit' && typeof ps.cf === 'number' && ps.cf >= 0 && ps.cf < 15 ? ps.cf | 0 : -1; e.bs = typeof ps.bs === 'string' && ps.bs.length < 90 ? ps.bs : ''; e.hs = ps.md === 'sit' && typeof ps.hs === 'number' && ps.hs >= 0 && ps.hs < 12 ? ps.hs | 0 : -1; e.mg = ps.md === 'mgr' && typeof ps.mg === 'number' && ps.mg >= 0 && ps.mg < 9 ? ps.mg | 0 : -1; e.dh = typeof ps.dh === 'number' && ps.dh >= 0 && ps.dh < 5 && ps.md !== 'walk' ? ps.dh | 0 : -1; if (window.__home) window.__home.net(ps.hm, nm); e.cn = ps.md === 'sit' && typeof ps.cn === 'number' && ps.cn >= 0 && ps.cn < 40 ? ps.cn | 0 : -1; if (window.__cinema) window.__cinema.net(ps.tv, nm); e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0 || e.dh >= 0 || e.mg >= 0) && e.a.position.distanceTo(camera.position) < PEER_VIEW; charmSet(e.a, typeof ps.kr === 'number' ? ps.kr : -1); e.sg = ps.sg === 1 ? 1 : 0; e.kt = Array.isArray(ps.kt) && ps.kt.length === 3 && ps.kt.every(v => typeof v === 'number' && isFinite(v)) ? [Math.abs(ps.kt[0] | 0) % 4, Math.max(3, Math.min(90, ps.kt[1])), Math.max(0, Math.min(1.4, ps.kt[2]))] : null; { const ok = window.__note && window.__note.okText, w = typeof ps.kw === 'string' ? [...ps.kw.replace(/\s+/g, ' ').trim()].slice(0, 24).join('') : ''; e.kw = e.kt && w && (!ok || ok(w)) ? w : ''; } return e;
 }
 function pushPresence(force) {
   if (!room) return; const now = performance.now(); if (!force && now - lastPres < 250) return;
-  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, bs: window.__bingsu ? window.__bingsu.pres() : 0, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, kw: window.__kite ? window.__kite.wish() : '', sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1, dh: P.mode !== 'walk' && seatOn && seatOn.dhome != null ? seatOn.dhome : -1 };
+  const pr = { x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), ry: +P.facing.toFixed(2), md: P.mode === 'walk' ? 'walk' : P.mode, fs: window.__fish && window.__fish.ICEFISH.seat ? window.__fish.ICEFISH.seat.fi : -1, ig: P.mode === 'sit' && seatOn && seatOn.slot != null ? seatOn.slot : -1, cf: P.mode === 'sit' && seatOn && seatOn.cafeSlot != null ? seatOn.cafeSlot : -1, bs: window.__bingsu ? window.__bingsu.pres() : 0, mg: window.__mgr ? window.__mgr.pres() : -1, nm: myName, cs: MY_CS, kr: owned.length ? owned[owned.length - 1] : -1, kt: window.__kite ? window.__kite.pres() : 0, kw: window.__kite ? window.__kite.wish() : '', sg: window.__stage ? window.__stage.pres() : 0, cn: P.mode === 'sit' && seatOn && seatOn.cin != null ? seatOn.cin : -1, tv: window.__cinema ? window.__cinema.pres() : 0, rc: window.__dex ? window.__dex.pres() : 0, hm: window.__home ? window.__home.pres() : 0, hs: P.mode !== 'walk' && seatOn && seatOn.homeSlot != null ? seatOn.homeSlot : -1, dh: P.mode !== 'walk' && seatOn && seatOn.dhome != null ? seatOn.dhome : -1 };
   const key = JSON.stringify(pr); if (!force && key === lastPresKey) return; lastPres = now; lastPresKey = key; room.presence(pr).catch(() => {});
 }
 (async () => {
@@ -4158,7 +4161,8 @@ function pushPresence(force) {
 })();
 // 멀리 있는 친구는 그리지 않아요 (사람이 많아도 휴대폰이 버벅이지 않게)
 const PEER_VIEW = 180;
-tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0 || e.dh >= 0) && !far; if (far) { e.a.position.copy(e.to); return; } }
+tickers.push((t, dt) => { pushPresence(false); peers.forEach(e => { if (e.walk !== undefined) { const far = e.to.distanceTo(camera.position) > PEER_VIEW; e.a.visible = (e.walk || e.fs >= 0 || e.ig >= 0 || e.cf >= 0 || e.cn >= 0 || e.hs >= 0 || e.dh >= 0 || e.mg >= 0) && !far; if (far) { e.a.position.copy(e.to); return; } }
+  if (e.mg >= 0 && window.__mgr) { if (!e.seated) { e.seated = true; elfSeat(e.a, true); } window.__mgr.put(e.a, e.mg); return; }
   if (e.dh >= 0 && window.__dinoHome) { const sl = window.__dinoHome.seat(e.dh), lie = sl.kind === 'lie'; e.a.position.copy(sl.pos).add(new THREE.Vector3(0, lie ? .45 : .42, 0)); e.a.rotation.set(lie ? -1.2 : 0, sl.ry, 0); e.dhL = lie; if (e.seated !== !lie) { e.seated = !lie; elfSeat(e.a, !lie); } avPlay(e.a, lie ? 'Idle' : 'Sit', .25); return; } if (e.dhL) { e.dhL = false; e.a.rotation.x = 0; }
   if (e.hs >= 0 && window.__home && window.__home.seat(e.hs)) { const sl = window.__home.seat(e.hs); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.cn >= 0 && window.__cinema && window.__cinema.seat(e.cn)) { const sl = window.__cinema.seat(e.cn); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.ig >= 0 && typeof IGLOO_SEATS !== 'undefined' && IGLOO_SEATS[e.ig >> 1]) { const sl = IGLOO_SEATS[e.ig >> 1].slots[e.ig & 1]; e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.cf >= 0 && typeof CAFE !== 'undefined' && (CAFE.seats[e.cf] || window.__bingsu && window.__bingsu.seat(e.cf - 9))) { const sl = CAFE.seats[e.cf] || window.__bingsu.seat(e.cf - 9); e.a.position.copy(sl.pos).add(new THREE.Vector3(Math.sin(sl.ry) * .05, .42, Math.cos(sl.ry) * .05)); e.a.rotation.y = sl.ry; if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.fs >= 0) { if (!e.seated) { e.seated = true; elfSeat(e.a, true); } avPlay(e.a, 'Sit', .25); return; } if (e.seated) { e.seated = false; elfSeat(e.a, false); } avPlay(e.a, e.a.position.distanceTo(e.to) > .15 ? 'Walk' : 'Idle', .25); e.a.position.lerp(e.to, Math.min(1, dt * 8)); let d = e.ry - e.a.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.a.rotation.y += d * Math.min(1, dt * 8); }); });
 
@@ -5458,7 +5462,7 @@ whenS2(() => {
     [[-1, 1], [1, 1.25]].forEach(([s0, k]) => { const p = f.p.clone().addScaledVector(out, 4.6 * k).addScaledVector(sd, s0 * 4.2); p.y = CAMP.c.y; if (CAMPVM.some(v => v.p.distanceTo(p) < 3)) return; plant(p, R(2.2, 3.4)); }); });
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + .2, q = new THREE.Vector3(CAMP.c.x + Math.cos(a) * (CAMP.r - 2.5), CAMP.c.y, CAMP.c.z + Math.sin(a) * (CAMP.r - 2.5)); if (cinD(q.x, q.z) < CIN.r + 1) continue; plant(q, R(3, 5)); }
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .1; if (sledHillD(WINT.c.x + Math.cos(a) * (WINT.r - 4), WINT.c.z + Math.sin(a) * (WINT.r - 4)) < 3) continue; plant(new THREE.Vector3(WINT.c.x + Math.cos(a) * (WINT.r - 4), WINT.c.y, WINT.c.z + Math.sin(a) * (WINT.r - 4)), R(3, 5.5)); }
-  [[-9, 12], [9, 12], [-15, -6], [16, -8]].forEach(([x, z]) => plant(new THREE.Vector3(x, HUB_TOP, z), R(2.2, 3)));
+  [[-9, 12], [9, 12], [-15, -6]].forEach(([x, z]) => plant(new THREE.Vector3(x, HUB_TOP, z), R(2.2, 3)));
 });
 
 // ---------- 가게 패널: 새 상호작용이 먼저 ----------
@@ -6416,7 +6420,7 @@ const XTREES = [];
   const C = CAMP.c, cy = CAMP.c.y;
   const T = (x, y, z, h = 6.5) => { const q = xAvoid(x, y, z); if (!q) return; XTREES.push(TREEDAY.tag(xPlace('xtree', h, x, y, z, RR(0, 6.28)), { k: 'tree', h })); PROP_BLK.push({ x, z, r: h * .17, y }); };
   // HUB 광장 가장자리
-  [[-21, -12], [21, -12], [-21, 12]].forEach(([x, z]) => T(x, HUB_TOP, z, 5.5));
+  [[-21, -12], [15.5, -19.2], [-21, 12]].forEach(([x, z]) => T(x, HUB_TOP, z, 5.5));
   // 별빛 캠핑장 (입구 포털 양옆 + 가장자리)
   [3.19, 4.2, 5.22].forEach(a => T(C.x + Math.cos(a) * 40, cy, C.z + Math.sin(a) * 40, 7));
   // 눈꽃미술관 마당 양끝
@@ -12294,6 +12298,8 @@ window.__dbg = { PETS, dropItem, pzGoAgain, SB2, sbMake, sbPlace, sbRemove, sbTa
 <script src="bingsu.js"></script>
 <!-- 🚂 사계절 정거장 (봄봄월드 bombom.js 는 열차를 탈 때 불러와요) -->
 <script src="season-station.js"></script>
+<!-- 🎠 반짝 회전목마 (루돌프 · 모닥냥 · 순둥하트곰) -->
+<script src="carousel.js"></script>
 <!-- 🍃 대한민국 사계절 풍경 · 트리의 날(12/4~12/25) -->
 <script src="seasons.js"></script>
 <script>if (window.NFT_ON) { ['nft/config.js', 'nft/nft.js'].forEach(src => { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.appendChild(sc); }); }</script>

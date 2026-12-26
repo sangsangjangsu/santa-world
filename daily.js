@@ -259,48 +259,48 @@ css.textContent = `
 #noteBtn.has .ndot{display:block}
 #noteDlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(20,8,10,.45);padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
 #noteDlg[hidden]{display:none}
-#noteDlg .nb{width:min(440px,100%);max-height:min(640px,100%);display:flex;flex-direction:column;background:#fff6ea;color:#4a2326;font-family:var(--body);box-shadow:0 -4px 0 #2b1416,0 4px 0 #2b1416,-4px 0 0 #2b1416,4px 0 0 #2b1416,0 12px 30px rgba(0,0,0,.45);border-radius:2px;overflow:hidden}
-#noteDlg .nbHead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;background:#f2584a;color:#fff}
+#noteDlg .nb{width:min(440px,100%);max-height:min(640px,100%);display:flex;flex-direction:column;background:#fff6ea;color:#4a2326;font-family:var(--body);box-shadow:var(--soft-panel);border-radius:26px;overflow:hidden}
+#noteDlg .nbHead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;background:#f0687c;color:#fff}
 #noteDlg .nbHead h2{margin:0;flex:1;font:700 22px/1 'Gaegu',var(--display);letter-spacing:.02em}
-#noteDlg .nbX{width:32px;height:32px;border:0;background:#fff;color:#2b1416;font:700 16px/1 var(--body);cursor:pointer;box-shadow:0 -2px 0 #2b1416,0 2px 0 #2b1416,-2px 0 0 #2b1416,2px 0 0 #2b1416}
-#noteDlg .nbTabs{display:flex;gap:6px;padding:8px 10px 0;background:#f2584a}
-#noteDlg .nbTabs button{flex:1;border:0;padding:8px 4px 9px;font:700 14px/1.1 var(--body);background:#ffd8cf;color:#7a2a22;cursor:pointer;position:relative}
+#noteDlg .nbX{width:32px;height:32px;border:0;background:#fff;color:#2b1416;font:700 16px/1 var(--body);cursor:pointer;border-radius:999px;box-shadow:var(--soft-key)}
+#noteDlg .nbTabs{display:flex;gap:6px;padding:8px 10px 0;background:#f0687c}
+#noteDlg .nbTabs button{flex:1;border:0;border-radius:14px 14px 0 0;padding:8px 4px 9px;font:700 15px/1.1 var(--display);background:#ffd8cf;color:#7a2a22;cursor:pointer;position:relative}
 #noteDlg .nbTabs button.on{background:#fff6ea;color:#2b1416}
 #noteDlg .nbTabs button i{position:absolute;top:3px;right:5px;width:8px;height:8px;border-radius:50%;background:#ff2e4d;display:none}
 #noteDlg .nbTabs button.has i{display:block}
 #noteDlg .nbBody{overflow:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
 #noteDlg h3{margin:4px 0 8px;font:700 19px/1.15 'Gaegu',var(--display);color:#c8434f}
 #noteDlg p.sub{margin:0 0 10px;font-size:13px;color:#8a5a50;line-height:1.45}
-#noteDlg .task{display:flex;align-items:center;gap:10px;padding:10px;margin:0 0 8px;background:#fff;box-shadow:0 0 0 2px #f1d6c8}
+#noteDlg .task{border-radius:14px;display:flex;align-items:center;gap:10px;padding:10px;margin:0 0 8px;background:#fff;box-shadow:0 0 0 2px #f1d6c8}
 #noteDlg .task .ic{font-size:24px;width:30px;text-align:center}
 #noteDlg .task .tx{flex:1;font-size:14px;line-height:1.35}
 #noteDlg .task .tx small{display:block;color:#a07a6a;font-size:11.5px}
 #noteDlg .task.done{background:#f3fff4;box-shadow:0 0 0 2px #bfe8c8}
 #noteDlg .task.done .tx{color:#3f7a4c;text-decoration:line-through;text-decoration-color:rgba(63,122,76,.5)}
-#noteDlg .go{border:0;padding:7px 10px;font:700 12px/1 var(--body);background:#ffe1cc;color:#2b1416;cursor:pointer;white-space:nowrap;box-shadow:0 -2px 0 #2b1416,0 2px 0 #2b1416,-2px 0 0 #2b1416,2px 0 0 #2b1416}
-#noteDlg .go.red{background:#f2584a;color:#fff}
+#noteDlg .go{border:0;padding:7px 12px;font:700 14px/1 var(--display);background:linear-gradient(180deg,#fffaf6,#ffd9c9);color:#7a3040;cursor:pointer;white-space:nowrap;border-radius:999px;box-shadow:var(--soft-key)}
+#noteDlg .go.red{background:linear-gradient(180deg,#ffa3a8,#ef5a72);color:#fff}
 #noteDlg .go:disabled{opacity:.5;cursor:default}
 #noteDlg .ok{font-size:20px}
-#noteDlg .bar{height:12px;background:#f1d6c8;margin:4px 0 12px;position:relative}
+#noteDlg .bar{height:12px;border-radius:99px;overflow:hidden;background:#f1d6c8;margin:4px 0 12px;position:relative}
 #noteDlg .bar i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,#f2584a 0 10px,#ff7a6a 10px 12px)}
 #noteDlg .stampBig{float:right;margin:-4px 0 0 8px;width:62px;height:62px;border-radius:50%;border:3px solid #e03a4a;color:#e03a4a;display:grid;place-items:center;font:700 15px/1.05 'Gaegu',var(--display);text-align:center;transform:rotate(-12deg);opacity:.9}
-#noteDlg .ncard{padding:10px 12px;margin:0 0 10px;background:#fff;box-shadow:0 0 0 2px #f1d6c8}
-#noteDlg .letter{padding:12px 14px 10px;margin:0 0 10px;position:relative;font-family:'Gaegu','Nanum Pen Script',var(--body);font-size:19px;line-height:1.35;box-shadow:0 0 0 2px var(--lc),0 3px 0 2px rgba(0,0,0,.06)}
+#noteDlg .ncard{border-radius:14px;padding:10px 12px;margin:0 0 10px;background:#fff;box-shadow:0 0 0 2px #f1d6c8}
+#noteDlg .letter{border-radius:14px;padding:12px 14px 10px;margin:0 0 10px;position:relative;font-family:'Gaegu','Nanum Pen Script',var(--body);font-size:19px;line-height:1.35;box-shadow:0 0 0 2px var(--lc),0 3px 0 2px rgba(0,0,0,.06)}
 #noteDlg .letter .meta{display:flex;align-items:center;gap:6px;margin-top:6px;font:12px/1.2 var(--body);color:#8a6a60}
 #noteDlg .letter .meta span{flex:1}
 #noteDlg .letter .meta button{border:0;background:none;cursor:pointer;font:12px/1 var(--body);color:#8a6a60;padding:4px}
 #noteDlg .letter.new::after{content:"NEW";position:absolute;top:-7px;right:8px;background:#ff2e4d;color:#fff;font:700 10px/1 var(--body);padding:3px 5px}
-#noteDlg textarea{width:100%;box-sizing:border-box;min-height:76px;resize:none;border:0;padding:10px 12px;font:19px/1.35 'Gaegu','Nanum Pen Script',var(--body);color:#4a2326;box-shadow:0 0 0 2px var(--lc,#e0608f);background:var(--lb,#fff1f4)}
+#noteDlg textarea{border-radius:14px;width:100%;box-sizing:border-box;min-height:76px;resize:none;border:0;padding:10px 12px;font:19px/1.35 'Gaegu','Nanum Pen Script',var(--body);color:#4a2326;box-shadow:0 0 0 2px var(--lc,#e0608f);background:var(--lb,#fff1f4)}
 #noteDlg .papers{display:flex;gap:8px;margin:8px 0}
-#noteDlg .papers button{width:34px;height:34px;border:0;cursor:pointer;font-size:16px;box-shadow:0 0 0 2px #ddd}
-#noteDlg .papers button.on{box-shadow:0 0 0 3px #2b1416}
+#noteDlg .papers button{border-radius:50%;width:34px;height:34px;border:0;cursor:pointer;font-size:16px;box-shadow:0 0 0 2px #ddd}
+#noteDlg .papers button.on{box-shadow:0 0 0 3px #f0687c}
 #noteDlg .row{display:flex;align-items:center;gap:8px}
 #noteDlg .row .cnt{flex:1;font-size:12px;color:#a07a6a}
 #noteDlg .msg{min-height:18px;font-size:12.5px;color:#c8434f;margin:6px 0 0}
 #noteDlg .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 10px}
 #noteDlg .cal b{font-size:11px;text-align:center;color:#a07a6a;font-weight:700}
 #noteDlg .cal b:first-child{color:#e0608f}
-#noteDlg .cal button{aspect-ratio:1/1.05;border:0;padding:3px 0 0;background:#fff;color:#4a2326;font:700 12px/1 var(--body);cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 0 0 1px #f1d6c8;min-width:0}
+#noteDlg .cal button{border-radius:9px;aspect-ratio:1/1.05;border:0;padding:3px 0 0;background:#fff;color:#4a2326;font:700 12px/1 var(--body);cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 0 0 1px #f1d6c8;min-width:0}
 #noteDlg .cal button.out{visibility:hidden}
 #noteDlg .cal button.today{box-shadow:0 0 0 3px #f2584a}
 #noteDlg .cal button.sel{background:#ffe9e2}
@@ -312,7 +312,7 @@ css.textContent = `
 #noteDlg .ev:last-child{border-bottom:0}
 #noteDlg .ev .t{min-width:62px;color:#c8434f;font-weight:700}
 #noteDlg .legend{font-size:11.5px;color:#a07a6a;margin:-4px 0 10px}
-@media (max-width:700px) and (orientation:portrait), (max-width:520px){
+@media (max-width:700px) and (orientation:portrait), (max-width:520px), (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   #noteBtn::after{content:"수첩"}
   #noteDlg .nb{max-height:100%}
   #noteDlg .nbHead h2{font-size:20px}
@@ -320,19 +320,7 @@ css.textContent = `
 document.head.appendChild(css);
 
 const btn = document.createElement('button'); btn.className = 'btn'; btn.id = 'noteBtn'; btn.type = 'button'; btn.dataset.ic = '📒'; btn.setAttribute('aria-label', '수첩: 오늘의 할 일 · 우체국 · 달력'); btn.textContent = '📒 수첩';
-try { const PXI = g('PXI'); if (PXI && !PXI.note) PXI.note = { p: { k: '#2b1416', r: '#f2584a', R: '#c8434f', w: '#fff6ea', y: '#ffd400', p: '#ff7aa8' }, r: [
-  '............',
-  '.kkkkkkkkkk.',
-  '.kRrrrrrrrk.',
-  '.kRrwwwwwrk.',
-  '.kRrwkkkwrk.',
-  '.kRrwwwwwrk.',
-  '.kRrrrrrrrk.',
-  '.kRrrpprprk.',
-  '.kRrrpppprk.',
-  '.kRrrrpprrk.',
-  '.kkkkkkkkkk.',
-  '............'] }; const pl = g('pxLabel'); if (pl) pl(btn, 'note', '수첩'); } catch (e) {}
+try { const pl = g('pxLabel'); if (pl) pl(btn, 'note', '수첩'); } catch (e) {}
 const dot = document.createElement('span'); dot.className = 'ndot'; btn.appendChild(dot);
 { const ref = document.getElementById('nftBtn'), tr = document.getElementById('tr'); if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else if (tr) tr.appendChild(btn); }
 

@@ -198,11 +198,11 @@ function pop(f0 = 420, vol = .16) { const AC = g('AC'); if (!g('soundOn') || !AC
 const css = document.createElement('style'); css.textContent = `
 #bsDlg{position:fixed;inset:0;z-index:12;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'Gaegu',var(--display);color:#5a2418}
 #bsDlg[hidden],#bsEat[hidden],#bsDlg [hidden]{display:none!important}
-#bsDlg .hd{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:7px 14px 8px;background:rgba(255,253,246,.92);border:3px solid #2b1416;text-align:center;pointer-events:none;word-break:keep-all}
+#bsDlg .hd{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:7px 14px 8px;background:rgba(255,253,246,.92);border:2px solid #f2bcae;border-radius:16px;text-align:center;pointer-events:none;word-break:keep-all}
 #bsDlg .st{display:flex;gap:6px;justify-content:center;font-weight:700;font-size:16px;color:#b89a90}#bsDlg .st span{padding:0 7px 1px;white-space:nowrap}#bsDlg .st .on{background:#ff9ab8;color:#3a1016}#bsDlg .st .ok{color:#3f8a5a}
 #bsDlg .tip{font-weight:700;font-size:20px;line-height:1.2;margin-top:3px}
 #bsDlg .ft{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 8px}#bsDlg .ft>*{pointer-events:auto}
-#bsDlg .pal{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;padding:7px;background:rgba(255,253,246,.92);border:3px solid #2b1416;width:min(660px,100%);box-sizing:border-box}
+#bsDlg .pal{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;padding:7px;background:rgba(255,253,246,.92);border:2px solid #f2bcae;border-radius:16px;width:min(660px,100%);box-sizing:border-box}
 #bsDlg .pal button{min-width:0;padding:1px 0 3px;border:2px solid transparent;border-radius:10px;background:none;font:700 12.5px/1.05 'Gaegu',var(--display);color:#5a2418;cursor:pointer;white-space:nowrap;overflow:hidden;letter-spacing:-.04em}#bsDlg .pal img{display:block;width:100%;max-width:52px;aspect-ratio:1;margin:0 auto -1px;pointer-events:none}
 #bsDlg .pal .lg{font-size:11.5px}#bsDlg .pal button[aria-pressed=true]{background:#ffd9e5;border-color:#ff7aa0}#bsDlg .pal button:active{transform:scale(.92)}
 #bsDlg .row{display:flex;gap:12px;justify-content:center}#bsDlg .btn{font-size:17px;padding:10px 14px;white-space:nowrap}#bsDlg .big{font-size:20px;padding:12px 20px}

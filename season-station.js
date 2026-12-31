@@ -179,7 +179,7 @@ function snowBlocked(x, z, y) {   // 승강장 옆·뒤로 떨어지지 않게
 const LANDS = {
   bom: { on: true, file: 'bombom.js', build: 'BOMBOM_BUILD', x: 6000, ic: '🌸', nm: '봄봄월드', st: '봄봄역', q: 'bombom', mu: 'audio/bombom_spring.mp3', c: ['#fff', '#fff6fa', '#ffe3ee'], tx: '#d8557f', sub: '긴 터널을 지나, 봄이에요', smoke: 0xffc3d8, note: '벚꽃길 · 딸기밭 · 꽃그네',
     t1: '봄으로 가는 긴~ 꽃터널이에요. 나비들이 마중 나왔어요!', t2: '분홍 꽃잎이 날아들어요! 이제 곧 봄이에요!', wow: '우와아~ 봄이에요!', hi: '봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.' },
-  sum: { on: false, file: 'summer.js', build: 'SUMMER_BUILD', x: 12000, ic: '🏖️', nm: '여름여름월드', st: '여름여름역', q: 'summer', mu: 'audio/summer_beach.mp3', c: ['#fff', '#f2fffb', '#c8f6ee'], tx: '#0f9aa0', sub: '긴 터널을 지나, 여름이에요', smoke: 0xffffff, note: '옥빛 바다 · 파라솔 · 시원한 음료',
+  sum: { on: true, file: 'summer.js', build: 'SUMMER_BUILD', x: 12000, ic: '🏖️', nm: '여름여름월드', st: '여름여름역', q: 'summer', mu: 'audio/summer_beach.mp3', c: ['#fff', '#f2fffb', '#c8f6ee'], tx: '#0f9aa0', sub: '긴 터널을 지나, 여름이에요', smoke: 0xffffff, note: '옥빛 바다 · 파라솔 · 시원한 음료',
     t1: '터널이 점점 파래져요…', t2: '우와, 바닷속이에요! 물고기가 창밖을 지나가요!', wow: '우와아~ 바다다! 여름이에요!', hi: '여름여름월드에 도착했어요! 시원한 음료를 들고 파라솔 아래에 누워 보세요.' },
   aut: { on: true, file: 'autumn.js', build: 'AUTUMN_BUILD', x: 18000, ic: '🍁', nm: '가을가을월드', st: '가을가을역', q: 'autumn', mu: 'audio/autumn_wind.mp3', c: ['#fff', '#fffaf0', '#ffe6c4'], tx: '#c8602a', sub: '긴 터널을 지나, 가을이에요', smoke: 0xffd9a8, note: '하늘 그네 · 단풍길 자전거',
     t1: '깜깜하고 긴~ 터널이에요…', t2: '어? 낙엽이 바스락바스락 날아와요!', wow: '우와아~ 가을이에요!', hi: '가을가을월드에 도착했어요! 왼쪽 하늘 그네를 타고 단풍 숲을 내려다본 다음, 자전거로 그 단풍길을 달려 보세요.' },
@@ -213,7 +213,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>#bomFlash{position:fixed;i
 #bomSkip{position:fixed;z-index:8;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);font-size:14px;padding:8px 14px}
 body.onTrain #restBtn,body.onTrain #joy,body.onTrain #jumpBtn,body.onTrain #act,body.onTrain #rideBtn{display:none!important}
 #bomCard{position:fixed;z-index:7;left:50%;top:27%;transform:translate(-50%,-50%) scale(.94);opacity:0;pointer-events:none;text-align:center;transition:opacity .8s,transform 1.2s;color:#fff;font-family:Jua,"Gowun Dodum",sans-serif;--tx:#d8557f;text-shadow:0 0 4px var(--tx),0 3px 0 var(--tx),0 2px 14px var(--tx),0 0 40px var(--tx)}
-#bomCard.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#bomCard b{display:block;font-size:clamp(40px,9vw,84px);font-weight:400;line-height:1.1;letter-spacing:.02em}#bomCard span{font-size:clamp(16px,3.2vw,26px)}
+#bomCard.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#bomCard b{display:block;white-space:nowrap;font-size:clamp(40px,9vw,84px);font-weight:400;line-height:1.1;letter-spacing:.02em}#bomCard span{font-size:clamp(16px,3.2vw,26px)}
 body.onTrain #fade{background:radial-gradient(circle,#1d1830,#07050e)!important}body.inBom #queueChip,body.inBom #auroraChip,body.inBom #nftBtn{display:none!important}
 #goDlg{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(40,20,50,.38);padding:16px}#goDlg[hidden]{display:none}
 #goDlg>div{box-sizing:border-box;width:min(420px,100%);max-height:88vh;overflow:auto;background:#fffaf2;border-radius:28px;padding:18px 16px 16px;box-shadow:0 6px 0 #e2b9a0,0 18px 40px rgba(40,10,40,.35);text-align:center;color:#5a3040;font-family:Jua,"Gowun Dodum",sans-serif}

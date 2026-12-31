@@ -62,7 +62,7 @@ function buildGround() { // 땅: 가까운 곳은 촘촘하게, 먼 언덕은 �
 float gH(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float gN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gH(i), gH(i + vec2(1., 0.)), f.x), mix(gH(i + vec2(0., 1.)), gH(i + vec2(1., 1.)), f.x), f.y); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { float nr = smoothstep(70., 12., length(vViewPosition)); vec4 t = texture2D(gm, vL.xz / 200. + .5); float in1 = smoothstep(99., 94., max(abs(vL.x), abs(vL.z))); float a = t.a * in1;
+  { float nr = smoothstep(70., 12., length(vViewPosition)); vec4 t = texture2D(gm, vec2(vL.x, -vL.z) / 200. + .5); float in1 = smoothstep(99., 94., max(abs(vL.x), abs(vL.z))); float a = t.a * in1;
     float bl = gN(vL.xz * vec2(9., 7.)) * .6 + gN(vL.xz * vec2(23., 19.)) * .4; diffuseColor.rgb *= 1. + (bl - .5) * .5 * nr; diffuseColor.rgb = mix(diffuseColor.rgb, t.rgb * (1. + (gN(vL.xz * 16.) - .5) * .16 * nr), a);
     vec2 cq = vL.xz * 2.3, ci = floor(cq); float ch = gH(ci); vec2 o = cq - ci - .3 - .4 * vec2(gH(ci + 7.), gH(ci + 3.)); float an = ch * 60.; o = mat2(cos(an), -sin(an), sin(an), cos(an)) * o; float pt = smoothstep(.02, -.02, length(o * vec2(1., 1.7)) - .11);
     float dens = .1 + .55 * smoothstep(.35, .75, gN(vL.xz * .16 + 3.)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1., .72, .82), vec3(1., .88, .92), gH(ci + 5.)), pt * step(gH(ci + 9.), dens) * nr * smoothstep(105., 80., length(vL.xz))); }`); };

@@ -178,7 +178,7 @@ function snowBlocked(x, z, y) {   // 승강장 옆·뒤로 떨어지지 않게
 /* ===================================================================== */
 const LANDS = {
   bom: { on: true, file: 'bombom.js', build: 'BOMBOM_BUILD', x: 6000, ic: '🌸', nm: '봄봄월드', st: '봄봄역', q: 'bombom', mu: 'audio/bombom_spring.mp3', c: ['#fff', '#fff6fa', '#ffe3ee'], tx: '#d8557f', sub: '긴 터널을 지나, 봄이에요', smoke: 0xffc3d8, note: '벚꽃길 · 딸기밭 · 꽃그네',
-    t1: '깜깜하고 긴~ 터널이에요…', t2: '어? 어디선가 꽃향기가 나요. 분홍 꽃잎이 날아와요!', wow: '우와아~ 봄이에요!', hi: '봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.' },
+    t1: '봄으로 가는 긴~ 꽃터널이에요. 나비들이 마중 나왔어요!', t2: '분홍 꽃잎이 날아들어요! 이제 곧 봄이에요!', wow: '우와아~ 봄이에요!', hi: '봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.' },
   sum: { on: false, file: 'summer.js', build: 'SUMMER_BUILD', x: 12000, ic: '🏖️', nm: '여름여름월드', st: '여름여름역', q: 'summer', mu: 'audio/summer_beach.mp3', c: ['#fff', '#f2fffb', '#c8f6ee'], tx: '#0f9aa0', sub: '긴 터널을 지나, 여름이에요', smoke: 0xffffff, note: '옥빛 바다 · 파라솔 · 시원한 음료',
     t1: '터널이 점점 파래져요…', t2: '우와, 바닷속이에요! 물고기가 창밖을 지나가요!', wow: '우와아~ 바다다! 여름이에요!', hi: '여름여름월드에 도착했어요! 시원한 음료를 들고 파라솔 아래에 누워 보세요.' },
   aut: { on: false, file: 'autumn.js', build: 'AUTUMN_BUILD', x: 18000, ic: '🍁', nm: '가을가을월드', st: '가을가을역', q: 'autumn', mu: 'audio/autumn_leaves.mp3', c: ['#fff', '#fffaf0', '#ffe6c4'], tx: '#c8602a', sub: '긴 터널을 지나, 가을이에요', smoke: 0xffd9a8, note: '공중 그네 · 단풍길 자전거',
@@ -279,7 +279,7 @@ function rideTick(t, dt) {
   if (leg === 'out2' || leg === 'back2') vm = Math.min(vm, Math.sqrt(2 * 2.1 * left) + .25);
   TR.v += (vm - TR.v) * Math.min(1, dt * (TR.v < vm ? .55 : 2.2)); if (TR.v < 1.2 && left > 4) TR.v = Math.min(1.2, TR.v + dt * .8);
   TR.s += TR.dir * TR.v * dt; place(TR.C, TR.s); seat(dt);
-  if (leg === 'out1') { if (TR.s > SPORT - 26) sayT('tn', '눈산 터널로 들어가요. 꼬옥 잡으세요!', 3.5); fade(sm(SPORT + 9, SPORT + 17, TR.s)); if (left < .6 || TR.s > SPORT + 18) { setTrain('out2'); TR.v = 13; seat(0); setTimeout(() => fade(0), 80); } }
+  if (leg === 'out1') { if (TR.s > SPORT - 26) sayT('tn', TR.to === 'bom' ? '어? 눈산 터널에서 꽃향기가 솔솔 나요!' : '눈산 터널로 들어가요. 꼬옥 잡으세요!', 3.5); fade(sm(SPORT + 9, SPORT + 17, TR.s)); if (left < .6 || TR.s > SPORT + 18) { setTrain('out2'); TR.v = 13; seat(0); setTimeout(() => fade(0), 80); } }
   else if (leg === 'out2') { const e = W.S.exit, k = (TR.s - 24) / (e - 24); W.dark(1 - sm(e - 34, e + 6, TR.s));
     if (k > .1) sayT('long', LANDS[TR.to].t1, 3.5); if (k > .52) sayT('smell', LANDS[TR.to].t2, 4);
     const out = TR.s - e - 3; flashK = out < 0 ? sm(-26, 0, out) * .92 : Math.max(0, .92 * Math.exp(-out / 9) - .01); flash.style.opacity = flashK.toFixed(3);
@@ -294,7 +294,7 @@ function bomStar() { const nm = LANDS[TR.to].nm; let first = false; try { first 
 function whistle(vol = 1) { const c = X.AC; if (!X.soundOn || !c) return; const t = c.currentTime; [[0, .28], [.42, .85]].forEach(([o, d]) => [523, 659, 784].forEach((f, i) => { const q = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 1500; q.type = 'triangle'; q.frequency.setValueAtTime(f * .94, t + o); q.frequency.linearRampToValueAtTime(f, t + o + .08); q.frequency.linearRampToValueAtTime(f * .97, t + o + d); g.gain.setValueAtTime(0, t + o); g.gain.linearRampToValueAtTime(.055 * vol, t + o + .05); g.gain.setValueAtTime(.055 * vol, t + o + d - .1); g.gain.linearRampToValueAtTime(0, t + o + d); q.connect(l).connect(g).connect(X.master); q.start(t + o); q.stop(t + o + d + .05); })); }
 function chime() { const c = X.AC; if (!X.soundOn || !c) return; [0, 2, 4, 5, 7].forEach((n, i) => X.bell(X.NOTES[n % 8] * (i > 3 ? 2 : 1), c.currentTime + i * .11, .13, 2)); }
 let chT = 0, chI = 0; function chug(dt) {
-  const c = X.AC; if (!X.soundOn || !c || TR.v < .4) return; chT -= dt * TR.v; if (chT > 0) return; chT = 1.9; const t = c.currentTime + .01, tn = TR.leg === 'out2' && TR.s < W.S.exit, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noiseB(c); f.type = 'bandpass'; f.frequency.value = (chI % 4 ? 420 : 620) * (tn ? .6 : 1); f.Q.value = .8; const v = (chI++ % 4 ? .05 : .085) * (tn ? 1.5 : 1), d = tn ? .3 : .13; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(f).connect(g).connect(X.master); s.start(t, Math.random(), d + .02);
+  const c = X.AC; if (!X.soundOn || !c || TR.v < .4) return; chT -= dt * TR.v; if (chT > 0) return; chT = 1.9; const t = c.currentTime + .01, tn = TR.leg === 'out2' && TR.s < W.S.exit, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noiseB(c); f.type = 'bandpass'; f.frequency.value = (chI % 4 ? 420 : 620) * (tn ? .6 : 1); f.Q.value = .8; const v = (chI++ % 4 ? .05 : .085) * (tn ? TR.to === 'bom' ? .55 : 1.5 : 1), d = tn ? .3 : .13; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(f).connect(g).connect(X.master); s.start(t, Math.random(), d + .02);
 }
 let nb = null; function noiseB(c) { if (!nb) { nb = c.createBuffer(1, c.sampleRate * 1.5, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nb; }
 
@@ -328,6 +328,6 @@ X.tickers.push((t, dt) => {
 TR.s = S0; place(SC, S0);
 window.__bom = { TR, LANDS, get W() { return W; }, here, pick, visit, board, skip, off, abort, ready, park, swap, blocked: (x, z, y) => x > 3000 ? !!here() && LANDS[here()].W.blocked(x, z, y) : snowBlocked(x, z, y), sat: c => here() && LANDS[here()].W.sat(c), surf: RSURF, inBom, S: { S0, SPORT, SEND }, SC, cars,
   zone: () => here() || (TR.on || P.surf === RSURF ? 'season' : null),
-  music: () => TR.on && TR.leg === 'out1' && TR.s > SPORT - 14 ? 'bomq' : TR.on && TR.leg === 'out2' && TR.s < W.S.exit - 4 ? 'bomq' : here() };
+  music: () => TR.on && TR.leg === 'out1' && TR.s > SPORT - 14 ? TR.to + 'q' : TR.on && TR.leg === 'out2' && TR.s < W.S.exit - 4 ? TR.to + 'q' : here() };
 { const m = /[?&](station|bombom|summer|autumn)(?:=(\w+))?/.exec(location.search); if (m) { const k = Object.keys(LANDS).find(q => LANDS[q].q === m[1]), go = () => { if (P.mode === 'intro') { setTimeout(go, 400); return; } if (!k) X.SPAWNS.season(); else if (m[2] === 'ride') { P.pos.set(7, HUB_TOP, 31); board(k); } else visit(k, true); }; go(); } }
 })();

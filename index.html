@@ -95,7 +95,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #bubble b{font-family:var(--display);color:var(--berry);font-weight:400;margin-right:8px}
 #rideHud{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:var(--panel);border:2px solid #d9a441;box-shadow:inset 0 0 0 2px rgba(255,226,150,.12),0 6px 20px rgba(0,0,0,.4);color:#ffe7b0;width:min(520px,calc(100vw - 32px));box-sizing:border-box}
 #rideHud .spd{font-family:var(--display);font-size:20px;min-width:90px;font-variant-numeric:tabular-nums}
-#candyBtn{white-space:nowrap}body.touch #candyBtn{padding:8px 10px;font-size:14px}
+
 #rideHud .spd small{font-size:12px;color:var(--muted);margin-left:3px}
 #rideHud .bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 #rideHud .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-deep),var(--gold));border-radius:99px}
@@ -383,7 +383,6 @@ body.touch #snowBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 220px)!importa
 <div id="rideHud" hidden>
   <div class="spd"><span id="spd">0</span><small>km/h</small></div>
   <div class="bar"><i id="prog"></i></div>
-  <button class="btn" id="candyBtn">🍭 솜사탕</button>
   <button class="btn" id="exitRide">내리기</button>
 </div>
 <div id="toast"></div>
@@ -2233,7 +2232,7 @@ function closestS(pt) { let best = 0, bd = Infinity; samples.forEach((sm, i) => 
 // 다음 구역 미리보기 아치
 const ZONES = [
   { wp: 27, name: '인어의 바다', sub: '잠깐 멈춰서 물속 구경하기', c: [0x2ad0e0, 0x0a3a8a, 0xc8fff6] },
-  { wp: 28, name: '구름나라', sub: '잠깐 멈춰서 구름 솜사탕 먹기', c: [0xffc8e6, 0xa890ff, 0xffffff] },
+  { wp: 28, name: '구름나라', sub: '분홍빛 솜사탕 구름 사이로', c: [0xffc8e6, 0xa890ff, 0xffffff] },
   { wp: 29, name: '눈사람 마을', sub: '내려서 눈 굴려 눈사람 만들기', c: [0xbfe6ff, 0x5a8acf, 0xffffff] },
   { wp: 30, name: '화덕 피자 하늘', sub: '내려서 피자 점프 · 토핑 5개 모으기', c: [0xff7a1a, 0xa3161f, 0xffe08a] },
 ];
@@ -2404,7 +2403,7 @@ const CLOUD = { c: smAt(28).p.clone(), r: 34 };
   candyCols.forEach((col, i) => { const g = new THREE.Group(); g.position.set(-1.4 + i * 1.4, 1.6, .3); stand.add(g); add(g, new THREE.CylinderGeometry(.05, .05, 1.4, 6), M.fur, 0, .7, 0); add(g, new THREE.SphereGeometry(.55, 16, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 1, emissive: col, emissiveIntensity: .5 }), 0, 1.6, 0, 1, 1.15, 1); });
   for (let i = 0; i < 7; i++) { const col = candyCols[i % 3], p = c.clone().add(new THREE.Vector3(R(-30, 30), R(6, 18), R(-30, 30))); if (!clear(p, 5)) continue; const g = new THREE.Group(); g.position.copy(p); scene.add(g); add(g, new THREE.CylinderGeometry(.25, .25, 7, 8), M.fur, 0, -3.5, 0); add(g, new THREE.SphereGeometry(2.8, 20, 14), new THREE.MeshStandardMaterial({ color: col, roughness: 1, emissive: col, emissiveIntensity: .55 }), 0, 1, 0, 1, 1.2, 1); candies.push({ g, base: p, ph: R(0, 6) }); }
   tickers.push(t => candies.forEach(o => { o.g.position.y = o.base.y + Math.sin(t * .7 + o.ph) * 1.5; o.g.rotation.z = Math.sin(t * .5 + o.ph) * .15; }));
-  const lb = makeLabel('구름 솜사탕 가게', '썰매가 멈추면 솜사탕을 먹어요', 11); lb.position.copy(plat).add(new THREE.Vector3(0, 8, 0)); scene.add(lb); CLOUD.stand = plat.clone().add(new THREE.Vector3(0, 3, 0));
+  const lb = makeLabel('구름 솜사탕 가게', '달콤한 분홍 구름 나라', 11); lb.position.copy(plat).add(new THREE.Vector3(0, 8, 0)); scene.add(lb); CLOUD.stand = plat.clone().add(new THREE.Vector3(0, 3, 0));
 }
 function makeSnowman(sc = 1, hatCol = 0xb3202a) {
   const g = new THREE.Group(), sm = M.snow;
@@ -2779,7 +2778,6 @@ RIDE_MSGS[0].d = 0;
 // 정차 구간: 플레이어 칸이 구역 한가운데에 오도록 멈춰요
 const STOPS = [
   { id: 'water', k: 27, title: '인어의 바다 · 물속 구경', dur: 12 },
-  { id: 'cloud', k: 28, title: '구름나라 · 구름 솜사탕 먹기', dur: 30 },
   // (v2.3) 눈사람 마을 '소원 쓰기' 정차는 대기 라운지 소원 쓰기와 겹쳐서 뺐어요 (사용자 요청)
   { id: 'pizza', k: 30, title: '화덕 피자 하늘 점핑장 · 토핑 5개 모으기', dur: 0 },
 ].map(o => ({ ...o, d: wrapS(wpS[o.k] - (sDock + FRONT_OFF - trainOffsets[PLAYER_CAR + 1])) }));
@@ -2787,7 +2785,7 @@ let bubbleTimer = 0;
 function say(txt, dur = 4.5, who = '산타') { $('#bubbleWho').textContent = who; $('#bubbleText').textContent = txt; $('#bubble').hidden = false; bubbleTimer = dur; }
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 
-function departTrain() { if (ride.withPlayer && !candy) setTimeout(() => { if (P.mode === 'ride' && !candy) takeCandy(Math.floor(Math.random() * 3), true); }, 2600); ride.state = 'running'; ride.t = 0; ride.v = 0; ride.start = ride.s; ride.msgIdx = 0; ride.stopIdx = 0; ride.stop = null; dockNpcs.forEach(a => a.visible = false); }
+function departTrain() { ride.state = 'running'; ride.t = 0; ride.v = 0; ride.start = ride.s; ride.msgIdx = 0; ride.stopIdx = 0; ride.stop = null; dockNpcs.forEach(a => a.visible = false); }
 function boardPlayer(immediate) {
   if (ride.state === 'running' || ride.state === 'stopped') { stopEnd(true); ride.s = sDock + FRONT_OFF; ride.state = 'parked'; }
   ride.withPlayer = true; P.mode = 'ride'; player.visible = false; ride.yaw = 0; ride.pitch = 0;
@@ -2797,7 +2795,7 @@ function boardPlayer(immediate) {
   else { ride.state = 'boarding'; ride.boardT = 3.2; say('어서 오렴! 곧 출발한단다. 3, 2, 1...', 3.2); }
 }
 function endRide(early) {
-  stopEnd(true); candyDrop();
+  stopEnd(true);
   ride.state = 'parked'; ride.s = sDock + FRONT_OFF; ride.countdown = 60; ride.filled = 2;
   const wasPlayer = ride.withPlayer; ride.withPlayer = false; setRiders(ride.filled); dockNpcs.forEach(a => a.visible = true);
   if (wasPlayer) {
@@ -2816,7 +2814,6 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter' && P.mode !== 'selfie' && P.mode !== 'intro') { e.preventDefault(); openChat(); return; }
   if (P.mode === 'selfie') { if (e.code === 'Escape') closeSelfie(); if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if ($('#shot').hidden) shoot(); } return; }
   if (P.mode === 'ride' && ride.state === 'stopped' && (e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); stopKey(); return; }
-  if (P.mode === 'ride' && (ride.state === 'running' || ride.state === 'boarding') && e.code === 'Space') { e.preventDefault(); candyKey(); return; }
   if (seatOn && seatOn.fish && (e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); fishPress(); return; }
   if (seatOn && ['KeyE', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); standUp(); return; }
   keys[e.code] = true;
@@ -2954,12 +2951,10 @@ const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 �
   { go: 'bingsu', px: 'bingsu', ic: '🍧', nm: '팥빙수', full: '눈꽃 팥빙수 카페', c1: '#ffe3ec', c2: '#5fa8e0' },
   { go: 'kite', px: 'kite', ic: '🪁', nm: '연날리기', full: '연날리기 언덕', c1: '#d8f0ff', c2: '#4a90d0' },
   { go: 'stage', px: 'mic', ic: '🎤', nm: '무대', full: '공룡소녀 라이브 무대', c1: '#e3ffe9', c2: '#3aa86a' },
-  { go: 'dinohome', px: 'dinoh', ic: '🦕', nm: '다이노집', full: '다이노걸의 집', c1: '#dff8ec', c2: '#ef7fa8' },
   { go: 'spa', px: 'heart', ic: '💗', nm: '하트탕', full: '눈꽃하트탕', c1: '#ffd3e2', c2: '#e0608f' },
   { go: 'snowgal', px: 'frame', ic: '🖼️', nm: '미술관', full: '눈꽃미술관', c1: '#e3f4ff', c2: '#6aa8d8' },
   { go: 'hall', px: 'gift', ic: '🎁', nm: '라운지', full: '대기 라운지', c1: '#ffc9cf', c2: '#c8434f' },
   { go: 'dock', px: 'sled', ic: '🛷', nm: '승강장', full: '공중 승강장', c1: '#c9dcff', c2: '#4a72b8' },
-  { go: 'candy', px: 'candy', ic: '🍭', nm: '솜사탕', full: '솜사탕 점핑장', c1: '#ffd0ec', c2: '#c0569a' },
   { go: 'winter', px: 'skate', ic: '⛸️', nm: '놀이터', full: '겨울 놀이터·가게 거리', c1: '#c8eef5', c2: '#3b8fa8' },
   { go: 'camp', px: 'tent', ic: '🏕️', nm: '캠핑장', full: '별빛 캠핑장', c1: '#d6d2ff', c2: '#5b55a8' },
   { go: 'cinema', px: 'film', ic: '🎬', nm: '상영관', full: '별빛 야외 상영관', c1: '#ffe3c2', c2: '#c0602a' },
@@ -2981,7 +2976,7 @@ let comfort = false; $('#comfort').addEventListener('change', e => { comfort = e
 /* ---------- 배경음악 (구역별 자동 전환) ---------- */
 // v6.8 home 입장·광장(영어 '산타할아버지는 모르신대') · calm 캠핑장·상영관·미술관 · melody 하트곰 숲·하트탕 (가사 없는 멜로디)
 const BGM = { home: 'audio/home_santa_en.mp3', calm: 'audio/calm_campfire.mp3', melody: 'audio/calm_melody.mp3', ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3', toy: 'audio/toy_village_carol.mp3' };
-const BGM_NAMES = { mgr: '회전목마 왈츠 · 오르골 캐롤', bom: "비발디 사계 '봄' · 오르골", bomq: '덜컹덜컹 긴 터널', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
+const BGM_NAMES = { mgr: '회전목마 왈츠 · 오르골 캐롤', bom: "비발디 사계 '봄' · 오르골", bomq: '봄으로 가는 꽃터널 · 하프와 새소리', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
 // v4.0 눈꽃버스 안 음악: 업로드한 '메리크리스마스'(여자 목소리 캐롤)에서 노래하는 부분만 이어서 반복해요 (초)
 const BUS_SEG = [3.6, 26.2];
 const tracks = {}; let musicOn = false, musicShown = '', musicDuck = 1, volume = .7;
@@ -3525,15 +3520,12 @@ tickers.push((t, dt) => {
     if (s.life <= 0) { scene.remove(s.sp); s.tr.forEach(q => scene.remove(q)); shootStars.splice(i, 1); } }
 });
 
-/* ---------- 정차 구간: 물속 구경 / 구름 솜사탕 / 눈사람 만들기 ---------- */
-const CANDY = [['딸기 솜사탕', 0xffa6d2], ['소다 솜사탕', 0xa6d8ff], ['바나나 솜사탕', 0xffe08a]];
-let candy = null;
+/* ---------- 정차 구간: 물속 구경 / 눈사람 만들기 / 피자 점핑 (타면서 솜사탕 먹기는 사용자 요청으로 뺐어요) ---------- */
 function stopBtn(label, fn, primary) { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label; b.addEventListener('click', fn); $('#stopBody').append(b); return b; }
 function stopUi() {
   const st = ride.stop; if (!st) return; $('#stopUi').hidden = false; $('#stopTitle').textContent = st.title; $('#stopBody').textContent = '';
   $('#stopGo').textContent = st.id === 'snow' ? '그냥 출발' : st.id === 'pizza' ? '🛷 그냥 출발' : '바로 출발';
   if (st.id === 'water') { const p = document.createElement('p'); p.textContent = isTouch ? '화면을 끌어서 물속을 둘러보세요' : '마우스로 끌어서 물속을 둘러보세요'; p.style.cssText = 'font-family:inherit;font-size:13px;color:#ffe7b0'; $('#stopBody').append(p); }
-  if (st.id === 'cloud') { if (!candy) CANDY.forEach(([n, col], i) => stopBtn(n, () => takeCandy(i))); else stopBtn(`🍭 한 입 냠! (${candy.bites}/3)`, biteCandy, true); stopBtn('솜사탕 점핑장에서 놀기', () => { endRide(true); SPAWNS.candy(); say('솜사탕 구름 위에서 통통 뛰어 보렴! 높이 높이~', 4); }); }
   if (st.id === 'snow') stopBtn('소원 쓰고 내려서 눈 굴리기', () => { if (P.mode === 'ride') openWish(); }, true);
   if (st.id === 'pizza') stopBtn('🍕 내려서 점핑하기', () => { if (P.mode === 'ride') disembarkToPizza(); }, true);
 }
@@ -3542,7 +3534,6 @@ function stopBegin(st) {
   const car = cars[PLAYER_CAR];
   if (st.id === 'water' && mermaid) mermaid.hello = false;
   if (st.id === 'water') { ride.focus = mermaid ? mermaid.obj.position : car.position.clone().add(car.getWorldDirection(new THREE.Vector3()).multiplyScalar(14)).add(new THREE.Vector3(0, -2, 0)); say('바닷속 한가운데서 잠깐 멈췄단다. 산호랑 알록달록 물고기 친구들을 구경해 보렴!', 5); }
-  if (st.id === 'cloud') { ride.focus = CLOUD.stand.clone(); say(candy ? '구름 솜사탕 가게에 도착! 들고 있는 솜사탕 마저 먹으렴. 다 같이 냠냠!' : '구름 솜사탕 가게에 도착! 먹고 싶은 맛을 골라 보렴. 골라 들고 다시 출발이다!', 5); cars.forEach(c => c.userData.riders.forEach(r => { if (r && r.userData.kind === 'npc') npcCandy(r); })); }
   if (st.id === 'pizza') { ride.focus = PZ.c.clone(); say('거대한 화덕 피자 하늘이다! 내려서 둥둥 뜬 피자 위를 뛰며 토핑 5개를 모으면 에너지가 가득 찬단다.', 6); }
   if (st.id === 'snow') { ride.focus = SNOW.c.clone(); say('눈사람 마을이다! 소원을 적고 내려서 눈을 굴려 눈사람을 만들어 보자꾸나.', 5.5); }
   sfx('portal'); stopUi();
@@ -3550,7 +3541,6 @@ function stopBegin(st) {
 function stopEnd(silent) {
   if (!ride.stop && silent) { $('#stopUi').hidden = true; return; }
   const st = ride.stop; ride.stop = null; ride.focus = null; $('#stopUi').hidden = true;
-  cars.forEach(c => c.userData.riders.forEach(r => { if (r && r.userData.candy) { r.userData.candy.parent && r.userData.candy.parent.remove(r.userData.candy); r.userData.candy = null; avPlay(r, 'Sit'); } }));
   if (wishOpen && st && st.id === 'snow') closeWish();
   if (!silent && ride.state === 'stopped') { ride.state = 'running'; ride.t = 1.2; say(st && st.id === 'snow' ? '다시 출발! 다음은 화덕 피자 하늘이란다.' : st && st.id === 'pizza' ? (PZ.got >= 5 ? '에너지 충전 완료! 승강장으로 출발이다, 호호호!' : '자, 다시 출발이다! 승강장으로 슝~ 호호호!') : '자, 다시 출발한다! 꽉 잡으렴!', 3.5); }
 }
@@ -3558,49 +3548,9 @@ function stopTick(dt) {
   const st = ride.stop; if (!st) { ride.state = 'running'; return; } ride.stopT += dt;
   if (st.dur) { const left = Math.max(0, 1 - ride.stopT / st.dur); $('#stopBar').style.width = (left * 100).toFixed(1) + '%'; if (ride.stopT >= st.dur && P.mode === 'ride') stopEnd(false); }
   else $('#stopBar').style.width = '100%';
-  if (st.id === 'cloud') cars.forEach(c => c.userData.riders.forEach(r => { if (r && r.userData.candy) avPlay(r, 'Eat'); }));
 }
-function stopKey() { const st = ride.stop; if (!st) return; if (st.id === 'cloud') { if (!candy) takeCandy(Math.floor(Math.random() * 3)); else biteCandy(); } else if (st.id === 'snow') openWish(); else if (st.id === 'pizza') disembarkToPizza(); else stopEnd(false); }
+function stopKey() { const st = ride.stop; if (!st) return; if (st.id === 'snow') openWish(); else if (st.id === 'pizza') disembarkToPizza(); else stopEnd(false); }
 $('#stopGo').addEventListener('click', () => { if (P.mode !== 'ride') reboard(); else stopEnd(false); });
-function makeCandy(col, sc = 1) {
-  const g = new THREE.Group(), m = fluffCandyMat(col);
-  add(g, new THREE.CylinderGeometry(.018 * sc, .018 * sc, .55 * sc, 6), M.fur, 0, -.28 * sc, 0);
-  // v3.3 구름처럼 몽글몽글: 크고 작은 솜뭉치 여러 개 + 보송보송 솜털 껍질 + 은은한 빛무리
-  const puffs = [], N = 17; for (let i = 0; i < N; i++) { const a = i * 2.39996, yy = 1 - i / (N - 1) * 2, rr = Math.sqrt(1 - yy * yy) * .17 * sc, r0 = (.085 + (i % 4) * .016) * sc;
-    const pf = add(g, new THREE.SphereGeometry(r0, 14, 10), m, Math.cos(a) * rr, .13 * sc + yy * .14 * sc, Math.sin(a) * rr * .85); pf.scale.set(1, .9, 1); puffs.push(pf); }
-  puffs.unshift(add(g, new THREE.SphereGeometry(.17 * sc, 16, 12), m, 0, .13 * sc, 0));
-  puffs.forEach(p => fuzz(p, col, 4, .06));
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = .13 * sc; halo.scale.setScalar(.75 * sc); g.add(halo); g.userData.halo = halo;
-  g.userData.puffs = puffs; return g;
-}
-function takeCandy(i, gift) {
-  if (candy) return; const [name, col] = CANDY[i]; const g = makeCandy(col); g.position.set(.58, -.14, -1.25); g.rotation.set(.15, 0, -.3); if (!camera.parent) scene.add(camera); camera.add(g);
-  candy = { g, bites: 0, col, name }; sfx('gift'); avPlay(player, 'Eat');
-  const atCloud = ride.state === 'stopped' && ride.stop && ride.stop.id === 'cloud';
-  if (atCloud) dustBurst(CLOUD.stand.clone(), 50, 3);
-  toast(gift ? `🍭 산타가 ${name}을 건네줬어요!` : `${name}을 받았어요!`);
-  say(gift ? `썰매 타면서 ${name} 먹어 보렴! 🍭 버튼이나 스페이스를 누르면 한 입, 한 입, 한 입!` : `${name}이구나! 달리는 썰매 위에서 한 입씩 먹어 보렴.`, 4.5);
-  candyHud(); stopUi();
-  if (atCloud) setTimeout(() => { if (ride.state === 'stopped' && ride.stop && ride.stop.id === 'cloud' && P.mode === 'ride') stopEnd(false); }, 2600);
-}
-// v3.3 휴대폰 세로 화면에서도 솜사탕이 화면 안에 보이게 (가로 폭에 맞춰 자리 잡기)
-function candyPlace() { if (!candy) return; const d = 1.25, hh = Math.tan(camera.fov * Math.PI / 360) * d, hw = hh * camera.aspect; const port = camera.aspect < 1;
-  candy.g.position.set(Math.min(.58, hw * (port ? .34 : .62)), port ? -hh * .4 : -.14, -d); candy.g.scale.setScalar(port ? Math.min(1, hw / .55) * .95 : 1); candy.g.rotation.z = port ? -.18 : -.3; }
-tickers.push(() => { if (candy) candyPlace(); });
-function candyDrop() { if (candy) { camera.remove(candy.g); candy = null; } candyHud(); }
-function candyHud() { const b = $('#candyBtn'); if (!b) return; b.textContent = candy ? `🍭 한 입 (${candy.bites}/3)` : '🍭 솜사탕'; b.classList.toggle('primary', !!candy); }
-function candyKey() { if (candy) biteCandy(); else takeCandy(Math.floor(Math.random() * 3)); }
-$('#candyBtn').addEventListener('click', e => { e.stopPropagation(); candyKey(); canvas.focus(); });
-function biteCandy() {
-  if (!candy || candy.bites >= 3) return; candy.bites++; const p = candy.g.userData.puffs; const n = Math.ceil(p.length / (4 - candy.bites));
-  for (let k = 0; k < n; k++) { const q = p.pop(); if (q) candy.g.remove(q); }
-  const w = camera.localToWorld(new THREE.Vector3(.3, -.3, -1.1)); for (let k = 0; k < 22; k++) emitDust(w, new THREE.Vector3((Math.random() - .5) * 1.6, Math.random() * 1.2, (Math.random() - .5) * 1.6), 1.1, .2);
-  if (soundOn && AC) { const t = AC.currentTime; bell(NOTES[(candy.bites * 2) % 8], t, .12, .5); bell(NOTES[(candy.bites * 2 + 4) % 8] * 2, t + .07, .08, .4); }
-  candyHud();
-  if (candy.bites >= 3) { toast('냠냠, 세 입에 다 먹었어요! 달콤해~'); say('입안에서 사르르 녹는구나! 더 먹고 싶으면 🍭 버튼을 또 누르렴.', 3.5); const c0 = candy; setTimeout(() => { if (candy === c0) candyDrop(); }, 1400); }
-  else toast(['한 입! 폭신폭신해요', '두 입! 달콤해요'][candy.bites - 1]);
-}
-function npcCandy(r) { const hb = r.userData.handR; const c = makeCandy(pick(CANDY)[1], .8); if (hb) { c.scale.setScalar(1 / ELF_H); c.position.set(0, -.02, .02); hb.add(c); } else { c.position.set(.35, 1.1, .3); r.add(c); } r.userData.candy = c; }
 // 눈사람 섬에 내리기 / 다시 타기
 function disembarkToIsland() {
   P.mode = 'walk'; player.visible = true; $('#rideHud').hidden = true; $('#stopUi').hidden = true; $('#vignette').style.opacity = 0;

@@ -2739,7 +2739,7 @@ function zoneOf(pos) {
   if (Math.hypot(pos.x - H.x, pos.z - H.z) < 140) return pos.y > dockTop - 3 ? 'dock' : 'hall';
   return 'sky';
 }
-const ZONE_NAMES = { mgr: '🎠 반짝 회전목마', season: '🚂 사계절 정거장', bom: '🌸 봄봄월드', deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
+const ZONE_NAMES = { mgr: '🎠 반짝 회전목마', season: '🚂 사계절 정거장', bom: '🌸 봄봄월드', sum: '🏖 여름여름월드', aut: '🍁 가을가을월드', deck: '💗 유리 하트 데크', seawalk: '🐾 바다 눈길', cinema: '🎬 별빛 야외 상영관', sea: '🌊 눈꽃바다', stage: '🦖 공룡소녀 라이브 무대', dinohome: '🦕 다이노걸의 집', kite: '🪁 연날리기 언덕', bear: '🐻 순둥하트곰 숲', spa: '♨ 눈꽃하트탕', snowgal: '❄ 눈꽃미술관', bus: '🚌 눈꽃버스', gallery: '⛄ 눈조각 체험장', maze: '❄ 눈꽃 미로', pizza: '화덕 피자 하늘 점핑장', winter: '겨울 놀이터 · 가게 거리', candy: '솜사탕 점핑장', camp: '별빛 캠핑장', snowIsland: '눈사람 마을', booth: '가장 커다란 선물상자 포토존', hub: 'HUB 광장', hall: '스노우글로브 대기 라운지', dock: '공중 포털 승강장', sky: '하늘 위', ride: '산타 썰매 롤러코스터' };
 
 function teleport(pos, yaw, after) {
   if (typeof MOUNT !== 'undefined' && MOUNT.on) dismount(true);
@@ -2945,7 +2945,7 @@ function pxLabel(el, key, text) { if (!el) return; el.style.setProperty('--pxi',
 const SPACES = [ // ic 아이콘 · nm 짧은 이름 · full 긴 이름 · c1 동그라미 색 · c2 아래 그림자 색
   { go: 'hub', px: 'tree', ic: '🎄', nm: '광장', full: 'HUB 광장', c1: '#bfe8c8', c2: '#3f9a5c' },
   { go: 'mgr', px: 'carousel', ic: '🎠', nm: '회전목마', full: '반짝 회전목마', c1: '#ffe9d2', c2: '#e8708f' },
-  { go: 'season', px: 'bom', ic: '🌸', nm: '봄봄월드', full: '사계절 정거장 · 봄봄월드 가는 열차', c1: '#ffe0ec', c2: '#e8749c' },
+  { go: 'season', px: 'bom', ic: '🌸', nm: '사계절 열차', full: '사계절 정거장 · 봄 여름 가을 나라로 가는 열차', c1: '#ffe0ec', c2: '#e8749c' },
   { go: 'sea', px: 'wave', ic: '🌊', nm: '눈꽃바다', full: '눈꽃바다 · 해돋이', c1: '#d6f1ff', c2: '#2f7fc8' },
   { go: 'deck', px: 'glassheart', ic: '💗', nm: '하트 데크', full: '유리 하트 데크 · 바다 전망대', c1: '#d8f3ff', c2: '#e889b0' },
   { go: 'bingsu', px: 'bingsu', ic: '🍧', nm: '팥빙수', full: '눈꽃 팥빙수 카페', c1: '#ffe3ec', c2: '#5fa8e0' },
@@ -2976,7 +2976,7 @@ let comfort = false; $('#comfort').addEventListener('change', e => { comfort = e
 /* ---------- 배경음악 (구역별 자동 전환) ---------- */
 // v6.8 home 입장·광장(영어 '산타할아버지는 모르신대') · calm 캠핑장·상영관·미술관 · melody 하트곰 숲·하트탕 (가사 없는 멜로디)
 const BGM = { home: 'audio/home_santa_en.mp3', calm: 'audio/calm_campfire.mp3', melody: 'audio/calm_melody.mp3', ride: 'audio/bgm1_ride_spawn.mp3', cloud: 'audio/cloud_bgm2.mp3', snow: 'audio/bgm3_snowman.mp3', wish: 'audio/bgm4_wish.mp3', mermaid: 'audio/mermaid_song.mp3', bus: 'audio/mermaid_song.mp3', toy: 'audio/toy_village_carol.mp3' };
-const BGM_NAMES = { mgr: '회전목마 왈츠 · 오르골 캐롤', bom: "비발디 사계 '봄' · 오르골", bomq: '봄으로 가는 꽃터널 · 하프와 새소리', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
+const BGM_NAMES = { mgr: '회전목마 왈츠 · 오르골 캐롤', bom: "비발디 사계 '봄' · 오르골", sum: '파도 소리 우쿨렐레', aut: '가을 바람', bomq: '봄으로 가는 꽃터널 · 하프와 새소리', sumq: '덜컹덜컹 긴 터널', autq: '덜컹덜컹 긴 터널', home: "Santa Doesn't Know · 산타할아버지는 모르신대", calm: 'Campfire in the Falling Snow', melody: 'Campfire in the Falling Snow · 잔잔한 멜로디', ride: '산타 썰매 테마', cloud: '구름 솜사탕', snow: '눈사람 굴리기', wish: '새해 소원 쓰기', mermaid: '바다의 노래', bus: '눈꽃버스 캐롤 · 메리크리스마스', toy: '목각인형 마을 캐롤' };
 // v4.0 눈꽃버스 안 음악: 업로드한 '메리크리스마스'(여자 목소리 캐롤)에서 노래하는 부분만 이어서 반복해요 (초)
 const BUS_SEG = [3.6, 26.2];
 const tracks = {}; let musicOn = false, musicShown = '', musicDuck = 1, volume = .7;
@@ -7303,12 +7303,12 @@ function biteChomp(it) {
 }
 // 부스러기 · '냠!' 글자 · 씹는 소리
 const CRUMBS = [], crumbGeo = new THREE.IcosahedronGeometry(.028, 0);
-function crumbs(p, col) { const mt = new THREE.MeshBasicMaterial({ color: col, transparent: true }); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(crumbGeo, mt); m.position.copy(p); m.scale.setScalar(R(.6, 1.4)); scene.add(m); CRUMBS.push({ m, v: new THREE.Vector3(R(-.8, .8), R(.3, 1.4), R(-.8, .8)), t: 0 }); } }
+function crumbs(p, col) { const mt = new THREE.MeshBasicMaterial({ color: col, transparent: true }); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(crumbGeo, mt); m.position.copy(p); m.scale.setScalar(R(.6, 1.4)); (player.parent || scene).add(m); CRUMBS.push({ m, v: new THREE.Vector3(R(-.8, .8), R(.3, 1.4), R(-.8, .8)), t: 0 }); } }
 const NYAM = [];
 function nyam(txt) {
   const tex = canvasTex(256, 128, g => { g.font = 'bold 76px "Jua", "Gowun Dodum", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; { const w = g.measureText(txt).width; if (w > 236) g.font = `bold ${Math.floor(76 * 236 / w)}px "Jua", "Gowun Dodum", sans-serif`; } g.lineWidth = 12; g.strokeStyle = '#5a2a10'; g.strokeText(txt, 128, 66); g.fillStyle = '#ffe27a'; g.fillText(txt, 128, 66); });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false })); sp.scale.set(.6, .3, 1); sp.renderOrder = 9;
-  sp.position.copy(player.localToWorld(new THREE.Vector3(R(-.35, .35), 1.55, .25))); scene.add(sp); NYAM.push({ sp, t: 0 });
+  sp.position.copy(player.localToWorld(new THREE.Vector3(R(-.35, .35), 1.55, .25))); (player.parent || scene).add(sp); NYAM.push({ sp, t: 0 });
 }
 function biteSfx() { if (!soundOn || !AC) return; const t = AC.currentTime;
   [0, .11].forEach((o, j) => { const len = .07, b = AC.createBuffer(1, Math.floor(AC.sampleRate * len), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
@@ -7323,8 +7323,8 @@ tickers.push((t, dt) => {
     it.obj.updateMatrixWorld(true); const sc = it.obj.getWorldScale(_e2).x;
     for (let i = 0; i < 6; i++) { const b = it.bl[i], u = it.biteU.value[i]; if (!b) { u.w = 0; continue; } it.obj.localToWorld(_e1.copy(b.c)); u.set(_e1.x, _e1.y, _e1.z, b.r * sc); }
   }
-  for (let i = CRUMBS.length - 1; i >= 0; i--) { const c = CRUMBS[i]; c.t += dt; c.v.y -= 6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 6; c.m.material.opacity = Math.max(0, 1 - c.t / 1.1); if (c.t > 1.1) { scene.remove(c.m); CRUMBS.splice(i, 1); } }
-  for (let i = NYAM.length - 1; i >= 0; i--) { const n = NYAM[i]; n.t += dt; n.sp.position.y += dt * .7; const s = Math.min(1, n.t * 6); n.sp.scale.set(.6 * s, .3 * s, 1); n.sp.material.opacity = Math.max(0, 1 - Math.max(0, n.t - .5) / .5); if (n.t > 1) { scene.remove(n.sp); n.sp.material.map.dispose(); n.sp.material.dispose(); NYAM.splice(i, 1); } }
+  for (let i = CRUMBS.length - 1; i >= 0; i--) { const c = CRUMBS[i]; c.t += dt; c.v.y -= 6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 6; c.m.material.opacity = Math.max(0, 1 - c.t / 1.1); if (c.t > 1.1) { c.m.removeFromParent(); CRUMBS.splice(i, 1); } }
+  for (let i = NYAM.length - 1; i >= 0; i--) { const n = NYAM[i]; n.t += dt; n.sp.position.y += dt * .7; const s = Math.min(1, n.t * 6); n.sp.scale.set(.6 * s, .3 * s, 1); n.sp.material.opacity = Math.max(0, 1 - Math.max(0, n.t - .5) / .5); if (n.t > 1) { n.sp.removeFromParent(); n.sp.material.map.dispose(); n.sp.material.dispose(); NYAM.splice(i, 1); } }
   // 먹는 동안엔 카메라가 앞쪽 가까이 와서 먹는 모습을 보여 줘요. 걷거나 화면을 끌면 원래대로.
   const moving = Math.abs(joyX) + Math.abs(joyY) > .15 || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight;
   if (EAT.on && (!it || it.kind !== 'food' || moving || dragging || P.mode !== 'walk')) { EAT.on = false; if (EAT.saved && P.mode === 'walk') { camPitch = EAT.saved.p; camDist = EAT.saved.d; } EAT.saved = null; }

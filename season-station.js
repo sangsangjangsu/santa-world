@@ -3,8 +3,10 @@
 //   - 봄봄월드는 따로 떨어진 장면(THREE.Scene)이에요. 산타월드 좌표에서 동쪽으로 6000m 떨어진 곳(BX)을 쓰고,
 //     내 자리 x 가 3000 을 넘으면 그 장면만 그려요 → 휴대폰에서 두 월드를 한꺼번에 그리지 않아요.
 //   - 봄봄월드 파일(bombom.js)과 봄 음악은 승강장 가까이 오거나 표를 끊을 때 처음 불러와요.
-//   - 여름·가을 역을 더할 때: 새 월드 파일이 bombom.js 처럼 { scene, curve, S, at, blocked, tick … } 을 돌려주면 돼요.
-//   - 미리 보기: 주소 뒤 ?station (승강장) · ?bombom (봄봄월드로 바로) · ?bombom=ride (열차 타고 가기)
+//   - 나라는 모두 LANDS 표에 있어요 (봄 bom · 여름 sum · 가을 aut). 새 나라 = 표 한 줄 + bombom.js 처럼 { scene, curve, S, at, blocked, tick … } 을 돌려주는 파일.
+//     어느 역에서든 '열차 타기'를 누르면 행선지를 골라요. 나라마다 x = 6000 · 12000 · 18000 에 떨어져 있고, 내 자리 x 로 어느 나라인지 정해요.
+//     나라 파일이 더 돌려줘도 되는 것: look {strength, threshold, exposure} 빛 · offYaw 내릴 때 바라보는 쪽 · press() 앉아서 스페이스 · enter()/leave() 들어올 때/떠날 때
+//   - 미리 보기: 주소 뒤 ?station (승강장) · ?bombom ?summer ?autumn (나라로 바로) · ?bombom=ride (열차 타고 가기)
 (function () {
 'use strict';
 const U = window.__ui; if (!U || !U.eval || !window.THREE) return;
@@ -139,7 +141,7 @@ const snowG = new THREE.Group(); snowG.name = 'seasonStation'; scene.add(snowG);
   [-6.6, -2.2, 2.2, 6.6].forEach(x => [-2.2, 2.2].forEach(z => { add(snowG, new THREE.CylinderGeometry(.13, .16, RH, 12), CREAM, RX + x, HUB_TOP + RH / 2, RZ + z); add(snowG, new THREE.CylinderGeometry(.24, .28, .3, 12), GOLD, RX + x, HUB_TOP + .15, RZ + z); X.PROP_BLK.push({ x: RX + x, z: RZ + z, r: .42, y: HUB_TOP }); }));
   { const l = []; [-1, 1].forEach(s => { for (let i = 0; i <= 44; i++) l.push(V(RX - RW / 2 + RW * i / 44, RH - .1 - .16 * Math.abs(Math.sin(i / 44 * PI * 6)), RZ + s * 2.95)); }); snowG.add(lightPoints(l, 'warm', .5)); }
   // 역 이름판 (앞뒤로 보여요)
-  const board = texR(1024, 256, c => { const g = c.createLinearGradient(0, 0, 1024, 0); ['#ffd3e2', '#cdeecb', '#ffdcae', '#d6ecff'].forEach((k, i) => g.addColorStop(i / 3, k)); c.fillStyle = g; c.fillRect(0, 0, 1024, 256); c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 984, 216, 40) : c.rect(20, 20, 984, 216); c.fill(); c.fillStyle = '#5a3040'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '112px Jua, "Gowun Dodum", sans-serif'; c.fillText('사계절 정거장', 512, 104); c.font = '44px Jua, "Gowun Dodum", sans-serif'; c.fillStyle = '#c0607f'; c.fillText('다음 역  ▸  봄봄월드', 512, 194); [[96, 0], [212, 1], [812, 2], [928, 3]].forEach(([x, k]) => { c.save(); c.translate(x, 190); emblem(c, k, 32); c.restore(); }); });
+  const board = texR(1024, 256, c => { const g = c.createLinearGradient(0, 0, 1024, 0); ['#ffd3e2', '#cdeecb', '#ffdcae', '#d6ecff'].forEach((k, i) => g.addColorStop(i / 3, k)); c.fillStyle = g; c.fillRect(0, 0, 1024, 256); c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect ? c.roundRect(20, 20, 984, 216, 40) : c.rect(20, 20, 984, 216); c.fill(); c.fillStyle = '#5a3040'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '112px Jua, "Gowun Dodum", sans-serif'; c.fillText('사계절 정거장', 512, 104); c.font = '44px Jua, "Gowun Dodum", sans-serif'; c.fillStyle = '#c0607f'; c.fillText('봄 · 여름 · 가을 나라로 떠나요', 512, 194); [[96, 0], [212, 1], [812, 2], [928, 3]].forEach(([x, k]) => { c.save(); c.translate(x, 190); emblem(c, k, 32); c.restore(); }); });
   board.encoding = THREE.LinearEncoding; const bm = new THREE.MeshBasicMaterial({ map: board });
   [-1, 1].forEach(s => { const m = add(snowG, new THREE.PlaneGeometry(7.2, 1.8), bm, RX, RH + .35, RZ + s * 3.2); m.rotation.y = s > 0 ? 0 : PI; const f = add(snowG, rbox(7.5, 2.1, .16, .1), roofM, RX, RH + .35, RZ + s * 3.09); });
   // 네 계절 시계
@@ -174,61 +176,89 @@ function snowBlocked(x, z, y) {   // 승강장 옆·뒤로 떨어지지 않게
 /* ===================================================================== */
 /*  봄봄월드 불러오기 · 장면 바꾸기                                             */
 /* ===================================================================== */
-const BX = 6000; let W = null, loading = null, cur = scene;
+const LANDS = {
+  bom: { on: true, file: 'bombom.js', build: 'BOMBOM_BUILD', x: 6000, ic: '🌸', nm: '봄봄월드', st: '봄봄역', q: 'bombom', mu: 'audio/bombom_spring.mp3', c: ['#fff', '#fff6fa', '#ffe3ee'], tx: '#d8557f', sub: '긴 터널을 지나, 봄이에요', smoke: 0xffc3d8, note: '벚꽃길 · 딸기밭 · 꽃그네',
+    t1: '깜깜하고 긴~ 터널이에요…', t2: '어? 어디선가 꽃향기가 나요. 분홍 꽃잎이 날아와요!', wow: '우와아~ 봄이에요!', hi: '봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.' },
+  sum: { on: false, file: 'summer.js', build: 'SUMMER_BUILD', x: 12000, ic: '🏖️', nm: '여름여름월드', st: '여름여름역', q: 'summer', mu: 'audio/summer_beach.mp3', c: ['#fff', '#f2fffb', '#c8f6ee'], tx: '#0f9aa0', sub: '긴 터널을 지나, 여름이에요', smoke: 0xffffff, note: '옥빛 바다 · 파라솔 · 시원한 음료',
+    t1: '터널이 점점 파래져요…', t2: '우와, 바닷속이에요! 물고기가 창밖을 지나가요!', wow: '우와아~ 바다다! 여름이에요!', hi: '여름여름월드에 도착했어요! 시원한 음료를 들고 파라솔 아래에 누워 보세요.' },
+  aut: { on: false, file: 'autumn.js', build: 'AUTUMN_BUILD', x: 18000, ic: '🍁', nm: '가을가을월드', st: '가을가을역', q: 'autumn', mu: 'audio/autumn_leaves.mp3', c: ['#fff', '#fffaf0', '#ffe6c4'], tx: '#c8602a', sub: '긴 터널을 지나, 가을이에요', smoke: 0xffd9a8, note: '공중 그네 · 단풍길 자전거',
+    t1: '깜깜하고 긴~ 터널이에요…', t2: '어? 낙엽이 바스락바스락 날아와요!', wow: '우와아~ 가을이에요!', hi: '가을가을월드에 도착했어요! 단풍 구경 떠나 볼까요?' },
+};
+for (const k in LANDS) { const l = LANDS[k]; l.k = k; l.W = null; l.loading = null; }
+const landAt = x => x > 15000 ? 'aut' : x > 9000 ? 'sum' : x > 3000 ? 'bom' : null, here = () => { const k = landAt(P.pos.x); return k && LANDS[k].W ? k : null; };
+let W = null, curK = null;                                         // W: 지금(열차가 달리는) 나라, curK: 지금 그리는 나라 (null = SnowBlossomVillage)
 const pass = X.composer.passes[0], save = { s: 0, t: 0, r: 0 };
-function load() {
-  if (loading) return loading;
-  loading = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'bombom.js'; s.onload = () => ok(); s.onerror = () => { loading = null; s.remove(); no(new Error('bombom.js')); }; document.body.appendChild(s); });
-  if (!X.tracks.bom) { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.src = 'audio/bombom_spring.mp3'; a.volume = 0; X.tracks.bom = { a, v: 0 }; }
-  return loading;
+function load(k = 'bom') {
+  const l = LANDS[k]; if (l.loading) return l.loading;
+  l.loading = new Promise((ok, no) => { const s = document.createElement('script'); s.src = l.file; s.onload = () => ok(); s.onerror = () => { l.loading = null; s.remove(); no(new Error(l.file)); }; document.body.appendChild(s); });
+  if (!X.tracks[k]) { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.src = l.mu; a.volume = 0; X.tracks[k] = { a, v: 0 }; }
+  return l.loading;
 }
-async function ready() { await load(); if (!W) { W = window.BOMBOM_BUILD(X, { V, PI, clamp, lerp, RV, sm, std, rng, rbox, emblem, railway, mountain, carve, portal, mkCurve, sNear, archShape, TW, TS, FL, BX, GOLD, CREAM, IRON, TR }); X.surfaces.push(W.surf); swap(true); try { X.renderer.compile(W.scene, camera); } catch (e) {} swap(false); } return W; }
-function swap(on) {   // on: 봄 장면만 그리기
-  const to = on ? W.scene : scene; if (cur === to) return; cur = to; pass.scene = to; to.add(player);
-  if (on) { save.s = X.bloom.strength; save.t = X.bloom.threshold; X.bloom.strength = .16; X.bloom.threshold = .97; X.renderer.toneMapping = THREE.LinearToneMapping; X.renderer.toneMappingExposure = 1; } else { X.bloom.strength = $('#lowGlow') && $('#lowGlow').checked ? .35 : Math.max(save.s, .85); X.bloom.threshold = save.t; X.renderer.toneMapping = THREE.ACESFilmicToneMapping; }
-  document.body.classList.toggle('inBom', on); if (!on) $('#bomCard').classList.remove('on');
+async function ready(k = 'bom') { const l = LANDS[k]; await load(k); if (!l.W) { const w = l.W = window[l.build](X, { V, PI, clamp, lerp, RV, sm, std, rng, rbox, emblem, railway, mountain, carve, portal, mkCurve, sNear, archShape, TW, TS, FL, BX: l.x, GOLD, CREAM, IRON, TR }); X.surfaces.push(w.surf); const was = curK; swap(k, true); try { X.renderer.compile(w.scene, camera); } catch (e) {} swap(was, true); if (!W) W = w; } return l.W; }
+function swap(k, quiet) {   // 그리는 장면 바꾸기 (k 나라, null 은 산타월드)
+  if (k === true) k = 'bom'; k = k || null; if (curK === k) return; const old = curK; curK = k; const to = k ? LANDS[k].W.scene : scene; pass.scene = to; to.add(player);
+  if (!old) { save.s = X.bloom.strength; save.t = X.bloom.threshold; }
+  if (k) { const q = LANDS[k].W.look || {}; X.bloom.strength = q.strength == null ? .16 : q.strength; X.bloom.threshold = q.threshold == null ? .97 : q.threshold; X.renderer.toneMapping = THREE.LinearToneMapping; X.renderer.toneMappingExposure = q.exposure || 1; } else { X.bloom.strength = $('#lowGlow') && $('#lowGlow').checked ? .35 : Math.max(save.s, .85); X.bloom.threshold = save.t; X.renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+  document.body.classList.toggle('inBom', !!k); for (const q in LANDS) document.body.classList.toggle('land-' + q, q === k); if (!k) $('#bomCard').classList.remove('on');
+  if (quiet) return; if (old && LANDS[old].W.leave) LANDS[old].W.leave(); if (k && LANDS[k].W.enter) LANDS[k].W.enter();
 }
-const inBom = () => P.pos.x > 3000 && !!W;
+const inBom = () => !!here();
 
 /* ===================================================================== */
 /*  타고 가기                                                               */
 /* ===================================================================== */
-// leg: 'out1' 역→눈산 · 'out2' 긴 터널→봄 · 'back1' 봄→터널 · 'back2' 눈산→역
-const TR = { dir: 1, on: false, leg: '', s: S0, v: 0, C: SC, tk: 0, said: {}, yaw0: 0, pitch0: 0, hy: 0, busy: false };
-document.head.insertAdjacentHTML('beforeend', `<style>#bomFlash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fff 0,#fff6fa 45%,#ffe3ee 100%)}
+// leg: 'out1' 역→눈산 · 'out2' 긴 터널→나라(TR.to) · 'back1' 나라(TR.from)→터널 · 'back2' 눈산→역.  나라에서 나라로 갈 땐 back1 → out2
+const TR = { dir: 1, on: false, leg: '', from: null, to: 'bom', s: S0, v: 0, C: SC, tk: 0, said: {}, yaw0: 0, pitch0: 0, hy: 0, busy: false };
+document.head.insertAdjacentHTML('beforeend', `<style>#bomFlash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,var(--f0,#fff) 0,var(--f1,#fff6fa) 45%,var(--f2,#ffe3ee) 100%)}
 #bomSkip{position:fixed;z-index:8;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);font-size:14px;padding:8px 14px}
 body.onTrain #restBtn,body.onTrain #joy,body.onTrain #jumpBtn,body.onTrain #act,body.onTrain #rideBtn{display:none!important}
-#bomCard{position:fixed;z-index:7;left:50%;top:27%;transform:translate(-50%,-50%) scale(.94);opacity:0;pointer-events:none;text-align:center;transition:opacity .8s,transform 1.2s;color:#fff;font-family:Jua,"Gowun Dodum",sans-serif;text-shadow:0 0 4px #d8557f,0 3px 0 #d8557f,0 2px 14px rgba(200,40,100,.9),0 0 40px rgba(220,70,120,.6)}
+#bomCard{position:fixed;z-index:7;left:50%;top:27%;transform:translate(-50%,-50%) scale(.94);opacity:0;pointer-events:none;text-align:center;transition:opacity .8s,transform 1.2s;color:#fff;font-family:Jua,"Gowun Dodum",sans-serif;--tx:#d8557f;text-shadow:0 0 4px var(--tx),0 3px 0 var(--tx),0 2px 14px var(--tx),0 0 40px var(--tx)}
 #bomCard.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#bomCard b{display:block;font-size:clamp(40px,9vw,84px);font-weight:400;line-height:1.1;letter-spacing:.02em}#bomCard span{font-size:clamp(16px,3.2vw,26px)}
-body.onTrain #fade{background:radial-gradient(circle,#1d1830,#07050e)!important}body.inBom #queueChip,body.inBom #auroraChip,body.inBom #nftBtn{display:none!important}</style>`);
-document.body.insertAdjacentHTML('beforeend', '<div id="bomFlash"></div><div id="bomCard"><b>봄봄월드</b><span>긴 터널을 지나, 봄이에요</span></div><button id="bomSkip" class="btn" hidden>도착역으로 바로 가기</button>');
+body.onTrain #fade{background:radial-gradient(circle,#1d1830,#07050e)!important}body.inBom #queueChip,body.inBom #auroraChip,body.inBom #nftBtn{display:none!important}
+#goDlg{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(40,20,50,.38);padding:16px}#goDlg[hidden]{display:none}
+#goDlg>div{box-sizing:border-box;width:min(420px,100%);max-height:88vh;overflow:auto;background:#fffaf2;border-radius:28px;padding:18px 16px 16px;box-shadow:0 6px 0 #e2b9a0,0 18px 40px rgba(40,10,40,.35);text-align:center;color:#5a3040;font-family:Jua,"Gowun Dodum",sans-serif}
+#goDlg h3{margin:0 0 12px;font-size:22px;font-weight:400}#goDlg .go{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:11px 14px;border:0;border-radius:20px;cursor:pointer;text-align:left;font-family:inherit;color:#5a3040;box-shadow:0 4px 0 rgba(120,60,70,.22);font-size:19px}#goDlg .go i{font-style:normal;font-size:30px;line-height:1}#goDlg .go small{display:block;font-size:13.5px;opacity:.8;margin-top:2px}#goDlg .go:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(120,60,70,.22)}#goDlg .x{border:0;background:none;font-family:inherit;font-size:16px;color:#9a6a78;padding:8px 20px;cursor:pointer}</style>`);
+document.body.insertAdjacentHTML('beforeend', '<div id="bomFlash"></div><div id="bomCard"><b>봄봄월드</b><span>긴 터널을 지나, 봄이에요</span></div><button id="bomSkip" class="btn" hidden>도착역으로 바로 가기</button><div id="goDlg" role="dialog" aria-label="행선지 고르기" hidden><div><h3>🚂 어디로 떠날까요?</h3><div class="ls"></div><button class="x">다음에 탈래요</button></div></div>');
 const flash = $('#bomFlash'), card = $('#bomCard'), skipB = $('#bomSkip'), fade = v => { $('#fade').style.opacity = v; }; let flashK = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const sayT = (k, txt, d = 4) => { if (TR.said[k]) return; TR.said[k] = 1; X.say(txt, d, '역장님'); };
+// 행선지 고르기: 어느 역에서든 같은 창
+const goDlg = $('#goDlg'), GOC = { bom: '#ffd9e6', sum: '#c4f1ec', aut: '#ffdfb8', snow: '#dcecff' };
+function pick() {
+  const h = here(), L = Object.keys(LANDS).filter(k => LANDS[k].on && k !== h); if (h) L.push('snow'); if (L.length === 1) return board(L[0]);
+  const ls = goDlg.querySelector('.ls'); ls.textContent = ''; L.forEach(k => { const l = LANDS[k], b = document.createElement('button'); b.className = 'go'; b.style.background = GOC[k]; b.innerHTML = k === 'snow' ? '<i>❄️</i><span>SnowBlossomVillage<small>하얀 눈 나라로 돌아가요</small></span>' : `<i>${l.ic}</i><span>${l.nm}<small>${l.note}</small></span>`; b.addEventListener('click', () => { goDlg.hidden = true; X.canvas.focus(); board(k); }); ls.appendChild(b); });
+  goDlg.hidden = false; ls.firstChild.focus({ preventScroll: true });
+}
+goDlg.addEventListener('click', e => { if (e.target === goDlg || e.target.classList.contains('x')) { goDlg.hidden = true; X.canvas.focus(); } }); addEventListener('keydown', e => { if (!goDlg.hidden) { if (e.code === 'Escape') { goDlg.hidden = true; X.canvas.focus(); } e.stopImmediatePropagation(); } }, true);
+// 나라의 의자(c.bom)에 앉아 있을 때 스페이스·E 는 그 나라가 받아요 (봄은 bombom.js 가 직접 받아요)
+addEventListener('keydown', e => { const s = X.seatOn, k = here(); if (!s || s.bom == null || !k || k === 'bom' || X.wishOpen || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space' || e.code === 'KeyE') { const w = LANDS[k].W; e.stopImmediatePropagation(); if (w.press) { e.preventDefault(); if (!e.repeat) w.press(); } } }, true);
 function setTrain(leg) {
+  if (leg === 'out2') W = LANDS[TR.to].W; else if (leg === 'back1') W = LANDS[TR.from].W;
   const par = leg === 'out2' || leg === 'back1' ? W.scene : scene; par.add(train); TR.leg = leg; TR.C = par === scene ? SC : W.curve; TR.dir = leg === 'back2' ? -1 : 1;
   TR.s = leg === 'out1' ? S0 : leg === 'out2' ? 24 : leg === 'back1' ? W.S.stop : SEND - 1; place(TR.C, TR.s); TR.hy = headYaw(TR.C, TR.s); if (W) W.riding(leg);
 }
 function park() { // 다음 손님을 위해 역에 세워 두기
-  if (TR.on) return; const spring = inBom(); if (spring) { W.scene.add(train); TR.C = W.curve; TR.s = W.S.stop; TR.dir = 1; } else { scene.add(train); TR.C = SC; TR.s = S0; TR.dir = 1; } TR.v = 0; place(TR.C, TR.s); if (W) W.riding('');
+  if (TR.on) return; const k = here(); if (k) W = LANDS[k].W; if (k) { W.scene.add(train); TR.C = W.curve; TR.s = W.S.stop; TR.dir = 1; } else { scene.add(train); TR.C = SC; TR.s = S0; TR.dir = 1; } TR.v = 0; place(TR.C, TR.s); if (W) W.riding('');
 }
-async function board(back) {
-  if (TR.on || TR.busy || P.mode !== 'walk') return; TR.busy = true; whistle(); X.toast(back ? '🚂 SnowBlossomVillage로 돌아가요' : '🚂 봄봄월드행 열차에 타는 중…'); fade(1);
-  try { const t0 = performance.now(); await wait(430); if (!back) { await Promise.race([ready(), wait(15000).then(() => { throw new Error('시간 초과'); })]); await wait(60); } } catch (e) { console.warn('봄봄월드', e); TR.busy = false; fade(0); X.toast('봄봄월드를 불러오지 못했어요. 인터넷을 확인하고 다시 타 주세요'); return; }
+// to: 'bom' · 'sum' · 'aut' · 'snow'
+async function board(to) {
+  if (TR.on || TR.busy || P.mode !== 'walk') return; const from = here(); to = to === true ? 'snow' : to || 'bom'; if (to === from || to === 'snow' && !from) return; const land = LANDS[to] || null, back = !!from; TR.busy = true; whistle(); X.toast(land ? `🚂 ${land.nm}행 열차에 타는 중…` : '🚂 SnowBlossomVillage로 돌아가요'); fade(1);
+  try { await wait(430); if (land) { await Promise.race([ready(to), wait(20000).then(() => { throw new Error('시간 초과'); })]); await wait(60); } } catch (e) { console.warn('사계절 열차', e); TR.busy = false; fade(0); X.toast(`${land.nm}를 불러오지 못했어요. 인터넷을 확인하고 다시 타 주세요`); return; }
   if (P.mode !== 'walk') { TR.busy = false; fade(0); return; }
   if (X.MOUNT.on) X.dismount(true); if (X.SK.on) X.skateOff(); X.dropItem();
-  P.mode = 'train'; TR.on = true; TR.v = 0; TR.said = {}; TR.busy = false; setTrain(back ? 'back1' : 'out1'); X.yaw = 0; X.pitch = .2; $('#act').hidden = true; $('#bubble').hidden = true; document.body.classList.add('onTrain'); skipB.hidden = false; skipB.textContent = back ? 'SnowBlossomVillage 역으로 바로 가기' : '봄봄역으로 바로 가기';
+  P.mode = 'train'; TR.on = true; TR.v = 0; TR.said = {}; TR.busy = false; TR.from = from; TR.to = land ? to : null; setTrain(back ? 'back1' : 'out1'); X.yaw = 0; X.pitch = .2; $('#act').hidden = true; $('#bubble').hidden = true; document.body.classList.add('onTrain'); skipB.hidden = false; skipB.textContent = land ? land.st + '으로 바로 가기' : 'SnowBlossomVillage 역으로 바로 가기'; if (land) dress(land);
   player.userData.seatedPose = true; X.elfSeat(player, true); X.avPlay(player, 'Sit', 0); seat(0); X.dEvt('bom');
-  setTimeout(() => fade(0), 150); whistle(.5); sayT('go', back ? 'SnowBlossomVillage행 사계절 열차, 출발합니다~ 뿌우!' : '봄봄월드행 사계절 열차, 출발합니다~ 뿌우! 긴 터널을 지나갈 거예요.', 5);
+  setTimeout(() => fade(0), 150); whistle(.5); sayT('go', land ? land.nm + '행 사계절 열차, 출발합니다~ 뿌우! 긴 터널을 지나갈 거예요.' : 'SnowBlossomVillage행 사계절 열차, 출발합니다~ 뿌우!', 5);
 }
+function dress(l) { ['--f0', '--f1', '--f2'].forEach((v, i) => flash.style.setProperty(v, l.c[i])); card.style.setProperty('--tx', l.tx); card.querySelector('b').textContent = l.nm; card.querySelector('span').textContent = l.sub; }
 function off(jump) { // 내리기
-  const spring = TR.leg === 'out2' || TR.leg === 'back1'; TR.on = false; P.mode = 'walk'; player.userData.seatedPose = false; X.elfSeat(player, false); X.avPlay(player, 'Idle', .1); window.__camO = null; document.body.classList.remove('onTrain'); skipB.hidden = true; flashK = 0; flash.style.opacity = 0; P.vy = 0; player.rotation.x = 0;
-  if (W) W.dark(0); X.renderer.toneMappingExposure = 1; if (jump) return;
-  if (spring) { P.pos.copy(W.off); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.', 6.5, '역장님'); }
-  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('SnowBlossomVillage에 돌아왔어요! 봄이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
+  const land = TR.leg === 'out2' ? LANDS[TR.to] : null; TR.on = false; P.mode = 'walk'; player.userData.seatedPose = false; X.elfSeat(player, false); X.avPlay(player, 'Idle', .1); window.__camO = null; document.body.classList.remove('onTrain'); skipB.hidden = true; flashK = 0; flash.style.opacity = 0; P.vy = 0; player.rotation.x = 0;
+  if (W) W.dark(0); if (jump) return;
+  if (land) { P.pos.copy(W.off); P.facing = W.offYaw == null ? PI : W.offYaw; X.yaw = P.facing + PI; X.pitch = .16; X.dist = 6.6; X.say(land.hi, 6.5, '역장님'); }
+  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('SnowBlossomVillage에 돌아왔어요! 다른 계절이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
   P.surf = null; P.onGround = true; X.canvas.focus(); X.sfx('gift');
 }
-async function skip() { if (!TR.on || TR.busy) return; TR.busy = true; fade(1); await wait(430); if (!TR.on) { TR.busy = false; fade(0); return; } if (TR.leg === 'out1') setTrain('out2'); if (TR.leg === 'back1') setTrain('back2'); TR.v = 0; TR.s = TR.leg === 'out2' ? W.S.stop : S0 + 10; place(TR.C, TR.s); const sp = TR.leg === 'out2'; off(); if (sp) hello(); TR.busy = false; setTimeout(() => fade(0), 150); }
+async function skip() { if (!TR.on || TR.busy) return; TR.busy = true; fade(1); await wait(430); if (!TR.on) { TR.busy = false; fade(0); return; } if (TR.leg === 'out1') setTrain('out2'); else if (TR.leg === 'back1') setTrain(TR.to ? 'out2' : 'back2'); TR.v = 0; TR.s = TR.leg === 'out2' ? W.S.stop : S0 + 10; place(TR.C, TR.s); const sp = TR.leg === 'out2'; off(); if (sp) { hello(); bomStar(); } TR.busy = false; setTimeout(() => fade(0), 150); }
 skipB.addEventListener('click', skip);
 function hello() { card.classList.add('on'); setTimeout(() => card.classList.remove('on'), 3600); }
 // 다른 버튼으로 떠날 때 (바로가기·공연 칩)
@@ -251,14 +281,14 @@ function rideTick(t, dt) {
   TR.s += TR.dir * TR.v * dt; place(TR.C, TR.s); seat(dt);
   if (leg === 'out1') { if (TR.s > SPORT - 26) sayT('tn', '눈산 터널로 들어가요. 꼬옥 잡으세요!', 3.5); fade(sm(SPORT + 9, SPORT + 17, TR.s)); if (left < .6 || TR.s > SPORT + 18) { setTrain('out2'); TR.v = 13; seat(0); setTimeout(() => fade(0), 80); } }
   else if (leg === 'out2') { const e = W.S.exit, k = (TR.s - 24) / (e - 24); W.dark(1 - sm(e - 34, e + 6, TR.s));
-    if (k > .1) sayT('long', '깜깜하고 긴~ 터널이에요…', 3.5); if (k > .52) sayT('smell', '어? 어디선가 꽃향기가 나요. 분홍 꽃잎이 날아와요!', 4);
-    X.renderer.toneMappingExposure = 1; const out = TR.s - e - 3; flashK = out < 0 ? sm(-26, 0, out) * .92 : Math.max(0, .92 * Math.exp(-out / 9) - .01); flash.style.opacity = flashK.toFixed(3);
-    if (out > 0 && !TR.said.wow) { TR.said.wow = 1; X.say('우와아~ 봄이에요!', 4, '모두 함께'); hello(); X.avPlay(player, 'SitCheer', .2); riders.forEach(r => X.avPlay(r, 'SitCheer', .2)); setTimeout(() => { if (TR.on) X.avPlay(player, 'Sit', .5); riders.forEach(r => X.avPlay(r, 'Sit', .5)); }, 4200); whistle(.4); chime(); }
+    if (k > .1) sayT('long', LANDS[TR.to].t1, 3.5); if (k > .52) sayT('smell', LANDS[TR.to].t2, 4);
+    const out = TR.s - e - 3; flashK = out < 0 ? sm(-26, 0, out) * .92 : Math.max(0, .92 * Math.exp(-out / 9) - .01); flash.style.opacity = flashK.toFixed(3);
+    if (out > 0 && !TR.said.wow) { TR.said.wow = 1; X.say(LANDS[TR.to].wow, 4, '모두 함께'); hello(); X.avPlay(player, 'SitCheer', .2); riders.forEach(r => X.avPlay(r, 'SitCheer', .2)); setTimeout(() => { if (TR.on) X.avPlay(player, 'Sit', .5); riders.forEach(r => X.avPlay(r, 'Sit', .5)); }, 4200); whistle(.4); chime(); }
     if (left < .12 || TR.v < .32 && left < 1) { off(); bomStar(); } }
-  else if (leg === 'back1') { fade(sm(W.S.ret + 4, W.S.end - 3, TR.s)); W.dark(0); if (left < 1) { setTrain('back2'); TR.v = 9; seat(0); setTimeout(() => fade(0), 120); sayT('snow', '하얀 눈 나라, SnowBlossomVillage로 돌아왔어요!', 4); } }
+  else if (leg === 'back1') { fade(sm(W.S.ret + 4, W.S.end - 3, TR.s)); W.dark(0); if (left < 1 && TR.to) { setTrain('out2'); TR.v = 13; seat(0); setTimeout(() => fade(0), 80); } else if (left < 1) { setTrain('back2'); TR.v = 9; seat(0); setTimeout(() => fade(0), 120); sayT('snow', '하얀 눈 나라, SnowBlossomVillage로 돌아왔어요!', 4); } }
   else if (left < .15 || TR.v < .32 && left < 1) off();
 }
-function bomStar() { let first = false; try { first = !localStorage.getItem('santaworld.bom'); localStorage.setItem('santaworld.bom', '1'); } catch (e) {} if (first) setTimeout(() => X.starAdd(5, '봄봄월드에 처음 도착'), 1800); }
+function bomStar() { const nm = LANDS[TR.to].nm; let first = false; try { first = !localStorage.getItem('santaworld.' + TR.to); localStorage.setItem('santaworld.' + TR.to, '1'); } catch (e) {} if (first) setTimeout(() => X.starAdd(5, nm + '에 처음 도착'), 1800); }
 
 /* ---------- 소리 ---------- */
 function whistle(vol = 1) { const c = X.AC; if (!X.soundOn || !c) return; const t = c.currentTime; [[0, .28], [.42, .85]].forEach(([o, d]) => [523, 659, 784].forEach((f, i) => { const q = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 1500; q.type = 'triangle'; q.frequency.setValueAtTime(f * .94, t + o); q.frequency.linearRampToValueAtTime(f, t + o + .08); q.frequency.linearRampToValueAtTime(f * .97, t + o + d); g.gain.setValueAtTime(0, t + o); g.gain.linearRampToValueAtTime(.055 * vol, t + o + .05); g.gain.setValueAtTime(.055 * vol, t + o + d - .1); g.gain.linearRampToValueAtTime(0, t + o + d); q.connect(l).connect(g).connect(X.master); q.start(t + o); q.stop(t + o + d + .05); })); }
@@ -271,15 +301,19 @@ let nb = null; function noiseB(c) { if (!nb) { nb = c.createBuffer(1, c.sampleRa
 /* ===================================================================== */
 /*  다가가면 뜨는 버튼 · 바로가기 · 매 프레임                                    */
 /* ===================================================================== */
-X.ACT_EXTRA.bomRide = '🚂 봄봄월드로 떠나기'; X.ACT_FN.bomRide = () => board(false); X.ACT_EXTRA.bomBack = '🚂 SnowBlossomVillage로 돌아가기'; X.ACT_FN.bomBack = () => board(true);
-X.ACT_PROBES.unshift(() => { if (!P.onGround || TR.on || TR.busy) return null; if (P.surf === RSURF && P.pos.z > 28.6) return 'bomRide'; if (inBom()) return W.probe(); return null; });
-X.SPAWNS.season = () => { if (inBom()) X.teleport(W.spawn.clone(), 0, () => { P.facing = PI; X.pitch = .2; X.dist = 9; }); else { load().catch(() => {}); X.teleport(V(4.5, HUB_TOP, 21.5), PI, () => { P.facing = 0; X.pitch = .2; X.dist = 10; setTimeout(() => X.say('사계절 정거장이에요! 승강장에서 열차를 타면 긴 터널을 지나 봄봄월드로 가요.', 5.5, '역장님'), 600); }); } };
-let near = 0, mT = 5, ck = 0; const MT = ['봄봄월드행 열차, 언제든 출발해요!', '긴 터널을 지나면 무엇이 보일까요?', '창밖으로 손 내밀면 안 돼요~', '봄에는 벚꽃이 활짝 피어 있대요'];
+X.ACT_EXTRA.bomRide = X.ACT_EXTRA.bomBack = '🚂 사계절 열차 타기'; X.ACT_FN.bomRide = X.ACT_FN.bomBack = pick;
+X.ACT_PROBES.unshift(() => { if (!P.onGround || TR.on || TR.busy) return null; if (P.surf === RSURF && P.pos.z > 28.6) return 'bomRide'; const k = here(); return k ? LANDS[k].W.probe() : null; });
+const sYaw = w => w.offYaw == null ? PI : w.offYaw, arrive = w => X.teleport(w.spawn.clone(), sYaw(w) + PI, () => { P.facing = sYaw(w); X.pitch = .2; X.dist = 9; });
+// 나라로 바로 가기 (바로가기 단추 · 주소 ?summer)
+async function visit(k, quiet) { const l = LANDS[k]; if (!l.on || TR.busy) return; TR.busy = true; fade(1); try { await ready(k); arrive(l.W); dress(l); setTimeout(() => { hello(); if (!quiet) X.say(l.hi, 5.5, '역장님'); }, 700); } catch (e) { console.warn(l.nm, e); fade(0); X.toast(`${l.nm}를 불러오지 못했어요. 인터넷을 확인해 주세요`); } TR.busy = false; }
+for (const k in LANDS) if (k !== 'bom') X.SPAWNS[k] = () => visit(k);
+X.SPAWNS.season = () => { const k = here(); if (k) { const w = LANDS[k].W; if (w.leave) w.leave(); arrive(w); } else { load().catch(() => {}); X.teleport(V(4.5, HUB_TOP, 21.5), PI, () => { P.facing = 0; X.pitch = .2; X.dist = 10; setTimeout(() => X.say('사계절 정거장이에요! 승강장에서 열차를 타면 긴 터널을 지나 다른 계절 나라로 가요.', 5.5, '역장님'), 600); }); } };
+let near = 0, mT = 5, ck = 0; const MT = ['사계절 열차, 언제든 출발해요!', '긴 터널을 지나면 무엇이 보일까요?', '창밖으로 손 내밀면 안 돼요~', '봄에는 벚꽃이 활짝 피어 있대요', '여름 나라엔 옥빛 바다가 있대요'];
 X.tickers.push((t, dt) => {
   try {
     if (TR.on) { rideTick(t, dt); chug(dt); }
-    const b = inBom(); if (W && b !== (cur === W.scene)) { swap(b); if (!TR.on) park(); }
-    if (b) { X.peers.forEach(e => { const p = e.a.position.x > 3000 ? W.scene : scene; if (e.a.parent !== p) p.add(e.a); }); W.tick(t, dt, TR); }
+    const lk = here(), b = !!lk; if (lk !== curK) { swap(lk); if (!TR.on) { if (lk) W = LANDS[lk].W; park(); } }
+    if (b) { X.peers.forEach(e => { const pk = landAt(e.a.position.x), p = pk ? LANDS[pk].W ? LANDS[pk].W.scene : W.scene : scene; if (e.a.parent !== p) p.add(e.a); }); LANDS[lk].W.tick(t, dt, TR); }
     else { X.peers.forEach(e => { if (e.a.parent !== scene && e.a.position.x < 3000) scene.add(e.a); });
       near -= dt; if (near <= 0) { near = .4; const d = Math.hypot(camera.position.x - 20, camera.position.z - 45), v = d < 420 && camera.position.y > -66; if (snowG.visible !== v) { snowG.visible = v; } master.visible = v && d < 160; if (Math.hypot(P.pos.x - 6, P.pos.z - 29) < 13 && P.mode === 'walk') load().catch(() => {}); ck -= .4; if (ck <= 0) { ck = 20; const n = new Date(), m = n.getMinutes(), h = n.getHours(); clockH.forEach(q => { q.rotation.z = -(h + m / 60) / 6 * PI * (Math.abs(q.rotation.y) > 1 ? 1 : 1); }); clockM.forEach(q => { q.rotation.z = -m / 30 * PI; }); } }
       if (master.visible) { mT -= dt; const d = Math.hypot(P.pos.x - master.position.x, P.pos.z - master.position.z); if (d < 12 && !TR.on) { let a = Math.atan2(P.pos.x - master.position.x, P.pos.z - master.position.z) - master.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); master.rotation.y += a * Math.min(1, dt * 3); if (mT <= 0) { mT = 11; X.showBubble(master, MT[Math.floor(Math.random() * MT.length)], '역장님', 4); } } }
@@ -287,13 +321,13 @@ X.tickers.push((t, dt) => {
     if (TR.on) train.visible = true; else if (b) train.visible = true;
     // 바퀴 · 연기
     const v = TR.on ? TR.v : 0; if (v > .01) { wheels.forEach(w => { w.rotation.x += v * dt / w.userData.r; }); const a = wheels[0].rotation.x; rods.forEach(r => { r.position.y = .5 + Math.cos(a) * .2; r.position.z = .55 + Math.sin(a) * .2; }); }
-    if (train.visible) { smokeA -= dt * (v > .3 ? 5.5 : 1.1); if (smokeA <= 0) { smokeA = 1; const q = smoke[smokeI++ % smoke.length], pk = b && Math.random() < .55; cars[0].updateMatrixWorld(true); q.s.position.copy(cars[0].localToWorld(_a.copy(cars[0].userData.stack))); q.l = 1; q.v.set(RV(-.2, .2), RV(1.1, 1.7), RV(-.2, .2)); q.s.material.color.setHex(pk ? 0xffc3d8 : 0xffffff); q.s.visible = true; }
+    if (train.visible) { smokeA -= dt * (v > .3 ? 5.5 : 1.1); if (smokeA <= 0) { smokeA = 1; const q = smoke[smokeI++ % smoke.length], pk = b && Math.random() < .55; cars[0].updateMatrixWorld(true); q.s.position.copy(cars[0].localToWorld(_a.copy(cars[0].userData.stack))); q.l = 1; q.v.set(RV(-.2, .2), RV(1.1, 1.7), RV(-.2, .2)); q.s.material.color.setHex(pk ? LANDS[lk].smoke : 0xffffff); q.s.visible = true; }
       smoke.forEach(q => { if (q.l <= 0) return; q.l -= dt / 2.6; q.s.position.addScaledVector(q.v, dt); q.s.scale.setScalar(.6 + (1 - q.l) * 2.4); q.s.material.opacity = Math.max(0, q.l) * .5 * (b && W.darkK > .5 ? .3 : 1); if (q.l <= 0) q.s.visible = false; }); }
   } catch (e) { console.error('사계절 정거장', e); if (TR.on) { off(true); fade(0); X.SPAWNS.hub(); } }
 });
 TR.s = S0; place(SC, S0);
-window.__bom = { TR, get W() { return W; }, board, skip, off, abort, ready, park, swap, blocked: (x, z, y) => x > 3000 ? !!W && W.blocked(x, z, y) : snowBlocked(x, z, y), sat: c => W && W.sat(c), surf: RSURF, inBom, S: { S0, SPORT, SEND }, SC, cars,
-  zone: () => inBom() ? 'bom' : TR.on || P.surf === RSURF ? 'season' : null,
-  music: () => TR.on && TR.leg === 'out1' && TR.s > SPORT - 14 ? 'bomq' : TR.on && TR.leg === 'out2' && TR.s < W.S.exit - 4 ? 'bomq' : inBom() ? 'bom' : null };
-{ const m = /[?&](station|bombom)(?:=(\w+))?/.exec(location.search); if (m) { const go = async () => { if (P.mode === 'intro') { setTimeout(go, 400); return; } if (m[1] === 'station') { X.SPAWNS.season(); return; } if (m[2] === 'ride') { P.pos.set(7, HUB_TOP, 31); board(false); return; } try { fade(1); await ready(); X.teleport(W.spawn.clone(), 0, () => { P.facing = PI; X.pitch = .2; X.dist = 9; hello(); }); } catch (e) { fade(0); X.toast('봄봄월드를 불러오지 못했어요'); } }; go(); } }
+window.__bom = { TR, LANDS, get W() { return W; }, here, pick, visit, board, skip, off, abort, ready, park, swap, blocked: (x, z, y) => x > 3000 ? !!here() && LANDS[here()].W.blocked(x, z, y) : snowBlocked(x, z, y), sat: c => here() && LANDS[here()].W.sat(c), surf: RSURF, inBom, S: { S0, SPORT, SEND }, SC, cars,
+  zone: () => here() || (TR.on || P.surf === RSURF ? 'season' : null),
+  music: () => TR.on && TR.leg === 'out1' && TR.s > SPORT - 14 ? 'bomq' : TR.on && TR.leg === 'out2' && TR.s < W.S.exit - 4 ? 'bomq' : here() };
+{ const m = /[?&](station|bombom|summer|autumn)(?:=(\w+))?/.exec(location.search); if (m) { const k = Object.keys(LANDS).find(q => LANDS[q].q === m[1]), go = () => { if (P.mode === 'intro') { setTimeout(go, 400); return; } if (!k) X.SPAWNS.season(); else if (m[2] === 'ride') { P.pos.set(7, HUB_TOP, 31); board(k); } else visit(k, true); }; go(); } }
 })();

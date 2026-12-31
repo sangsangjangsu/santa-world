@@ -324,8 +324,8 @@ try { const pl = g('pxLabel'); if (pl) pl(btn, 'note', '수첩'); } catch (e) {}
 const dot = document.createElement('span'); dot.className = 'ndot'; btn.appendChild(dot);
 { const ref = document.getElementById('nftBtn'), tr = document.getElementById('tr'); if (ref && ref.parentNode) ref.parentNode.insertBefore(btn, ref); else if (tr) tr.appendChild(btn); }
 
-const dlg = document.createElement('section'); dlg.id = 'noteDlg'; dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-label', '산타월드 수첩');
-dlg.innerHTML = `<div class="nb"><div class="nbHead"><h2>📒 산타월드 수첩</h2><button class="nbX" type="button" aria-label="닫기">✕</button></div>
+const dlg = document.createElement('section'); dlg.id = 'noteDlg'; dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-label', 'SnowBlossomVillage 수첩');
+dlg.innerHTML = `<div class="nb"><div class="nbHead"><h2>📒 SnowBlossomVillage 수첩</h2><button class="nbX" type="button" aria-label="닫기">✕</button></div>
 <div class="nbTabs"><button type="button" data-t="todo">📝 할 일<i></i></button><button type="button" data-t="post">💌 우체국<i></i></button><button type="button" data-t="cal">📅 달력<i></i></button></div>
 <div class="nbBody"></div></div>`;
 document.body.appendChild(dlg);
@@ -373,7 +373,7 @@ function renderPost() {
   const [lb, lc] = PAPERS[post.paper]; const sentToday = post.sent.filter(s => dk(new Date(s.t)) === today()).length;
   const fresh = post.fresh;
   body.innerHTML = `<h3>💌 편지 우체국</h3>
-  <p class="sub">이름 없이 따뜻한 한마디를 보내요. 산타월드에 놀러 온 다른 친구의 우체통에 다음에 들어올 때 도착해요.</p>
+  <p class="sub">이름 없이 따뜻한 한마디를 보내요. SnowBlossomVillage에 놀러 온 다른 친구의 우체통에 다음에 들어올 때 도착해요.</p>
   <div style="--lc:${lc};--lb:${lb}"><textarea maxlength="${LMAX}" placeholder="오늘도 수고했어. 따뜻한 밤 보내 🎄" aria-label="보낼 한마디"></textarea></div>
   <div class="papers">${PAPERS.map((p, i) => `<button type="button" data-p="${i}" class="${i === post.paper ? 'on' : ''}" style="background:${p[0]}" aria-label="편지지 ${i + 1}">${p[2]}</button>`).join('')}</div>
   <div class="row"><span class="cnt"><b class="len">0</b>/${LMAX} · 오늘 ${sentToday}/${SEND_PER_DAY}통</span><button class="go red send" type="button">💌 이름 없이 보내기</button></div>

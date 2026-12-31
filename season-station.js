@@ -213,19 +213,19 @@ function park() { // 다음 손님을 위해 역에 세워 두기
   if (TR.on) return; const spring = inBom(); if (spring) { W.scene.add(train); TR.C = W.curve; TR.s = W.S.stop; TR.dir = 1; } else { scene.add(train); TR.C = SC; TR.s = S0; TR.dir = 1; } TR.v = 0; place(TR.C, TR.s); if (W) W.riding('');
 }
 async function board(back) {
-  if (TR.on || TR.busy || P.mode !== 'walk') return; TR.busy = true; whistle(); X.toast(back ? '🚂 산타월드로 돌아가요' : '🚂 봄봄월드행 열차에 타는 중…'); fade(1);
+  if (TR.on || TR.busy || P.mode !== 'walk') return; TR.busy = true; whistle(); X.toast(back ? '🚂 SnowBlossomVillage로 돌아가요' : '🚂 봄봄월드행 열차에 타는 중…'); fade(1);
   try { const t0 = performance.now(); await wait(430); if (!back) { await Promise.race([ready(), wait(15000).then(() => { throw new Error('시간 초과'); })]); await wait(60); } } catch (e) { console.warn('봄봄월드', e); TR.busy = false; fade(0); X.toast('봄봄월드를 불러오지 못했어요. 인터넷을 확인하고 다시 타 주세요'); return; }
   if (P.mode !== 'walk') { TR.busy = false; fade(0); return; }
   if (X.MOUNT.on) X.dismount(true); if (X.SK.on) X.skateOff(); X.dropItem();
-  P.mode = 'train'; TR.on = true; TR.v = 0; TR.said = {}; TR.busy = false; setTrain(back ? 'back1' : 'out1'); X.yaw = 0; X.pitch = .2; $('#act').hidden = true; $('#bubble').hidden = true; document.body.classList.add('onTrain'); skipB.hidden = false; skipB.textContent = back ? '산타월드 역으로 바로 가기' : '봄봄역으로 바로 가기';
+  P.mode = 'train'; TR.on = true; TR.v = 0; TR.said = {}; TR.busy = false; setTrain(back ? 'back1' : 'out1'); X.yaw = 0; X.pitch = .2; $('#act').hidden = true; $('#bubble').hidden = true; document.body.classList.add('onTrain'); skipB.hidden = false; skipB.textContent = back ? 'SnowBlossomVillage 역으로 바로 가기' : '봄봄역으로 바로 가기';
   player.userData.seatedPose = true; X.elfSeat(player, true); X.avPlay(player, 'Sit', 0); seat(0); X.dEvt('bom');
-  setTimeout(() => fade(0), 150); whistle(.5); sayT('go', back ? '산타월드행 사계절 열차, 출발합니다~ 뿌우!' : '봄봄월드행 사계절 열차, 출발합니다~ 뿌우! 긴 터널을 지나갈 거예요.', 5);
+  setTimeout(() => fade(0), 150); whistle(.5); sayT('go', back ? 'SnowBlossomVillage행 사계절 열차, 출발합니다~ 뿌우!' : '봄봄월드행 사계절 열차, 출발합니다~ 뿌우! 긴 터널을 지나갈 거예요.', 5);
 }
 function off(jump) { // 내리기
   const spring = TR.leg === 'out2' || TR.leg === 'back1'; TR.on = false; P.mode = 'walk'; player.userData.seatedPose = false; X.elfSeat(player, false); X.avPlay(player, 'Idle', .1); window.__camO = null; document.body.classList.remove('onTrain'); skipB.hidden = true; flashK = 0; flash.style.opacity = 0; P.vy = 0; player.rotation.x = 0;
   if (W) W.dark(0); X.renderer.toneMappingExposure = 1; if (jump) return;
   if (spring) { P.pos.copy(W.off); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.', 6.5, '역장님'); }
-  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('산타월드에 돌아왔어요! 봄이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
+  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('SnowBlossomVillage에 돌아왔어요! 봄이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
   P.surf = null; P.onGround = true; X.canvas.focus(); X.sfx('gift');
 }
 async function skip() { if (!TR.on || TR.busy) return; TR.busy = true; fade(1); await wait(430); if (!TR.on) { TR.busy = false; fade(0); return; } if (TR.leg === 'out1') setTrain('out2'); if (TR.leg === 'back1') setTrain('back2'); TR.v = 0; TR.s = TR.leg === 'out2' ? W.S.stop : S0 + 10; place(TR.C, TR.s); const sp = TR.leg === 'out2'; off(); if (sp) hello(); TR.busy = false; setTimeout(() => fade(0), 150); }
@@ -255,7 +255,7 @@ function rideTick(t, dt) {
     X.renderer.toneMappingExposure = 1; const out = TR.s - e - 3; flashK = out < 0 ? sm(-26, 0, out) * .92 : Math.max(0, .92 * Math.exp(-out / 9) - .01); flash.style.opacity = flashK.toFixed(3);
     if (out > 0 && !TR.said.wow) { TR.said.wow = 1; X.say('우와아~ 봄이에요!', 4, '모두 함께'); hello(); X.avPlay(player, 'SitCheer', .2); riders.forEach(r => X.avPlay(r, 'SitCheer', .2)); setTimeout(() => { if (TR.on) X.avPlay(player, 'Sit', .5); riders.forEach(r => X.avPlay(r, 'Sit', .5)); }, 4200); whistle(.4); chime(); }
     if (left < .12 || TR.v < .32 && left < 1) { off(); bomStar(); } }
-  else if (leg === 'back1') { fade(sm(W.S.ret + 4, W.S.end - 3, TR.s)); W.dark(0); if (left < 1) { setTrain('back2'); TR.v = 9; seat(0); setTimeout(() => fade(0), 120); sayT('snow', '하얀 눈 나라, 산타월드로 돌아왔어요!', 4); } }
+  else if (leg === 'back1') { fade(sm(W.S.ret + 4, W.S.end - 3, TR.s)); W.dark(0); if (left < 1) { setTrain('back2'); TR.v = 9; seat(0); setTimeout(() => fade(0), 120); sayT('snow', '하얀 눈 나라, SnowBlossomVillage로 돌아왔어요!', 4); } }
   else if (left < .15 || TR.v < .32 && left < 1) off();
 }
 function bomStar() { let first = false; try { first = !localStorage.getItem('santaworld.bom'); localStorage.setItem('santaworld.bom', '1'); } catch (e) {} if (first) setTimeout(() => X.starAdd(5, '봄봄월드에 처음 도착'), 1800); }
@@ -271,7 +271,7 @@ let nb = null; function noiseB(c) { if (!nb) { nb = c.createBuffer(1, c.sampleRa
 /* ===================================================================== */
 /*  다가가면 뜨는 버튼 · 바로가기 · 매 프레임                                    */
 /* ===================================================================== */
-X.ACT_EXTRA.bomRide = '🚂 봄봄월드로 떠나기'; X.ACT_FN.bomRide = () => board(false); X.ACT_EXTRA.bomBack = '🚂 산타월드로 돌아가기'; X.ACT_FN.bomBack = () => board(true);
+X.ACT_EXTRA.bomRide = '🚂 봄봄월드로 떠나기'; X.ACT_FN.bomRide = () => board(false); X.ACT_EXTRA.bomBack = '🚂 SnowBlossomVillage로 돌아가기'; X.ACT_FN.bomBack = () => board(true);
 X.ACT_PROBES.unshift(() => { if (!P.onGround || TR.on || TR.busy) return null; if (P.surf === RSURF && P.pos.z > 28.6) return 'bomRide'; if (inBom()) return W.probe(); return null; });
 X.SPAWNS.season = () => { if (inBom()) X.teleport(W.spawn.clone(), 0, () => { P.facing = PI; X.pitch = .2; X.dist = 9; }); else { load().catch(() => {}); X.teleport(V(4.5, HUB_TOP, 21.5), PI, () => { P.facing = 0; X.pitch = .2; X.dist = 10; setTimeout(() => X.say('사계절 정거장이에요! 승강장에서 열차를 타면 긴 터널을 지나 봄봄월드로 가요.', 5.5, '역장님'), 600); }); } };
 let near = 0, mT = 5, ck = 0; const MT = ['봄봄월드행 열차, 언제든 출발해요!', '긴 터널을 지나면 무엇이 보일까요?', '창밖으로 손 내밀면 안 돼요~', '봄에는 벚꽃이 활짝 피어 있대요'];

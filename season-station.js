@@ -181,8 +181,8 @@ const LANDS = {
     t1: '봄으로 가는 긴~ 꽃터널이에요. 나비들이 마중 나왔어요!', t2: '분홍 꽃잎이 날아들어요! 이제 곧 봄이에요!', wow: '우와아~ 봄이에요!', hi: '봄봄월드에 도착했어요! 벚꽃길을 따라 걸어 보세요. 딸기밭이랑 소풍 돗자리, 꽃그네도 있어요.' },
   sum: { on: true, file: 'summer.js', build: 'SUMMER_BUILD', x: 12000, ic: '🏖️', nm: '여름여름월드', st: '여름여름역', q: 'summer', mu: 'audio/summer_beach.mp3', c: ['#fff', '#f2fffb', '#c8f6ee'], tx: '#0f9aa0', sub: '긴 터널을 지나, 여름이에요', smoke: 0xffffff, note: '옥빛 바다 · 파라솔 · 시원한 음료',
     t1: '터널이 점점 파래져요…', t2: '우와, 바닷속이에요! 물고기가 창밖을 지나가요!', wow: '우와아~ 바다다! 여름이에요!', hi: '여름여름월드에 도착했어요! 시원한 음료를 들고 파라솔 아래에 누워 보세요.' },
-  aut: { on: false, file: 'autumn.js', build: 'AUTUMN_BUILD', x: 18000, ic: '🍁', nm: '가을가을월드', st: '가을가을역', q: 'autumn', mu: 'audio/autumn_leaves.mp3', c: ['#fff', '#fffaf0', '#ffe6c4'], tx: '#c8602a', sub: '긴 터널을 지나, 가을이에요', smoke: 0xffd9a8, note: '공중 그네 · 단풍길 자전거',
-    t1: '깜깜하고 긴~ 터널이에요…', t2: '어? 낙엽이 바스락바스락 날아와요!', wow: '우와아~ 가을이에요!', hi: '가을가을월드에 도착했어요! 단풍 구경 떠나 볼까요?' },
+  aut: { on: true, file: 'autumn.js', build: 'AUTUMN_BUILD', x: 18000, ic: '🍁', nm: '가을가을월드', st: '가을가을역', q: 'autumn', mu: 'audio/autumn_wind.mp3', c: ['#fff', '#fffaf0', '#ffe6c4'], tx: '#c8602a', sub: '긴 터널을 지나, 가을이에요', smoke: 0xffd9a8, note: '하늘 그네 · 단풍길 자전거',
+    t1: '깜깜하고 긴~ 터널이에요…', t2: '어? 낙엽이 바스락바스락 날아와요!', wow: '우와아~ 가을이에요!', hi: '가을가을월드에 도착했어요! 왼쪽 하늘 그네를 타고 단풍 숲을 내려다본 다음, 자전거로 그 단풍길을 달려 보세요.' },
 };
 for (const k in LANDS) { const l = LANDS[k]; l.k = k; l.W = null; l.loading = null; }
 const landAt = x => x > 15000 ? 'aut' : x > 9000 ? 'sum' : x > 3000 ? 'bom' : null, here = () => { const k = landAt(P.pos.x); return k && LANDS[k].W ? k : null; };
@@ -308,7 +308,7 @@ const sYaw = w => w.offYaw == null ? PI : w.offYaw, arrive = w => X.teleport(w.s
 async function visit(k, quiet) { const l = LANDS[k]; if (!l.on || TR.busy) return; TR.busy = true; fade(1); try { await ready(k); arrive(l.W); dress(l); setTimeout(() => { hello(); if (!quiet) X.say(l.hi, 5.5, '역장님'); }, 700); } catch (e) { console.warn(l.nm, e); fade(0); X.toast(`${l.nm}를 불러오지 못했어요. 인터넷을 확인해 주세요`); } TR.busy = false; }
 for (const k in LANDS) if (k !== 'bom') X.SPAWNS[k] = () => visit(k);
 X.SPAWNS.season = () => { const k = here(); if (k) { const w = LANDS[k].W; if (w.leave) w.leave(); arrive(w); } else { load().catch(() => {}); X.teleport(V(4.5, HUB_TOP, 21.5), PI, () => { P.facing = 0; X.pitch = .2; X.dist = 10; setTimeout(() => X.say('사계절 정거장이에요! 승강장에서 열차를 타면 긴 터널을 지나 다른 계절 나라로 가요.', 5.5, '역장님'), 600); }); } };
-let near = 0, mT = 5, ck = 0; const MT = ['사계절 열차, 언제든 출발해요!', '긴 터널을 지나면 무엇이 보일까요?', '창밖으로 손 내밀면 안 돼요~', '봄에는 벚꽃이 활짝 피어 있대요', '여름 나라엔 옥빛 바다가 있대요'];
+let near = 0, mT = 5, ck = 0; const MT = ['사계절 열차, 언제든 출발해요!', '긴 터널을 지나면 무엇이 보일까요?', '창밖으로 손 내밀면 안 돼요~', '봄에는 벚꽃이 활짝 피어 있대요', '여름 나라엔 옥빛 바다가 있대요', '가을 나라엔 단풍 숲 위를 나는 그네가 있대요'];
 X.tickers.push((t, dt) => {
   try {
     if (TR.on) { rideTick(t, dt); chug(dt); }

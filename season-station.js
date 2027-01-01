@@ -186,7 +186,7 @@ const LANDS = {
 };
 for (const k in LANDS) { const l = LANDS[k]; l.k = k; l.W = null; l.loading = null; }
 const landAt = x => x > 15000 ? 'aut' : x > 9000 ? 'sum' : x > 3000 ? 'bom' : null, here = () => { const k = landAt(P.pos.x); return k && LANDS[k].W ? k : null; };
-let W = null, curK = null;                                         // W: 지금(열차가 달리는) 나라, curK: 지금 그리는 나라 (null = SnowBlossomVillage)
+let W = null, curK = null;                                         // W: 지금(열차가 달리는) 나라, curK: 지금 그리는 나라 (null = 겨울 나라)
 const pass = X.composer.passes[0], save = { s: 0, t: 0, r: 0 };
 function load(k = 'bom') {
   const l = LANDS[k]; if (l.loading) return l.loading;
@@ -226,7 +226,7 @@ const sayT = (k, txt, d = 4) => { if (TR.said[k]) return; TR.said[k] = 1; X.say(
 const goDlg = $('#goDlg'), GOC = { bom: '#ffd9e6', sum: '#c4f1ec', aut: '#ffdfb8', snow: '#dcecff' };
 function pick() {
   const h = here(), L = Object.keys(LANDS).filter(k => LANDS[k].on && k !== h); if (h) L.push('snow'); if (L.length === 1) return board(L[0]);
-  const ls = goDlg.querySelector('.ls'); ls.textContent = ''; L.forEach(k => { const l = LANDS[k], b = document.createElement('button'); b.className = 'go'; b.style.background = GOC[k]; b.innerHTML = k === 'snow' ? '<i>❄️</i><span>SnowBlossomVillage<small>하얀 눈 나라로 돌아가요</small></span>' : `<i>${l.ic}</i><span>${l.nm}<small>${l.note}</small></span>`; b.addEventListener('click', () => { goDlg.hidden = true; X.canvas.focus(); board(k); }); ls.appendChild(b); });
+  const ls = goDlg.querySelector('.ls'); ls.textContent = ''; L.forEach(k => { const l = LANDS[k], b = document.createElement('button'); b.className = 'go'; b.style.background = GOC[k]; b.innerHTML = k === 'snow' ? '<i>❄️</i><span>겨울 나라<small>하얀 눈 마을 광장으로 가요</small></span>' : `<i>${l.ic}</i><span>${l.nm}<small>${l.note}</small></span>`; b.addEventListener('click', () => { goDlg.hidden = true; X.canvas.focus(); board(k); }); ls.appendChild(b); });
   goDlg.hidden = false; ls.firstChild.focus({ preventScroll: true });
 }
 goDlg.addEventListener('click', e => { if (e.target === goDlg || e.target.classList.contains('x')) { goDlg.hidden = true; X.canvas.focus(); } }); addEventListener('keydown', e => { if (!goDlg.hidden) { if (e.code === 'Escape') { goDlg.hidden = true; X.canvas.focus(); } e.stopImmediatePropagation(); } }, true);
@@ -242,20 +242,20 @@ function park() { // 다음 손님을 위해 역에 세워 두기
 }
 // to: 'bom' · 'sum' · 'aut' · 'snow'
 async function board(to) {
-  if (TR.on || TR.busy || P.mode !== 'walk') return; const from = here(); to = to === true ? 'snow' : to || 'bom'; if (to === from || to === 'snow' && !from) return; const land = LANDS[to] || null, back = !!from; TR.busy = true; whistle(); X.toast(land ? `🚂 ${land.nm}행 열차에 타는 중…` : '🚂 SnowBlossomVillage로 돌아가요'); fade(1);
+  if (TR.on || TR.busy || P.mode !== 'walk') return; const from = here(); to = to === true ? 'snow' : to || 'bom'; if (to === from || to === 'snow' && !from) return; const land = LANDS[to] || null, back = !!from; TR.busy = true; whistle(); X.toast(land ? `🚂 ${land.nm}행 열차에 타는 중…` : '🚂 겨울 나라로 돌아가요'); fade(1);
   try { await wait(430); if (land) { await Promise.race([ready(to), wait(20000).then(() => { throw new Error('시간 초과'); })]); await wait(60); } } catch (e) { console.warn('사계절 열차', e); TR.busy = false; fade(0); X.toast(`${land.nm}를 불러오지 못했어요. 인터넷을 확인하고 다시 타 주세요`); return; }
   if (P.mode !== 'walk') { TR.busy = false; fade(0); return; }
   if (X.MOUNT.on) X.dismount(true); if (X.SK.on) X.skateOff(); X.dropItem();
-  P.mode = 'train'; TR.on = true; TR.v = 0; TR.said = {}; TR.busy = false; TR.from = from; TR.to = land ? to : null; setTrain(back ? 'back1' : 'out1'); X.yaw = 0; X.pitch = .2; $('#act').hidden = true; $('#bubble').hidden = true; document.body.classList.add('onTrain'); skipB.hidden = false; skipB.textContent = land ? land.st + '으로 바로 가기' : 'SnowBlossomVillage 역으로 바로 가기'; if (land) dress(land);
+  P.mode = 'train'; TR.on = true; TR.v = 0; TR.said = {}; TR.busy = false; TR.from = from; TR.to = land ? to : null; setTrain(back ? 'back1' : 'out1'); X.yaw = 0; X.pitch = .2; $('#act').hidden = true; $('#bubble').hidden = true; document.body.classList.add('onTrain'); skipB.hidden = false; skipB.textContent = land ? land.st + '으로 바로 가기' : '겨울 나라 역으로 바로 가기'; if (land) dress(land);
   player.userData.seatedPose = true; X.elfSeat(player, true); X.avPlay(player, 'Sit', 0); seat(0); X.dEvt('bom');
-  setTimeout(() => fade(0), 150); whistle(.5); sayT('go', land ? land.nm + '행 사계절 열차, 출발합니다~ 뿌우! 긴 터널을 지나갈 거예요.' : 'SnowBlossomVillage행 사계절 열차, 출발합니다~ 뿌우!', 5);
+  setTimeout(() => fade(0), 150); whistle(.5); sayT('go', land ? land.nm + '행 사계절 열차, 출발합니다~ 뿌우! 긴 터널을 지나갈 거예요.' : '겨울 나라행 사계절 열차, 출발합니다~ 뿌우!', 5);
 }
 function dress(l) { ['--f0', '--f1', '--f2'].forEach((v, i) => flash.style.setProperty(v, l.c[i])); card.style.setProperty('--tx', l.tx); card.querySelector('b').textContent = l.nm; card.querySelector('span').textContent = l.sub; }
 function off(jump) { // 내리기
   const land = TR.leg === 'out2' ? LANDS[TR.to] : null; TR.on = false; P.mode = 'walk'; player.userData.seatedPose = false; X.elfSeat(player, false); X.avPlay(player, 'Idle', .1); window.__camO = null; document.body.classList.remove('onTrain'); skipB.hidden = true; flashK = 0; flash.style.opacity = 0; P.vy = 0; player.rotation.x = 0;
   if (W) W.dark(0); if (jump) return;
   if (land) { P.pos.copy(W.off); P.facing = W.offYaw == null ? PI : W.offYaw; X.yaw = P.facing + PI; X.pitch = .16; X.dist = 6.6; X.say(land.hi, 6.5, '역장님'); }
-  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('SnowBlossomVillage에 돌아왔어요! 다른 계절이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
+  else { P.pos.set(4.5, HUB_TOP, 28.1); P.facing = PI; X.yaw = 0; X.pitch = .16; X.dist = 6.6; X.say('겨울 나라에 돌아왔어요! 다른 계절이 보고 싶으면 언제든 또 타러 오세요.', 5, '역장님'); setTimeout(park, 200); }
   P.surf = null; P.onGround = true; X.canvas.focus(); X.sfx('gift');
 }
 async function skip() { if (!TR.on || TR.busy) return; TR.busy = true; fade(1); await wait(430); if (!TR.on) { TR.busy = false; fade(0); return; } if (TR.leg === 'out1') setTrain('out2'); else if (TR.leg === 'back1') setTrain(TR.to ? 'out2' : 'back2'); TR.v = 0; TR.s = TR.leg === 'out2' ? W.S.stop : S0 + 10; place(TR.C, TR.s); const sp = TR.leg === 'out2'; off(); if (sp) { hello(); bomStar(); } TR.busy = false; setTimeout(() => fade(0), 150); }
@@ -285,7 +285,7 @@ function rideTick(t, dt) {
     const out = TR.s - e - 3; flashK = out < 0 ? sm(-26, 0, out) * .92 : Math.max(0, .92 * Math.exp(-out / 9) - .01); flash.style.opacity = flashK.toFixed(3);
     if (out > 0 && !TR.said.wow) { TR.said.wow = 1; X.say(LANDS[TR.to].wow, 4, '모두 함께'); hello(); X.avPlay(player, 'SitCheer', .2); riders.forEach(r => X.avPlay(r, 'SitCheer', .2)); setTimeout(() => { if (TR.on) X.avPlay(player, 'Sit', .5); riders.forEach(r => X.avPlay(r, 'Sit', .5)); }, 4200); whistle(.4); chime(); }
     if (left < .12 || TR.v < .32 && left < 1) { off(); bomStar(); } }
-  else if (leg === 'back1') { fade(sm(W.S.ret + 4, W.S.end - 3, TR.s)); W.dark(0); if (left < 1 && TR.to) { setTrain('out2'); TR.v = 13; seat(0); setTimeout(() => fade(0), 80); } else if (left < 1) { setTrain('back2'); TR.v = 9; seat(0); setTimeout(() => fade(0), 120); sayT('snow', '하얀 눈 나라, SnowBlossomVillage로 돌아왔어요!', 4); } }
+  else if (leg === 'back1') { fade(sm(W.S.ret + 4, W.S.end - 3, TR.s)); W.dark(0); if (left < 1 && TR.to) { setTrain('out2'); TR.v = 13; seat(0); setTimeout(() => fade(0), 80); } else if (left < 1) { setTrain('back2'); TR.v = 9; seat(0); setTimeout(() => fade(0), 120); sayT('snow', '하얀 눈이 내리는 겨울 나라로 돌아왔어요!', 4); } }
   else if (left < .15 || TR.v < .32 && left < 1) off();
 }
 function bomStar() { const nm = LANDS[TR.to].nm; let first = false; try { first = !localStorage.getItem('santaworld.' + TR.to); localStorage.setItem('santaworld.' + TR.to, '1'); } catch (e) {} if (first) setTimeout(() => X.starAdd(5, nm + '에 처음 도착'), 1800); }

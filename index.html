@@ -11382,7 +11382,8 @@ const SE = { env: 0, prev: 0 };
 function soundTick(t, dt) {
   const p = P.mode === 'walk' || P.mode === 'sit' ? P.pos : camera.position;
   const s = shoreS(p.x, p.z), nearZ = Math.max(0, Math.abs(p.z - BZ) - 160), dist = Math.hypot(Math.max(0, -s), nearZ, Math.max(0, p.y - (VY + 6)) * .6);
-  const prox = Math.max(0, Math.min(1, 1 - (Math.max(0, s > 0 ? 0 : dist) - 12) / 140));
+  const far = p.x > 3000 && !(p.x > 9000 && p.x < 15000);                // 봄·가을 나라는 눈꽃바다에서 멀어요: 파도 소리 없이 그 나라 음악만 (여름은 그대로)
+  const prox = far ? 0 : Math.max(0, Math.min(1, 1 - (Math.max(0, s > 0 ? 0 : dist) - 12) / 140));
   const inGal = sgD(p.x, p.z) < 16 && Math.abs(p.y - SG.c.y) < 14 && !(P.surf && P.surf.zone === 'sea');   // v6.1 눈꽃미술관은 바닷가여도 예전 차분한 캐롤 그대로 (파도 소리는 작게)
   const atSea = !inGal && ((P.surf && P.surf.zone === 'sea') || prox > .45);   // v5.4 바다에선 파도 소리만
   window.__seaMusic = inGal ? 1 : atSea ? 0 : 1 - prox * .72;
